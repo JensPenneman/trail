@@ -10,7 +10,7 @@ import { apiErrorSchema } from "@trail/contracts/errors";
 import { sql } from "drizzle-orm";
 import pg from "pg";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AccessRecord } from "../../src/dataAccess/accessRecord";
 import { pruneExpiredData } from "../../src/jobs/pruneExpiredData";
 import { hashToken } from "../../src/lib/hashToken";
@@ -52,8 +52,8 @@ let linkId = "";
 let shareId = "";
 
 const hour = 3_600_000;
-/** Exactly on an hour, so the tests know which rows share one. */
-const thisHour = Math.floor(Date.now() / hour) * hour;
+/** Exactly on an hour (the last one begun and over), so the tests know which rows share one and none lies ahead. */
+const thisHour = (Math.floor(Date.now() / hour) - 1) * hour;
 const ago = (hours: number, minutes = 0) => new Date(thisHour - hours * hour + minutes * 60_000);
 
 const sessionIdOf = (cookie: string) => hashToken(cookie.slice(cookie.indexOf("=") + 1));
@@ -474,6 +474,7 @@ describe("who may read it", () => {
 
 describe("the summary", () => {
   it("sums up the period by actor, channel and day, with the owner's own activity apart", async () => {
+    const dayBefore = localDate(new Date(), "Europe/Brussels");
     const summary = await summaryWith(owner.agent, "30");
     expect(summary).toMatchObject({ timezone: "Europe/Brussels", days: 30 });
     expect(Date.parse(summary.to) - Date.now()).toBeLessThan(60_000);
@@ -489,7 +490,10 @@ describe("the summary", () => {
       exports: 1,
     });
     expect(summary.series).toHaveLength(30);
-    expect(summary.series.at(-1)?.date).toBe(localDate(new Date(), "Europe/Brussels"));
+    // The clock is read either side of the request: across Brussels midnight either day is right.
+    expect([dayBefore, localDate(new Date(), "Europe/Brussels")]).toContain(
+      summary.series.at(-1)?.date,
+    );
     expect(summary.series.reduce((sum, entry) => sum + entry.events, 0)).toBe(14);
     // The days add up to the totals, by kind of actor and by channel alike.
     const byChannel = { web: 0, api: 0, mcp: 0, people: 0, live: 0, link: 0 };
@@ -708,7 +712,13 @@ describe("names", () => {
 });
 
 describe("the summary in a zone with half hours", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("counts its period by local day, the way its series does", async () => {
+    // The app's clock is the test's, so no midnight of any zone falls inside the case.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-15T09:00:00Z") });
     // Asia/Kolkata is UTC+05:30: its days begin at hh:30 UTC, in the middle of an hour row.
     const india = await account("kolkata@allowed.test");
     await from(india.agent, "patch", apiPaths.me.root, { timezone: "Asia/Kolkata" }).expect(200);

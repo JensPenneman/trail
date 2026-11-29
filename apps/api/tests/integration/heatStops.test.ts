@@ -139,6 +139,8 @@ describe("heat=time and heat=visits", () => {
   });
 
   it("takes the days from the first with data to today when no period is asked", async () => {
+    // The clock is read either side of the request: a run over UTC midnight may answer with either day.
+    const dayBefore = new Date().toISOString().slice(0, 10);
     const answer = heatmapResponseSchema.parse(
       (
         await owner
@@ -147,7 +149,7 @@ describe("heat=time and heat=visits", () => {
       ).body,
     );
     expect(answer.period?.from).toBe("2026-10-10");
-    expect(answer.period?.to).toBe(new Date().toISOString().slice(0, 10));
+    expect([dayBefore, new Date().toISOString().slice(0, 10)]).toContain(answer.period?.to);
   });
 
   it("answers at the cell zoom of the map zoom, tiles at 6, 13 and 20", async () => {
