@@ -20,6 +20,7 @@ import { allowLongStatements } from "../db/allowLongStatements";
 import { devices } from "../db/schema/devices";
 import { ingestLog } from "../db/schema/ingestLog";
 import { parseBody, parseQuery } from "../http/parseInput";
+import { writeOutbox } from "../mirror/writeOutbox";
 import { announceShareChange } from "../sharing/announceShareChange";
 import { removeDeviceFromShares } from "../sharing/removeDeviceFromShares";
 import { changeDevice } from "./changeDevice";
@@ -105,8 +106,15 @@ export function devicesRouter(ctx: AppContext): Router {
       await tx.delete(devices).where(eq(devices.id, existing.id));
       // After the delete, which waits for token changes that hold the device: they are in by now.
       await forgetDeviceInTokens(tx, user.id, existing.id);
+      // The last statement of the transaction, which commits whatever happens to it.
+      await writeOutbox(tx, ctx.mirror, {
+        kind: "delete_device",
+        personId: user.id,
+        deviceId: existing.id,
+      });
       return showing;
     });
+    void ctx.mirror?.flush();
     ctx.bus.publish(user.id, { type: "device-removed", deviceId: existing.id });
     // Whoever saw the device through a share is told the share changed.
     ctx.sharing.forget(user.id);

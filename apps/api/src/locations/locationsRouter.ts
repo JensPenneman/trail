@@ -71,7 +71,9 @@ export function locationsRouter(ctx: AppContext): Router {
       from: new Date(request.from),
       to: new Date(request.to),
       queueProcessing: ctx.processing.enabled,
+      ...(ctx.mirror === null ? {} : { mirror: { gate: ctx.mirror, personId: user.id } }),
     });
+    void ctx.mirror?.flush();
     ctx.processing.notify();
     // Summed up already where points went: the open pages learn of the days' new stamps.
     ctx.dailyStats.announce(device.id, days);

@@ -9,6 +9,7 @@ import { waitForDatabase } from "./db/waitForDatabase";
 import { createApp } from "./http/createApp";
 import { startJobs } from "./jobs/startJobs";
 import { createLogger } from "./logging/createLogger";
+import { readMirrorSettings } from "./mirror/mirrorSettings";
 import { runtimePaths } from "./runtimePaths";
 import { listen } from "./server/listen";
 import { shutdown } from "./server/shutdown";
@@ -32,11 +33,18 @@ async function start(config: Config, logger: Logger): Promise<void> {
   await runMigrations(pool, paths.migrationsFolder);
   logger.info("database migrations applied");
 
-  const ctx = createAppContext({ config, logger, pool });
+  const ctx = createAppContext({
+    config,
+    logger,
+    pool,
+    mirror: readMirrorSettings(process.env, logger),
+  });
   // Before the first stream connects: what a pass finishes from now on reaches it.
   await ctx.processingListener.start();
   // Before the first request: the config and the styles name the basemap on the volume.
   await ctx.basemap.start();
+  // Before the first request, so the first uploads after a start are queued; it cannot hold up the start.
+  await ctx.mirror?.prime();
   serve(createApp(ctx));
   const jobs = startJobs(ctx);
   ctx.processing.start();

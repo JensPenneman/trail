@@ -3,6 +3,8 @@ import { fillHeatDayLevels } from "../heatmap/fillHeatDayLevels";
 import { fillHeatLevels } from "../heatmap/fillHeatLevels";
 import { createMapDataRefresher } from "../mapdata/createMapDataRefresher";
 import { startMapDataSchedule } from "../mapdata/mapDataSchedule";
+import { createForwarder } from "../mirror/forwarder";
+import { switchRefreshMs } from "../mirror/mirror";
 import { checkSilentDevices } from "./checkSilentDevices";
 import { intervalJob } from "./intervalJob";
 import { loadLineJob } from "./loadLineJob";
@@ -47,6 +49,35 @@ export function startJobs(ctx: AppContext): Jobs {
     }),
     loadLineJob(ctx),
   ];
+  const { mirror } = ctx;
+  if (mirror !== null) {
+    // The API role only (the worker never holds the key); a failure is logged, never thrown.
+    const forwarder = createForwarder({ db: ctx.db, mirror, logger: mirror.logger });
+    mirror.wake = () => {
+      forwarder.drain().catch((error: unknown) => {
+        ctx.logger.error({ err: error, job: "mirror forwarder" }, "background job failed");
+      });
+    };
+    jobs.push(
+      intervalJob({
+        name: "mirror switch",
+        intervalMs: switchRefreshMs,
+        initialDelayMs: 5_000,
+        logger: ctx.logger,
+        task: () => mirror.refresh(),
+      }),
+      intervalJob({
+        name: "mirror forwarder",
+        intervalMs: 30_000,
+        initialDelayMs: 15_000,
+        logger: ctx.logger,
+        task: forwarder.drain,
+      }),
+      { stop: forwarder.stop },
+      // Failed outbox writes not yet recorded are recorded at stop.
+      { stop: () => mirror.flush() },
+    );
+  }
   if (alerts !== null) {
     jobs.push(
       intervalJob({

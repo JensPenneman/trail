@@ -15,6 +15,8 @@ import type { AlertSender } from "./jobs/alert";
 import { createNtfySender } from "./jobs/createNtfySender";
 import { BackgroundTasks } from "./lib/backgroundTasks";
 import { IngestMeter } from "./load/ingestMeter";
+import { Mirror } from "./mirror/mirror";
+import type { MirrorSettings } from "./mirror/mirrorSettings";
 import { processingConfigWith } from "./processing/processingConfig";
 import { ProcessingService } from "./processing/processingService";
 import type { WaySource } from "./processing/waySource";
@@ -40,6 +42,8 @@ export function createAppContext(input: {
   waySource?: WaySource | null;
   processingDelayMs?: number;
   dataAccess?: DataAccessOptions;
+  /** The mirror's settings (`readMirrorSettings`); none = the mirror is inert. */
+  mirror?: MirrorSettings | null;
 }): AppContext {
   const { config, logger, pool } = input;
   const db = createDatabase(pool);
@@ -111,5 +115,9 @@ export function createAppContext(input: {
       assets: readMapAssets(config.webDistDir),
       logger: logger.child({ component: "basemap" }),
     }),
+    mirror:
+      input.mirror === undefined || input.mirror === null
+        ? null
+        : new Mirror(input.mirror, logger.child({ component: "mirror" }), db),
   };
 }
