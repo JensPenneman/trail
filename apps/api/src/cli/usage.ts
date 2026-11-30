@@ -24,6 +24,8 @@ Commands:
                                            import it (what the worker does every MAP_DATA_REFRESH_DAYS)
   map status                               List the map regions' builds on the volume, with their
                                            digests, those in the map tables, and the Overpass cache
+  mirror status|on|off|purge --yes         The mirror to the shadow: counts, switch it on or off at
+                                           run time (no restart), empty its queue
   load-fleet --people <n> [--mix default|steered] [--shares <0-1>] [--probe]
                                            Synthetic people, phones and sessions for a load test, their
                                            secrets as JSON on stdout (redirect it to a file); refused

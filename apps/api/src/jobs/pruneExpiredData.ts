@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Executor } from "../db/database";
+import { pruneMirror } from "../mirror/pruneMirror";
 
 export interface PruneResult {
   sessions: number;
@@ -12,6 +13,7 @@ export interface PruneResult {
   ingestLog: number;
   dataAccessEvents: number;
   processingWorkers: number;
+  mirror: number;
 }
 
 /**
@@ -64,5 +66,6 @@ export async function pruneExpiredData(
     processingWorkers: await count(
       sql`DELETE FROM processing_workers WHERE last_seen_at < now() - interval '1 hour'`,
     ),
+    mirror: await pruneMirror(db),
   };
 }

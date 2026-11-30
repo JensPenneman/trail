@@ -11,6 +11,8 @@ import { tripDays } from "../history/tripTouches";
 import { visitDays } from "../history/visitTouches";
 import { localDate } from "../lib/localDate";
 import { spannedLocalDays } from "../lib/spannedLocalDays";
+import type { Mirror } from "../mirror/mirror";
+import { writeOutbox } from "../mirror/writeOutbox";
 import { lockDeviceProcessing } from "../processing/deviceLock";
 import { enqueueWindow } from "../processing/processingQueue";
 import { recomputeDailyStats } from "../stats/recomputeDailyStats";
@@ -51,7 +53,15 @@ const reprocessMarginMs = 30 * 60_000;
  */
 export async function deleteLocationRange(
   db: Database,
-  input: { deviceId: string; timezone: string; from: Date; to: Date; queueProcessing: boolean },
+  input: {
+    deviceId: string;
+    timezone: string;
+    from: Date;
+    to: Date;
+    queueProcessing: boolean;
+    /** The mirror and the device's owner, while it is live: the range is queued for it. */
+    mirror?: { gate: Mirror; personId: string };
+  },
 ): Promise<{ deleted: number; days: string[] }> {
   const { deviceId, timezone } = input;
   const from = input.from.toISOString();
@@ -185,6 +195,16 @@ export async function deleteLocationRange(
       await recomputeDailyStats(tx, deviceId, timezone, recomputed);
     }
     for (const day of recomputed) changed.add(day);
+    if (input.mirror !== undefined) {
+      // The last statement of the transaction, which commits whatever happens to it.
+      await writeOutbox(tx, input.mirror.gate, {
+        kind: "delete_range",
+        personId: input.mirror.personId,
+        deviceId,
+        rangeFrom: input.from,
+        rangeTo: input.to,
+      });
+    }
     return {
       deleted: deletedPoints + visits.rows.length + trips.rows.length + (events.rowCount ?? 0),
       days: [...changed].sort(),

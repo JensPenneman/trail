@@ -1,0 +1,15 @@
+{
+  "name": "@trail-next/app-trail",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@keelwerk/client": "0.3.0",
+    "@keelwerk/core": "0.3.0",
+    "@trail-next/module-starter": "workspace:*"
+  },
+  "devDependencies": {
+    "@keelwerk/data": "0.3.0",
+    "vitest": "5.1.2"
+  }
+}

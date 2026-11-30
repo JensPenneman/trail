@@ -13,6 +13,7 @@ const lines: readonly (readonly [keyof PruneResult, string])[] = [
   ["ingestLog", "upload log (> 90 days)"],
   ["dataAccessEvents", "data access log"],
   ["processingWorkers", "workers gone (> 1 hour)"],
+  ["mirror", "mirror queue and log"],
 ];
 
 /** `trail prune` — the hourly retention cleanup, now. */

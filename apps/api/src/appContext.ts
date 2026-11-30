@@ -9,6 +9,7 @@ import type { ProcessingListener } from "./events/processingListener";
 import type { AlertSender } from "./jobs/alert";
 import type { BackgroundTasks } from "./lib/backgroundTasks";
 import type { IngestMeter } from "./load/ingestMeter";
+import type { Mirror } from "./mirror/mirror";
 import type { ProcessingService } from "./processing/processingService";
 import type { RequestStats } from "./requests/requestStats";
 import type { SharingState } from "./sharing/sharingState";
@@ -42,4 +43,6 @@ export interface AppContext {
   dataAccess: DataAccessRecorder;
   /** The basemap `/map/*` serves from the map data volume (docs/architecture.md §14). */
   basemap: Basemap;
+  /** The mirror to the shadow (docs/operations.md, "The mirror"); null unless its variables are valid. */
+  mirror: Mirror | null;
 }

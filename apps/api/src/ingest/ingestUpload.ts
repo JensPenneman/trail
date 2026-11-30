@@ -3,6 +3,8 @@ import type { Database, Transaction } from "../db/database";
 import { refusedDataCode } from "../db/refusedDataCode";
 import { devices } from "../db/schema/devices";
 import { ingestLog } from "../db/schema/ingestLog";
+import type { Mirror } from "../mirror/mirror";
+import { writeOutbox } from "../mirror/writeOutbox";
 import type { IngestDevice } from "./ingestDevice";
 import type { InsertedPoint } from "./insertLocations";
 import { insertPreparedRecords } from "./insertPreparedRecords";
@@ -50,6 +52,12 @@ export interface Upload {
   userAgent: string | null;
   /** Overland takes settings presets in its answer; no other app does. */
   deliversSettings: boolean;
+  /**
+   * Set only while the mirror is live (and only by the Overland route): what
+   * to queue for it in this transaction, the upload as JSON text and the
+   * builder of the exact answer text for the device's pending settings.
+   */
+  mirror?: { gate: Mirror; payload: string; answer: (pendingSettings: string | null) => string };
 }
 
 /**
@@ -121,7 +129,7 @@ async function storeUpload(
     events: stored.events,
     rejected: stored.rejects.length,
   };
-  await tx.insert(ingestLog).values({
+  const logged = tx.insert(ingestLog).values({
     deviceId: device.id,
     receivedAt,
     source: device.app,
@@ -129,6 +137,22 @@ async function storeUpload(
     durationMs: Math.round(performance.now() - upload.started),
     userAgent: upload.userAgent,
   });
+  const { mirror } = upload;
+  if (mirror === undefined) await logged;
+  else {
+    const [log] = await logged.returning({ id: ingestLog.id });
+    // The last statement of the transaction, which commits whatever happens to it.
+    await writeOutbox(tx, mirror.gate, {
+      kind: "ingest",
+      personId: device.userId,
+      deviceId: device.id,
+      protocol: "overland",
+      payload: mirror.payload,
+      receivedAt,
+      ...(log === undefined ? {} : { productionLogId: log.id }),
+      answer: () => mirror.answer(deliversSettings ? state.pendingSettings : null),
+    });
+  }
   return {
     receivedAt,
     counts,

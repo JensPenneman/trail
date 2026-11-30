@@ -1184,6 +1184,62 @@ processing queue's age, numbers only ([docs/perf/README.md](perf/README.md#what-
 docker logs --since 1h launchway-trail-app-1 2>&1 | grep '"msg":"load"'
 ```
 
+## The mirror
+
+The mirror copies what the app stores to a second Trail (the shadow) on the
+same Docker networks, one way only. It is off until it is configured and
+switched on, and while it is off Trail runs the same statements as before.
+
+Three variables of the `app` service (not the worker, which never holds the
+key; invalid or missing values leave the mirror inert, never stop the app):
+`MIRROR_TARGET_URL` (`http://<container>:<port>`, a single-label name, never
+an address in any notation), `MIRROR_KEY` (32 bytes in base64) and
+`MIRROR_KEY_ID`.
+
+```sh
+docker exec launchway-trail-app-1 trail mirror status   # counts and codes only
+docker exec launchway-trail-app-1 trail mirror on       # refused unless the variables are valid here and no row is undelivered; while already on it changes nothing
+docker exec launchway-trail-app-1 trail mirror off      # no restart; stops sending and queueing, purges nothing by itself
+docker exec launchway-trail-app-1 trail mirror purge --yes   # empties the queue at once, in pages; refused while the switch is on
+```
+
+The app reads the switch once before it serves and then every minute: after
+`off` no new upload is queued within a minute, and the forwarder reads it
+before each send. While the switch is off the hourly prune empties the
+outbox in batches (every row, delivered or not), so that nothing personal
+lingers; `status` shows how many rows still wait to be removed. `on` refuses
+while any row is undelivered: purge, switch on, then seed the shadow anew.
+After any period of off the shadow is stale and must be seeded anew. If an
+outbox write ever fails the change is lost to the shadow: `status` says so
+plainly (how many, since when) and the shadow must be seeded anew; `on` clears
+that mark (only `on` from off; `on` while on leaves it). While the switch is
+on the app writes a sign of life every minute; a start that finds the switch on
+and the last sign older than 10 minutes (a period on an earlier release, or
+with the variables gone) marks the changes missed since that sign, as a failed
+write is, and so does a start whose first read of the switch failed, once a
+later read finds it on. A normal restart sets no mark. An upload (Overland
+only), a deleted range, a deleted device or a deleted account queues one row in
+`mirror_outbox` as the last statement of its own transaction, in a savepoint
+under a 5 second limit; whatever happens to that row, the transaction commits.
+A forwarder in the app sends the rows oldest first, one at a time, signed with
+the key, only to a container on the app's own networks (no redirect, at most 10
+seconds, 4 KiB of answer read) and marks a row delivered only on a receipt with
+a valid MAC. A delivered or set-aside row keeps no payload; the hourly prune
+removes it after 7 days, drops undelivered uploads older than 30 days or beyond
+1 GiB of payload (oldest first, counted in `mirror_log`) and never drops a
+deletion. A deleted device or account also removes every outbox row that holds
+its ids, delivered or not. Logs and `trail mirror status` hold counts and codes, never a
+coordinate, a time of a position or a device's name or id.
+
+To go back: switch off first, before the earlier version or a configuration
+without the variables runs (an earlier version forwards nothing and queues
+nothing, and a switch left on would later send a stale queue and show no gap):
+`trail mirror off`, or, where the command is not available in the version
+that runs, `UPDATE mirror_state SET enabled = false;` in the database. Then
+`trail mirror purge --yes` and seed the shadow anew before the next `on`.
+Redeploy the earlier version only after that. The three tables stay and the
+earlier version ignores them.
+
 ## Request latency
 
 Every request's line in the app's log carries its route pattern (`route`),

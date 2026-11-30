@@ -1,0 +1,22 @@
+packages:
+  - apps/*
+  - modules/*
+
+saveExact: true
+engineStrict: true
+strictPeerDependencies: true
+shamefullyHoist: false
+publicHoistPattern: []
+
+# Our own packages are not held back by the release age (as in .github/dependabot.yml, where
+# @keelwerk/* is excluded from the cooldown); everything else keeps pnpm's default age.
+minimumReleaseAgeExclude:
+  - "@keelwerk/*"
+
+# Dependency install scripts are denied unless listed with `true`; none is approved. These three
+# are optional native add-ons of testcontainers' SSH and gRPC dependencies, which
+# @keelwerk/testing brings; their JavaScript paths suffice.
+allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

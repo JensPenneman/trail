@@ -28,23 +28,14 @@ const kept = (raw: readonly RawPoint[]): KeptPoint[] =>
     motion: [],
   }));
 
-/** CPU milliseconds of the best of two runs, and the last result. */
+/** The alignment of the points; its stats count the work done, which no clock does. */
 function measure(map: MapData, points: KeptPoint[]) {
-  let result = alignToRail(
+  const result = alignToRail(
     points,
     railContext(new WayIndex(map, LocalProjection.around(points)), trainNetwork),
     config,
   );
-  const timings: number[] = [];
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    // The index and graph are built for the piece, not per ride: they sit outside the measure's clock only when the context is reused.
-    const context = railContext(new WayIndex(map, LocalProjection.around(points)), trainNetwork);
-    const before = process.cpuUsage();
-    result = alignToRail(points, context, config);
-    const used = process.cpuUsage(before);
-    timings.push((used.user + used.system) / 1000);
-  }
-  return { best: Math.min(...timings), timings, result };
+  return { result };
 }
 
 describe("rail alignment bounds", () => {
@@ -63,13 +54,12 @@ describe("rail alignment bounds", () => {
       seed: 21,
     });
     expect(raw.length).toBeGreaterThan(10_000);
-    const { best, timings, result } = measure(map, kept(raw));
-    process.stdout.write(
-      `rail align B2: ${raw.length} points, ${result.stats.steps} steps, ${result.stats.searches} searches, ${result.stats.settledNodes} nodes settled in ${best.toFixed(0)} ms CPU (${timings.map((ms) => ms.toFixed(0)).join(", ")})\n`,
-    );
+    const { result } = measure(map, kept(raw));
     expect(result.stats.runs).toBe(1);
-    expect(result.stats.settledNodes).toBeLessThan(5_000_000);
-    expect(best).toBeLessThan(400);
+    // About 2 searches and 10 settled nodes per point (21 859 and 105 423 for 10 801 points): the
+    // work follows the points, not the length of the corridor or its stations.
+    expect(result.stats.searches).toBeLessThanOrEqual(4 * raw.length);
+    expect(result.stats.settledNodes).toBeLessThanOrEqual(20 * raw.length);
   }, 60_000);
 
   it("B3: a 2 h train at one point every 10 minutes, gaps up to 25 km", () => {
@@ -82,9 +72,11 @@ describe("rail alignment bounds", () => {
       { intervalS: 600, speedMs: 41, seed: 22 },
     );
     expect(raw.length).toBeGreaterThanOrEqual(3);
-    const { best, result } = measure(map, kept(raw));
-    process.stdout.write(`rail align B3: ${raw.length} points in ${best.toFixed(1)} ms CPU\n`);
+    const { result } = measure(map, kept(raw));
     expect(result.stats.runs).toBe(1);
+    // 6 searches and 1 253 settled nodes for 3 points, with room.
+    expect(result.stats.searches).toBeLessThanOrEqual(12);
+    expect(result.stats.settledNodes).toBeLessThanOrEqual(2_500);
     expect(result.points.every((point) => point.routed || point.legM === 0)).toBe(true);
     // The ride's largest gap must have been given the bound the formula gives it: the search reached
     // out that far (a skipped step's search may have been given more, up to `maxRouteM`).
@@ -109,7 +101,6 @@ describe("rail alignment bounds", () => {
     );
     expect(gapBoundM).toBeGreaterThan(20_000);
     expect(result.stats.maxSearchBoundM).toBeGreaterThanOrEqual(gapBoundM - 1);
-    expect(best).toBeLessThan(50);
   });
 
   it("the outlier state adds at most twice the searches and settled nodes on rides without jumps", () => {

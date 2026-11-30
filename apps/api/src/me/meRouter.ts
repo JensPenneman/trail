@@ -15,6 +15,7 @@ import { users } from "../db/schema/users";
 import { rebuildUserHeatDays } from "../heatmap/rebuildUserHeatDays";
 import { HttpError } from "../http/httpError";
 import { parseBody } from "../http/parseInput";
+import { writeOutbox } from "../mirror/writeOutbox";
 import { announceAccountGone } from "../sharing/announceAccountGone";
 import { sharesOfAccount } from "../sharing/sharesOfAccount";
 import { rebuildUserDailyStats } from "../stats/rebuildUserDailyStats";
@@ -74,8 +75,11 @@ export function meRouter(ctx: AppContext): Router {
       await allowLongStatements(tx);
       const shared = await sharesOfAccount(tx, auth.user.id);
       await tx.delete(users).where(eq(users.id, auth.user.id));
+      // The last statement of the transaction, which commits whatever happens to it.
+      await writeOutbox(tx, ctx.mirror, { kind: "erase_person", personId: auth.user.id });
       return shared;
     });
+    void ctx.mirror?.flush();
     ctx.bus.disconnectUser(auth.user.id);
     announceAccountGone(ctx, auth.user.id, gone);
     ctx.logger.info({ userId: auth.user.id }, "account deleted");
