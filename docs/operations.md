@@ -1235,10 +1235,14 @@ To go back: switch off first, before the earlier version or a configuration
 without the variables runs (an earlier version forwards nothing and queues
 nothing, and a switch left on would later send a stale queue and show no gap):
 `trail mirror off`, or, where the command is not available in the version
-that runs, `UPDATE mirror_state SET enabled = false;` in the database. Then
-`trail mirror purge --yes` and seed the shadow anew before the next `on`.
-Redeploy the earlier version only after that. The three tables stay and the
-earlier version ignores them.
+that runs, `UPDATE mirror_state SET enabled = false;` in the database.
+The three tables stay and the earlier version ignores them. In this order:
+
+1. Going back: `trail mirror off` (or the `UPDATE`), then redeploy the earlier
+   version, at once if it is needed; nothing waits for a purge or a seed.
+2. Coming forward again, before the next `on`: `trail mirror purge --yes`.
+3. `trail mirror on`, and only after it seed the shadow anew (a seed made
+   before `on` misses what lands in between, and nothing marks that).
 
 ## Request latency
 
