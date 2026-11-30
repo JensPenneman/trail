@@ -105,8 +105,9 @@ describe("the per-day cells of a pass", () => {
       sql`INSERT INTO heat_day_marks (device_id, day) VALUES (${device}::uuid, ${day}::date)`,
     );
     expect(await rows()).toBe(0);
-    // The process that marked it is gone; this one starts.
-    await new HeatDaysScheduler(t.ctx.db, logger).recover();
+    // The process that marked it is gone; this one starts, long after the journeys: its own look-back
+    // marks nothing, so what is rebuilt is what was marked before.
+    await new HeatDaysScheduler(t.ctx.db, logger).recover(new Date("2027-01-31T12:00:00Z"));
     expect(await rows()).toBeGreaterThan(0);
     expect(await marks()).toBe(0);
   });
@@ -149,12 +150,19 @@ describe("the per-day cells of a pass", () => {
         sql`SELECT max(computed_at)::text AS at FROM heat_days WHERE device_id = ${device}::uuid`,
       )
     ).rows[0]?.at;
-    await new HeatDaysScheduler(t.ctx.db, logger).recover();
-    const after = (
-      await t.ctx.db.execute<{ at: string }>(
-        sql`SELECT max(computed_at)::text AS at FROM heat_days WHERE device_id = ${device}::uuid`,
-      )
-    ).rows[0]?.at;
+    const newest = async () =>
+      (
+        await t.ctx.db.execute<{ at: string }>(
+          sql`SELECT max(computed_at)::text AS at FROM heat_days WHERE device_id = ${device}::uuid`,
+        )
+      ).rows[0]?.at;
+    // The journey is on 27 Oct. A start on 27 Nov looks back to 28 Oct: the day is left out.
+    await new HeatDaysScheduler(t.ctx.db, logger).recover(new Date("2026-11-27T12:00:00Z"));
+    expect(await newest()).toBe(before);
+    expect(await marks()).toBe(0);
+    // A start on 26 Nov looks back to 27 Oct exactly: the day is in.
+    await new HeatDaysScheduler(t.ctx.db, logger).recover(new Date("2026-11-26T12:00:00Z"));
+    const after = await newest();
     expect(after).not.toBe(before);
     expect(await marks()).toBe(0);
   });
