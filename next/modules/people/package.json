@@ -1,6 +1,7 @@
 {
-  "name": "@trail-next/module-starter",
+  "name": "@trail-next/module-people",
   "version": "0.0.0",
+  "license": "UNLICENSED",
   "type": "module",
   "exports": {
     ".": {
@@ -24,6 +25,7 @@
     "@keelwerk/core": "0.3.0"
   },
   "devDependencies": {
+    "@keelwerk/events": "0.3.0",
     "@keelwerk/testing": "0.3.0",
     "vitest": "5.1.2"
   }

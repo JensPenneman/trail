@@ -6,9 +6,9 @@
       "changes": [],
       "modules": {
         "core": "0.0.0",
-        "starter": "0.1.0"
+        "people": "0.1.0"
       },
-      "surfaceHash": "sha256-ZFBgh63gTu0uCrst0wQIS1SfgT3DCcYtTj1b96JstpU",
+      "surfaceHash": "sha256-5j5JcBJyvaj6Z9eXR7CmoMQANrphR9DK_KfVjRS1M3k",
       "version": "2026-11-04"
     }
   ]

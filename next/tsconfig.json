@@ -2,10 +2,10 @@
   "files": [],
   "references": [
     {
-      "path": "modules/starter"
+      "path": "modules/people"
     },
     {
-      "path": "modules/starter/tsconfig.test.json"
+      "path": "modules/people/tsconfig.test.json"
     },
     {
       "path": "apps/trail"

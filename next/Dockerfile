@@ -17,7 +17,7 @@ RUN npm install --global pnpm@12.23.0
 # Manifests first, so the install layer stays cached until one of them changes.
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
 COPY apps/trail/package.json apps/trail/
-COPY modules/starter/package.json modules/starter/
+COPY modules/people/package.json modules/people/
 # The development dependencies stay: the CLI that starts the process and the compiler are among them.
 RUN pnpm install --frozen-lockfile --prod=false
 
