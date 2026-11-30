@@ -38,6 +38,7 @@ import { compress } from "./compress";
 import { csrfGuard } from "./csrfGuard";
 import { createErrorHandler } from "./errorHandler";
 import { ipRateLimit } from "./ipRateLimit";
+import { lingeringClose } from "./lingeringClose";
 import { noStore } from "./noStore";
 import { pageNotFound } from "./pageNotFound";
 import { requestLogger } from "./requestLogger";
@@ -72,6 +73,7 @@ export function createApp(ctx: AppContext): Express {
 
   // First: the timing starts before anything else, and its facts are ready for the log line.
   app.use(requestTiming(ctx.requests));
+  app.use(lingeringClose);
   app.use(requestLogger(logger));
   app.use(
     securityHeaders(
