@@ -106,7 +106,7 @@ describe("regionCoverage", () => {
     expect(coverage.covered(keys).size).toBe(36);
   });
 
-  it("costs a few milliseconds for a commuter's tiles with a polygon of Belgium's size", () => {
+  it("tests each corner of a commuter's tiles once, however many edges the polygon has", () => {
     // 8 000 vertices of a wobbling circle of 1.5 degrees around Brussels, one outline.
     const outline: Ring = [];
     for (let index = 0; index < 8000; index += 1) {
@@ -119,14 +119,17 @@ describe("regionCoverage", () => {
     for (let x = 8392; x < 8400; x += 1) {
       for (let y = 5500; y < 5508; y += 1) keys.push(`14/${x}/${y}`);
     }
-    let best = Number.POSITIVE_INFINITY;
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const started = performance.now();
-      const coverage = regionCoverage([polygon(outline)]);
-      const covered = coverage.covered(keys.slice(0, 60));
-      best = Math.min(best, performance.now() - started);
-      expect(covered.size).toBe(60);
-    }
-    expect(best).toBeLessThan(5);
+    let pointTests = 0;
+    const coverage = regionCoverage([polygon(outline)], () => {
+      pointTests += 1;
+    });
+    expect(coverage.covered(keys.slice(0, 60)).size).toBe(60);
+    // Each point test walks all 8 000 edges. The corners of an 8 by 8 block of tiles are at most
+    // 9 by 9, shared by the tiles around them: tested per tile there would be 240.
+    expect(pointTests).toBeLessThanOrEqual(81);
+    // Asked again, the tiles are remembered: no test more.
+    const tested = pointTests;
+    expect(coverage.covered(keys.slice(0, 60)).size).toBe(60);
+    expect(pointTests).toBe(tested);
   });
 });

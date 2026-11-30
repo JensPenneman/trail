@@ -197,7 +197,11 @@ describe("the API's listener", () => {
     3 * slowHostMs,
   );
 
-  it("lets go at once when stopped in the middle of a reconnect's catch-up", async () => {
+  // Twice the statement timeout of the listener (30 s): code that waited for it fails by the
+  // assertion below, not by the timeout of the test.
+  it("lets go at once when stopped in the middle of a reconnect's catch-up", {
+    timeout: 60_000,
+  }, async () => {
     let paused = () => {};
     const reconnectPending = new Promise<void>((resolve) => {
       paused = resolve;
@@ -225,16 +229,23 @@ describe("the API's listener", () => {
       await holder.query("BEGIN");
       await holder.query("LOCK TABLE segments IN ACCESS EXCLUSIVE MODE");
       release();
-      await eventually("the catch-up waiting for the lock", async () => {
-        const waiting = await api.ctx.db.execute<{ count: number }>(sql`
-          SELECT count(*)::int AS count FROM pg_stat_activity
-          WHERE application_name = 'trail-listener' AND wait_event_type = 'Lock'
-        `);
-        return (waiting.rows[0]?.count ?? 0) > 0;
-      });
-      const stopping = Date.now();
+      const waiting = async () =>
+        (
+          await api.ctx.db.execute<{ count: number }>(sql`
+            SELECT count(*)::int AS count FROM pg_stat_activity
+            WHERE application_name = 'trail-listener' AND wait_event_type = 'Lock'
+          `)
+        ).rows[0]?.count ?? 0;
+      await eventually(
+        "the catch-up waiting for the lock",
+        async () => (await waiting()) > 0,
+        60_000,
+      );
+      // The lock is still held: stopping returns only because the catch-up let go. Its session
+      // is not ended by that, and is still seen waiting; stopping that waited for the session
+      // to give up (its own statement timeout) would have found it gone.
       await listener.stop();
-      expect(Date.now() - stopping).toBeLessThan(1_000);
+      expect(await waiting()).toBeGreaterThan(0);
       expect(listener.listening).toBe(false);
     } finally {
       await holder.query("ROLLBACK");
