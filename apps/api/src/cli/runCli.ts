@@ -12,6 +12,7 @@ import {
   parseLoadFleetOptions,
 } from "./commands/loadFleetCommand";
 import { mapCommand } from "./commands/mapCommand";
+import { mirrorCommand } from "./commands/mirrorCommand";
 import { passkeyLinkCommand } from "./commands/passkeyLinkCommand";
 import { pruneCommand } from "./commands/pruneCommand";
 import { recomputeCommand } from "./commands/recomputeCommand";
@@ -93,6 +94,7 @@ const commands: Readonly<Record<string, Command>> = {
     return pruneCommand;
   },
   map: mapCommand,
+  mirror: mirrorCommand,
   "load-fleet": (args) => {
     const { values } = parseArgs({
       args,

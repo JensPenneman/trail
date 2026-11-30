@@ -18,6 +18,14 @@ import { isOverlandPayload, type OverlandPayload, payloadShapeError } from "./ov
 import { presetSettings } from "./overlandPresets";
 import { prepareBatch } from "./prepareBatch";
 
+/** The exact text of the answer Overland drops its queued batch for: the mirror hashes it too. */
+function answerText(pendingSettings: string | null): string {
+  const preset = remoteSettingsPresetSchema.safeParse(pendingSettings);
+  return JSON.stringify(
+    preset.success ? { result: "ok", set: presetSettings(preset.data) } : { result: "ok" },
+  );
+}
+
 /**
  * `GET/POST /api/overland` — the Overland receiver endpoint (docs/architecture.md
  * §6.4). Mounted before cookies, CSRF checks and the dashboard body parser: it is
@@ -56,7 +64,12 @@ export function overlandRouter(ctx: AppContext): Router {
     // Before anything reads it: no token a phone sent reaches a column, `extra` or the dead letter.
     const payload = withoutSecrets(body) as OverlandPayload;
     const receivedAt = new Date();
+    const { mirror } = ctx;
     const outcome = await ingestUpload(ctx.db, device, {
+      // Only while the mirror is live: nothing of it is prepared otherwise.
+      ...(mirror?.live === true
+        ? { mirror: { gate: mirror, payload: JSON.stringify(payload), answer: answerText } }
+        : {}),
       batch: prepareBatch(payload, receivedAt),
       singles: () =>
         payload.locations.map((record) => ({
@@ -72,13 +85,13 @@ export function overlandRouter(ctx: AppContext): Router {
       sendIngestError(res, 401, invalidTokenMessage);
       return;
     }
-    const preset = remoteSettingsPresetSchema.safeParse(outcome.pendingSettings);
     // Overland drops its queued batch only for exactly this response.
-    res.json(
-      preset.success ? { result: "ok", set: presetSettings(preset.data) } : { result: "ok" },
-    );
+    res.type("json").send(answerText(outcome.pendingSettings));
     req.log.debug({ deviceId: device.id, ...outcome.counts }, "upload stored");
     afterIngest(ctx, device, outcome);
+    if (mirror?.live === true) mirror.wake();
+    // After the commit and the answer: records an outbox write that failed in it.
+    void mirror?.flush();
   });
 
   router.all("/", (_req, res) => {

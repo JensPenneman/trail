@@ -9,6 +9,7 @@ import { createPool } from "../../src/db/createPool";
 import { createApp } from "../../src/http/createApp";
 import type { Alert } from "../../src/jobs/alert";
 import { createLogger } from "../../src/logging/createLogger";
+import type { MirrorSettings } from "../../src/mirror/mirrorSettings";
 import type { WaySource } from "../../src/processing/waySource";
 import type { ApiTokenVerifier } from "../../src/v1/apiTokens";
 import { testEnvironment } from "./testEnvironment";
@@ -46,6 +47,8 @@ export async function createTestContext(
     waySource?: WaySource | null;
     /** The data access log's limits; tests read its rows after `ctx.dataAccess.flush()`. */
     dataAccess?: DataAccessOptions;
+    /** The mirror's settings, as `readMirrorSettings` would give them (default: inert). */
+    mirror?: MirrorSettings | null;
   } = {},
 ): Promise<TestContext> {
   const config = loadConfig(testEnvironment(options.env), {
@@ -70,6 +73,7 @@ export async function createTestContext(
     processingDelayMs: 3_600_000,
     waySource: options.waySource ?? null,
     ...(options.dataAccess === undefined ? {} : { dataAccess: options.dataAccess }),
+    ...(options.mirror === undefined ? {} : { mirror: options.mirror }),
   });
   await ctx.processingListener.start();
   await ctx.basemap.start();

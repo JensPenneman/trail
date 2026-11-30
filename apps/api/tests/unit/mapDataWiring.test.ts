@@ -42,6 +42,7 @@ describe("the map data schedule of the jobs", () => {
       pool: {} as Pool,
       logger,
       alerts: null,
+      mirror: null,
       basemap: { rescan: async () => {} },
     } as unknown as AppContext;
     await startJobs(ctx).stop();

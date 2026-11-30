@@ -140,6 +140,14 @@ services:
       # (docs/architecture.md section 3): the API, the phones' ingest and the
       # dashboard. It queues the processing, which `worker` does.
       PROCESSING_ROLE: api
+      # The mirror to the shadow (docs/operations.md, "The mirror"): the target
+      # `http://<container>:<port>`, a 32-byte key in base64 and its id. Here
+      # and not in the shared list, so the worker never holds the key; passed
+      # only when .env sets them, and any invalid value leaves the mirror
+      # inert without stopping the app.
+      MIRROR_TARGET_URL:
+      MIRROR_KEY:
+      MIRROR_KEY_ID:
       # The V8 heap's limit, set instead of Node's own guess from mem_limit
       # (about 560 MB of the 1 GB on Node 24; other V8 versions guess
       # otherwise). The API processes nothing in this role; `trail reprocess`
