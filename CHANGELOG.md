@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.12.0](https://github.com/JensPenneman/trail/compare/v0.11.2...v0.12.0) (2026-11-30)
+
+
+### Features
+
+* **api:** queue changes for a mirror and forward them, off by default; the mirror is off and does nothing until its MIRROR_TARGET_URL, MIRROR_KEY and MIRROR_KEY_ID variables are set ([9864971](https://github.com/JensPenneman/trail/commit/9864971e13a034f7de21719279fddae66e8754cd))
+
+
+### Dependencies
+
+* bump @playwright/test ([ef667b0](https://github.com/JensPenneman/trail/commit/ef667b02af69830b751e4e940e8bda4405860446))
+* bump react-router from 8.5.1 to 8.5.2 in the react-router group ([2f0ed55](https://github.com/JensPenneman/trail/commit/2f0ed55477b14be92aa3b0162c7c13f222faeb00))
+* bump the minor-and-patch group across 1 directory with 6 updates ([5db5ad4](https://github.com/JensPenneman/trail/commit/5db5ad4023aa6c72c3762218e55feab16945eba2))
+* bump the tanstack group with 2 updates ([f3b4ab8](https://github.com/JensPenneman/trail/commit/f3b4ab8425b34cdab181bb01868132e602b26294))
+* bump the vitest group across 1 directory with 2 updates ([5682840](https://github.com/JensPenneman/trail/commit/568284074d5cff0cbb2255126aa587c2075b0998))
+
 ## [0.11.2](https://github.com/JensPenneman/trail/compare/v0.11.1...v0.11.2) (2026-11-18)
 
 
