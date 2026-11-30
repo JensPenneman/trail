@@ -106,10 +106,8 @@ describe("the first upload after a start (N1)", () => {
     const owner = agentFor(t.app);
     await signUp(owner, new SoftwareAuthenticator(), "first@example.com");
     const phone = await createDevice(owner, { name: "iPhone" });
-    // A sign of life far ahead: this start is no gap, and the job that reads the switch has not run.
-    await t.ctx.db
-      .update(mirrorState)
-      .set({ enabled: true, heartbeatAt: new Date("2999-01-01T00:00:00Z") });
+    // A sign of life of this moment: this start is no gap, and the job that reads the switch has not run.
+    await t.ctx.db.update(mirrorState).set({ enabled: true, heartbeatAt: new Date() });
     const entry = await startEntry({
       MIRROR_TARGET_URL: "http://nowhere:9",
       MIRROR_KEY: good,

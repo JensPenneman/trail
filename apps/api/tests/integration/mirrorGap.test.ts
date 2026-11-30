@@ -6,6 +6,7 @@ import type { Database } from "../../src/db/database";
 import { mirrorLog, mirrorState } from "../../src/db/schema/mirror";
 import { gapAfterMs, Mirror } from "../../src/mirror/mirror";
 import { type Harness, startHarness } from "../support/mirrorHarness";
+import { recordTransactions } from "../support/recordTransactions";
 import { resetDatabase } from "../support/resetDatabase";
 
 /*
@@ -81,6 +82,65 @@ describe("a gap while the switch stayed on (N3)", () => {
     await preset(minutes(5), false);
     await mirror().refresh();
     expect((await state())?.heartbeatAt).toEqual(minutes(5));
+  });
+});
+
+describe("a sign of life in the future (V3)", () => {
+  it("is a gap: a clock that stepped back marks since the start", async () => {
+    await preset(new Date(start.getTime() + gapAfterMs + 60_000));
+    await mirror().prime();
+    const after = await state();
+    expect(after?.failedWrites).toBe(1);
+    expect(after?.failedSince).toEqual(start);
+  });
+
+  it("is no gap inside the bound", async () => {
+    await preset(new Date(start.getTime() + gapAfterMs));
+    await mirror().prime();
+    expect((await state())?.failedWrites).toBe(0);
+  });
+});
+
+describe("the sign of life of the switch job (V1, V2)", () => {
+  it("never passes a mark that could not be stored: only that write fails (V2)", async () => {
+    await preset(minutes(5));
+    // The mark's write fails, a heartbeat write would not: only the order of the two can keep the sign back.
+    await h.db.execute(
+      sql`CREATE OR REPLACE FUNCTION log_fail() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'forced' USING ERRCODE = 'P0001'; END $$ LANGUAGE plpgsql`,
+    );
+    await h.db.execute(
+      sql`CREATE TRIGGER log_fail BEFORE INSERT ON mirror_log FOR EACH ROW EXECUTE FUNCTION log_fail()`,
+    );
+    const m = mirror();
+    m.noteFailure("outbox", minutes(3));
+    try {
+      await m.refresh();
+    } finally {
+      await h.db.execute(sql`DROP TRIGGER IF EXISTS log_fail ON mirror_log`);
+    }
+    const kept = await state();
+    expect(kept?.heartbeatAt).toEqual(minutes(5));
+    expect(kept?.failedWrites).toBe(0);
+    const stop = recordTransactions(/heartbeat_at/i);
+    await m.refresh();
+    const [recorded, beat, ...more] = stop();
+    expect(recorded?.join(" ")).toMatch(/failed_writes/i);
+    expect(beat?.join(" ")).not.toMatch(/failed_writes/i);
+    expect(more).toHaveLength(0);
+    const after = await state();
+    expect(after?.failedWrites).toBe(1);
+    expect(after?.failedSince).toEqual(minutes(3));
+    expect(after?.heartbeatAt).toEqual(start);
+  });
+
+  it("gives up on a held row under its own short limit, set before the update (V1)", async () => {
+    await preset(minutes(5));
+    const stop = recordTransactions(/heartbeat_at/i);
+    await mirror().refresh();
+    const [beat, ...more] = stop();
+    expect(more).toHaveLength(0);
+    expect(beat?.[0]).toMatch(/^set local statement_timeout = '2s'/i);
+    expect(beat?.[1]).toMatch(/^update "mirror_state" set "heartbeat_at"/i);
   });
 });
 

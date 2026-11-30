@@ -106,20 +106,34 @@ export class Mirror {
     const state = await this.#readState();
     if (state?.enabled !== true) return false;
     const last = state.heartbeatAt;
-    if (last === null || started.getTime() - last.getTime() > gapAfterMs) {
-      this.noteFailure("gap", last ?? started);
+    // A sign of life in the future (the clock stepped back) is a gap too.
+    if (last === null || Math.abs(started.getTime() - last.getTime()) > gapAfterMs) {
+      this.noteFailure("gap", last !== null && last < started ? last : started);
       await this.flush();
     }
     return true;
   }
 
-  /** Reads the switch, keeps the sign of life while it is on and records the failures counted since the last time. */
+  /**
+   * Reads the switch, records the failures counted since the last time and
+   * then, while it is on, keeps the sign of life. The sign is written only
+   * when nothing is left unrecorded, so a failure can never be lost behind a
+   * fresh sign.
+   */
   async refresh(): Promise<void> {
     this.#enabled = (await this.#readState())?.enabled === true;
     if (this.#enabled && this.#unread !== null) this.noteFailure("unread", this.#unread);
     this.#unread = null;
-    if (this.#enabled) await this.#db.update(mirrorState).set({ heartbeatAt: this.#now() });
     await this.flush();
+    if (this.#enabled && this.#failures === 0) await this.#beat();
+  }
+
+  /** The sign of life, under the same short limit as `#record`: a held row never holds up the job or the stop. */
+  async #beat(): Promise<void> {
+    await this.#db.transaction(async (tx) => {
+      await tx.execute(sql.raw(`SET LOCAL statement_timeout = '${flushLimit}'`));
+      await tx.update(mirrorState).set({ heartbeatAt: this.#now() });
+    });
   }
 
   /**
