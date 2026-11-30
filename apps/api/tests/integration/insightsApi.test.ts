@@ -9,9 +9,8 @@ import {
 import { type Segment, timelineResponseSchema } from "@trail/contracts/transport";
 import { sql } from "drizzle-orm";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { firstInsightsDay } from "../../src/insights/insightsPeriod";
-import { localDate } from "../../src/lib/localDate";
 import { type Agent, agentFor, signUp, signUpWithCookie } from "../support/authFlows";
 import { createDevice } from "../support/deviceFlows";
 import { FakeApiTokens, tokenPrincipal } from "../support/fakeApiTokens";
@@ -134,14 +133,19 @@ describe("GET /api/v1/insights/overview", () => {
   });
 
   it("starts at the first day with data and ends today when the period is left out", async () => {
-    const overview = insightsOverviewSchema.parse(
-      (await owner.get(apiPaths.v1.insights.overview).expect(200)).body,
-    );
-    const today = localDate(new Date(), "Europe/Brussels");
-    const earliest = firstInsightsDay(today);
-    expect(overview.period.to).toBe(today);
-    expect(overview.period.from).toBe(monday < earliest ? earliest : monday);
-    if (monday >= earliest) expect(overview.totals.moves).toBe(2);
+    // The server's clock is the test's: the day after the journeys, in the owner's zone.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-28T10:00:00Z") });
+    try {
+      const overview = insightsOverviewSchema.parse(
+        (await owner.get(apiPaths.v1.insights.overview).expect(200)).body,
+      );
+      expect(overview.period.to).toBe("2026-10-28");
+      expect(firstInsightsDay("2026-10-28") < monday).toBe(true);
+      expect(overview.period.from).toBe(monday);
+      expect(overview.totals.moves).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is empty for a period without moves, and refuses periods over three years", async () => {

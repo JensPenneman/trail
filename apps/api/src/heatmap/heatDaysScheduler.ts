@@ -75,7 +75,8 @@ export class HeatDaysScheduler {
    * At start: marks the days of the last 30 whose newest processed point or segment was written
    * after their newest cells (a pass that did not get to them), then drains the marks.
    */
-  async recover(): Promise<void> {
+  async recover(now: Date = new Date()): Promise<void> {
+    const at = now.toISOString();
     try {
       // Device by device (a lateral subquery each): the points of one device in a time range read
       // the primary key in order, where a filter on time alone would scan every device's points.
@@ -89,16 +90,16 @@ export class HeatDaysScheduler {
           CROSS JOIN LATERAL (
             SELECT (p.recorded_at AT TIME ZONE u.timezone)::date AS day, max(p.processed_at) AS newest
             FROM processed_points p
-            WHERE p.device_id = d.id AND p.recorded_at >= now() - ${`${recoverDays + 1} days`}::interval
+            WHERE p.device_id = d.id AND p.recorded_at >= ${at}::timestamptz - ${`${recoverDays + 1} days`}::interval
             GROUP BY 1
             UNION ALL
             SELECT (s.started_at AT TIME ZONE u.timezone)::date, max(s.computed_at)
             FROM segments s
-            WHERE s.device_id = d.id AND s.started_at >= now() - ${`${recoverDays + 1} days`}::interval
+            WHERE s.device_id = d.id AND s.started_at >= ${at}::timestamptz - ${`${recoverDays + 1} days`}::interval
             GROUP BY 1
           ) x
         ) w
-        WHERE w.day >= current_date - ${recoverDays}::int
+        WHERE w.day >= ${at}::timestamptz::date - ${recoverDays}::int
         GROUP BY w.device_id, w.day
         HAVING max(w.newest) > coalesce(
           (SELECT max(h.computed_at) FROM heat_days h WHERE h.device_id = w.device_id AND h.day = w.day),
