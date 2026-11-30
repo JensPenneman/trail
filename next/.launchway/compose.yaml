@@ -1,0 +1,94 @@
+# The new Trail's shadow on Launchway, the owner's self-hosted deployment platform (app
+# `trail-next`). Launchway builds the image from the checked-out ref and deploys by commit,
+# by hand only.
+#
+# No route and no published port: Launchway adds `app` to its proxy network under the alias
+# `trail-next-app` (the app's `proxyServices` setting), so production's `app` can reach it
+# there, and nothing else can. Nothing here needs LAUNCHWAY_PUBLIC_URL: the shadow has no
+# public address. The database volume is created once by hand, `docker volume create
+# trail-next-db`, and listed as trusted by the app's settings.
+#
+# Variables, set in the app's settings: POSTGRES_PASSWORD and KEELWERK_MASTER_KEY.
+
+name: trail-next
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: trail-next-local:${LAUNCHWAY_COMMIT_SHA_SHORT:-dev}
+    restart: unless-stopped
+    init: true
+    # keelwerk's own limit to stop: it drains first
+    stop_grace_period: 70s
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      KEELWERK_CONTROL_URL: postgres://trail:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/trail
+      KEELWERK_DATA_URL: postgres://trail:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/trail
+      KEELWERK_MASTER_KEY: ${KEELWERK_MASTER_KEY:?set KEELWERK_MASTER_KEY}
+    # the database only; Launchway adds the proxy network
+    networks: [backend]
+    volumes:
+      - ledger:/var/lib/keelwerk/ledger
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # The shadow shares the machine with production, which has two CPUs and 1 GB
+    # per service: one CPU and 768 MB here keep it from slowing production, and no
+    # swap on top (the default doubles mem_limit on WSL).
+    cpus: 1
+    mem_limit: 768m
+    memswap_limit: 768m
+    logging: *logging
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trail
+      POSTGRES_DB: trail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      # libc-independent collation, as in production Trail's database
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8
+    volumes:
+      # Postgres 18+ images keep the cluster below /var/lib/postgresql/18
+      - db:/var/lib/postgresql
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
+    # as production's database, for the import and the comparer's queries
+    shm_size: 256mb
+    # production's database has two CPUs and 2 GB; the shadow's is smaller, as above
+    cpus: 1
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trail -d trail"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    logging: *logging
+
+networks:
+  # app and db only; no route out
+  backend:
+    internal: true
+
+volumes:
+  db:
+    external: true
+    name: trail-next-db
+  # keelwerk's ledger file
+  ledger:
