@@ -2478,6 +2478,37 @@
       "flags": [
         {
           "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "app",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "pending-preset",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.importDevice",
+      "route": "call devices.importDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
           "name": "person-id",
           "required": true
         },
@@ -2513,5 +2544,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-5j5JcBJyvaj6Z9eXR7CmoMQANrphR9DK_KfVjRS1M3k"
+  "surface": "sha256-8x6egiF9p03WTeWoyygtduvEMM3TnHfuFj80DV_WB7A"
 }
