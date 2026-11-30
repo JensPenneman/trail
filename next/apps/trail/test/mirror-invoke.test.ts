@@ -25,9 +25,7 @@ async function failureOf(answer: Response) {
   return { status: answer.status, code: body.error.code, reason: body.error.details?.reason };
 }
 
-describe('the framework invoke endpoint meets the same check as the route', {
-  timeout: 120_000,
-}, () => {
+describe('the framework invoke endpoint meets the same check as the route', () => {
   test('production message passes and gets its receipt', async () => {
     const current = await started();
     const answer = await current.invoke(
@@ -108,7 +106,7 @@ describe('the framework invoke endpoint meets the same check as the route', {
   });
 });
 
-describe('the surface', { timeout: 120_000 }, () => {
+describe('the surface', () => {
   test('shows payload, receivedAt, rangeFrom and rangeTo as personal, and no other member', async () => {
     const current = await started();
     const { surface } = deriveSurface(current.runtime.app, '2026-11-04');

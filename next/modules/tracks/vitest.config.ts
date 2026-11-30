@@ -1,4 +1,5 @@
 import { configDefaults, defineConfig } from 'vitest/config';
+import { vitestLimits } from '../../vitest.limits.ts';
 
 export default defineConfig({
   ssr: {
@@ -8,6 +9,7 @@ export default defineConfig({
   },
   test: {
     name: 'module-tracks',
+    ...vitestLimits,
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     exclude: [...configDefaults.exclude, 'test/**/*.postgres.test.ts'],
     typecheck: {

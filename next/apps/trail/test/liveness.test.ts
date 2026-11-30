@@ -16,9 +16,7 @@ afterEach(async () => {
   }
 });
 
-test('the deployment uses PostgreSQL as the compose file wires it, and its host answers that it is alive', {
-  timeout: 120_000,
-}, async () => {
+test('the deployment uses PostgreSQL as the compose file wires it, and its host answers that it is alive', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'trail-next-liveness-'));
   directories.push(directory);
   vi.stubEnv('PORT', '0');
