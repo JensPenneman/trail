@@ -101,6 +101,75 @@ updates:
         update-types: ["minor", "patch"]
     open-pull-requests-limit: 10
 
+  # next/, the new Trail: a project of its own (pnpm), never released with
+  # production. The hidden prefix `chore(next)` keeps its updates out of
+  # release-please's changelog (scripts/check-next.mjs checks it for commits;
+  # `exclude-paths` in release-please-config.json is the second line). The
+  # groups carry the names of the root entry's, so that the auto-merge workflow
+  # leaves Biome and TypeScript to a person here too.
+  - package-ecosystem: npm
+    directory: /next
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Brussels
+    commit-message:
+      prefix: "chore(next)"
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+      exclude: ["@keelwerk/*"]
+    ignore:
+      # follows the Node major the project runs on
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      keelwerk:
+        patterns: ["@keelwerk/*"]
+      biome:
+        patterns: ["@biomejs/biome"]
+      typescript:
+        patterns: ["typescript"]
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+
+  # next/Dockerfile: the node image of the new Trail.
+  - package-ecosystem: docker
+    directory: /next
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Brussels
+    commit-message:
+      prefix: "chore(next)"
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 1
+
+  # next/.launchway/compose.yaml: postgres:18-alpine floats within Postgres 18
+  # as in production, so these PRs are new majors, held for a person.
+  - package-ecosystem: docker-compose
+    directory: /next/.launchway
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Brussels
+    commit-message:
+      prefix: "chore(next)"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+
   # Removed together with the workflows (T5, the cutover): until then they
   # still run and their action pins still need updates.
   - package-ecosystem: github-actions

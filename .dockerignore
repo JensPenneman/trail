@@ -22,6 +22,8 @@ docs
 !docs/api.md
 tests
 tools
+# the new Trail has an image of its own (next/Dockerfile, context next/)
+next
 coverage
 playwright-report
 test-results

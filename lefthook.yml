@@ -16,5 +16,13 @@ commit-msg:
 
 pre-push:
   jobs:
+    # The guard reads the pushed refs from the hook's input. Lefthook skips every job when
+    # the checked-out branch has nothing to push, so a push of another ref (or from the
+    # main checkout) would pass unseen; a `files` command with `{files}` in `run` keeps the
+    # job from being skipped (the script ignores the argument).
+    - name: next release guard
+      files: git ls-files -- lefthook.yml
+      run: node scripts/check-next.mjs --guard {files}
+      use_stdin: true
     - name: unit tests
       run: npm run test

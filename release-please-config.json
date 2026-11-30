@@ -21,7 +21,8 @@
   ],
   "packages": {
     ".": {
-      "package-name": "trail"
+      "package-name": "trail",
+      "exclude-paths": ["next"]
     }
   }
 }

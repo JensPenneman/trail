@@ -1,5 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  // next/ is the new Trail, a project of its own with its own knip (next/knip.json)
+  "ignore": ["next/**"],
   "workspaces": {
     ".": {
       "entry": [
