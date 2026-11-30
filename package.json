@@ -43,7 +43,7 @@
     "@commitlint/types": "^21.2.3",
     "@playwright/test": "^1.65.1",
     "@trail/contracts": "*",
-    "@types/node": "^24.19.0",
+    "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
     "knip": "^6.45.1",
