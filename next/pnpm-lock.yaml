@@ -194,6 +194,9 @@ importers:
       '@keelwerk/data':
         specifier: 0.3.0
         version: 0.3.0(fast-check@4.11.0)
+      '@keelwerk/events':
+        specifier: 0.3.0
+        version: 0.3.0
       '@keelwerk/transport-http':
         specifier: 0.3.0
         version: 0.3.0
@@ -228,9 +231,12 @@ importers:
       '@keelwerk/core':
         specifier: 0.3.0
         version: 0.3.0
-      '@trail-next/module-starter':
+      '@trail-next/module-devices':
         specifier: workspace:*
-        version: link:../../modules/starter
+        version: link:../../modules/devices
+      '@trail-next/module-people':
+        specifier: workspace:*
+        version: link:../../modules/people
     devDependencies:
       '@keelwerk/data':
         specifier: 0.3.0
@@ -239,12 +245,34 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
-  modules/starter:
+  modules/devices:
+    dependencies:
+      '@keelwerk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@trail-next/module-people':
+        specifier: workspace:*
+        version: link:../people
+    devDependencies:
+      '@keelwerk/events':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@keelwerk/testing':
+        specifier: 0.3.0
+        version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  modules/people:
     dependencies:
       '@keelwerk/core':
         specifier: 0.3.0
         version: 0.3.0
     devDependencies:
+      '@keelwerk/events':
+        specifier: 0.3.0
+        version: 0.3.0
       '@keelwerk/testing':
         specifier: 0.3.0
         version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
@@ -406,6 +434,10 @@ packages:
     peerDependenciesMeta:
       fast-check:
         optional: true
+
+  '@keelwerk/events@0.3.0':
+    resolution: {integrity: sha512-eEesJeA45NDIHTticZER2TBrUIeFUXrSIogSDLBOR5c5b0g+pDaE/5VAhX3Nx9X9YbEHnsix05qLro7x5LUBuQ==}
+    engines: {node: '>=26'}
 
   '@keelwerk/testing@0.3.0':
     resolution: {integrity: sha512-ljqlV+GJo3tghxTzIrEiseTMyGOtDCeBapU9j0GheFdfxAzX4cHMreX5D4ZylPdLu47J8LG6XX2KA5bxXpKmKg==}
@@ -2125,6 +2157,10 @@ snapshots:
       kysely: 0.29.9
     optionalDependencies:
       fast-check: 4.11.0
+
+  '@keelwerk/events@0.3.0':
+    dependencies:
+      '@keelwerk/core': 0.3.0
 
   '@keelwerk/testing@0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))':
     dependencies:

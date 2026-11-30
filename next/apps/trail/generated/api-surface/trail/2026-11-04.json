@@ -10862,6 +10862,131 @@
       "resumable": false,
       "scope": "deployment",
       "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
+        "devices.already_imported",
+        "devices.unknown_person"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "app": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 3,
+            "values": [
+              "overland",
+              "owntracks",
+              "traccar",
+              "osmand",
+              "gpslogger"
+            ]
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "pendingPreset": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 4,
+            "values": [
+              "balanced",
+              "balanced-plus",
+              "high-resolution",
+              "battery-saver"
+            ]
+          },
+          "personId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "per",
+            "tag": 2,
+            "target": "people.person"
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-0RvWP_Wf-KgYXPfY-yuYonnb4MnXMSbC6zIeC366fwU",
+      "instance": false,
+      "kind": "command",
+      "module": "devices",
+      "mount": "module",
+      "name": "importDevice",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "devices.importDevice",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
+        "people.already_imported"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "personId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "per",
+            "tag": 1,
+            "target": "people.person"
+          },
+          "timeZone": {
+            "access": "read-write",
+            "kind": "timeZone",
+            "optional": false,
+            "personal": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-k4YLu5y_VUU4cBNPNTNHwqXMmQTgNRkw9xvayTxsTvQ",
+      "instance": false,
+      "kind": "command",
+      "module": "people",
+      "mount": "module",
+      "name": "importPerson",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "people.importPerson",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
     }
   ],
   "apiVersion": "2026-11-04",
@@ -12149,6 +12274,159 @@
       "ref": "core.tenant",
       "relations": {},
       "tenancy": "deployment"
+    },
+    {
+      "fields": {
+        "app": {
+          "access": "read-write",
+          "kind": "enum",
+          "optional": false,
+          "tag": 2,
+          "values": [
+            "overland",
+            "owntracks",
+            "traccar",
+            "osmand",
+            "gpslogger"
+          ]
+        },
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "dev",
+          "target": "devices.device"
+        },
+        "pendingPreset": {
+          "access": "read-write",
+          "kind": "enum",
+          "optional": true,
+          "tag": 3,
+          "values": [
+            "balanced",
+            "balanced-plus",
+            "high-resolution",
+            "battery-saver"
+          ]
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "chain",
+      "module": "devices",
+      "name": "device",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "personId",
+          "updatedAt"
+        ]
+      },
+      "prefix": "dev",
+      "ref": "devices.device",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "per",
+          "target": "people.person"
+        },
+        "timeZone": {
+          "access": "read-write",
+          "kind": "timeZone",
+          "optional": false,
+          "personal": true,
+          "tag": 1
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "chain",
+      "module": "people",
+      "name": "person",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "per",
+      "ref": "people.person",
+      "relations": {},
+      "tenancy": "tenant"
     }
   ],
   "errors": [
@@ -12481,6 +12759,63 @@
       "kind": "conflict",
       "message": "The row changed since it was read.",
       "retryable": false
+    },
+    {
+      "code": "devices.already_imported",
+      "data": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "kind": "conflict",
+      "message": "This device is already imported.",
+      "retryable": false
+    },
+    {
+      "code": "devices.unknown_person",
+      "data": {
+        "access": "read-write",
+        "fields": {
+          "personId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "kind": "conflict",
+      "message": "The person of this device is not imported.",
+      "retryable": false
+    },
+    {
+      "code": "people.already_imported",
+      "data": {
+        "access": "read-write",
+        "fields": {
+          "personId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "kind": "conflict",
+      "message": "This person is already imported.",
+      "retryable": false
     }
   ],
   "events": [
@@ -12717,17 +13052,71 @@
       "entity": "core.tenant",
       "generated": true,
       "name": "restored"
+    },
+    {
+      "entity": "devices.device",
+      "generated": true,
+      "name": "archived"
+    },
+    {
+      "entity": "devices.device",
+      "generated": true,
+      "name": "changed"
+    },
+    {
+      "entity": "devices.device",
+      "generated": true,
+      "name": "created"
+    },
+    {
+      "entity": "devices.device",
+      "generated": true,
+      "name": "erased"
+    },
+    {
+      "entity": "devices.device",
+      "generated": true,
+      "name": "restored"
+    },
+    {
+      "entity": "people.person",
+      "generated": true,
+      "name": "archived"
+    },
+    {
+      "entity": "people.person",
+      "generated": true,
+      "name": "changed"
+    },
+    {
+      "entity": "people.person",
+      "generated": true,
+      "name": "created"
+    },
+    {
+      "entity": "people.person",
+      "generated": true,
+      "name": "erased"
+    },
+    {
+      "entity": "people.person",
+      "generated": true,
+      "name": "restored"
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-ZFBgh63gTu0uCrst0wQIS1SfgT3DCcYtTj1b96JstpU",
+  "hash": "sha256-8x6egiF9p03WTeWoyygtduvEMM3TnHfuFj80DV_WB7A",
   "modules": [
     {
       "id": "core",
       "version": "0.0.0"
     },
     {
-      "id": "starter",
+      "id": "devices",
+      "version": "0.1.0"
+    },
+    {
+      "id": "people",
       "version": "0.1.0"
     }
   ],

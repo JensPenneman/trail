@@ -6,7 +6,8 @@
   "dependencies": {
     "@keelwerk/client": "0.3.0",
     "@keelwerk/core": "0.3.0",
-    "@trail-next/module-starter": "workspace:*"
+    "@trail-next/module-devices": "workspace:*",
+    "@trail-next/module-people": "workspace:*"
   },
   "devDependencies": {
     "@keelwerk/data": "0.3.0",

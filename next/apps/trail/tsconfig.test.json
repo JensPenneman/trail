@@ -17,7 +17,10 @@
       "path": "./tsconfig.json"
     },
     {
-      "path": "../../modules/starter"
+      "path": "../../modules/people"
+    },
+    {
+      "path": "../../modules/devices"
     }
   ]
 }

@@ -7,7 +7,7 @@ export default defineConfig({
     },
   },
   test: {
-    name: 'module-starter',
+    name: 'module-people',
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     exclude: [...configDefaults.exclude, 'test/**/*.postgres.test.ts'],
     typecheck: {

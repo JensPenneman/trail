@@ -8,7 +8,10 @@
   "exclude": ["src/**/*.test.ts", "src/**/*.test-d.ts"],
   "references": [
     {
-      "path": "../../modules/starter"
+      "path": "../../modules/people"
+    },
+    {
+      "path": "../../modules/devices"
     }
   ]
 }

@@ -20,6 +20,7 @@
     "@keelwerk/adapter-postgres": "0.3.0",
     "@keelwerk/core": "0.3.0",
     "@keelwerk/data": "0.3.0",
+    "@keelwerk/events": "0.3.0",
     "@keelwerk/transport-http": "0.3.0"
   },
   "devDependencies": {

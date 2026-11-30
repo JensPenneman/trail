@@ -8,7 +8,11 @@
       "entry": ["src/**/*.test-d.ts", "src/keelwerk.generated.ts"],
       "project": ["src/**/*.ts"]
     },
-    "modules/starter": {
+    "modules/devices": {
+      "entry": ["src/**/*.test-d.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "modules/people": {
       "entry": ["src/**/*.test-d.ts"],
       "project": ["src/**/*.ts"]
     }
