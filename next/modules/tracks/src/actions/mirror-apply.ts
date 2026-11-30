@@ -1,9 +1,10 @@
-import { defineCommand, errors, field, shape } from '@keelwerk/core';
+import { type Draft, defineCommand, type EffectDraft, errors, field, shape } from '@keelwerk/core';
 import { timingSafeEqual } from '@keelwerk/core/crypto';
 import { people } from '@trail-next/module-people';
 import { tracksBase } from '../base.ts';
 import { mirrorUnauthentic } from '../errors/mirror-unauthentic.ts';
 import { hasMembersOfKind } from '../lib/has-members-of-kind.ts';
+import { ingestUpload } from '../lib/ingest-upload.ts';
 import { messageMac } from '../lib/message-mac.ts';
 import { messageMembersOf } from '../lib/message-members-of.ts';
 import { mirrorKinds } from '../lib/mirror-kinds.ts';
@@ -19,8 +20,8 @@ const sealed = { subject: 'personId' } as const;
  * Takes in one change that production's mirror sends and answers with a signed receipt. Nothing
  * is read or written before the message is authentic (steps 1 to 3); a message that is not gets
  * an error and no receipt, so production sends it again. The route and the invoke endpoint meet
- * the same check. Round 1 of the receiver: no kind is built yet, so every authentic message of a
- * seeded shadow is deferred as `not_built`.
+ * the same check. Uploads of Overland are taken in; the three deletion kinds are not built yet, so
+ * an authentic message of one in a seeded shadow is deferred as `not_built`.
  */
 export const mirrorApply = defineCommand(tracksBase, {
   input: shape({
@@ -66,7 +67,15 @@ export const mirrorApply = defineCommand(tracksBase, {
       throw mirrorUnauthentic({ reason: 'stale' });
     }
     // The message is authentic: from here a receipt answers it, and only a change writes.
-    const receipt = (outcome: (typeof mirrorOutcomes)[number], code: string, digest = '') => ({
+    const receipt = (
+      outcome: (typeof mirrorOutcomes)[number],
+      code: string,
+      digest = '',
+      events: readonly Draft[] = [],
+      effects: readonly EffectDraft[] = [],
+    ) => ({
+      events,
+      effects,
       result: {
         outcome,
         code,
@@ -86,6 +95,23 @@ export const mirrorApply = defineCommand(tracksBase, {
     if (!(yield* ctx.load.tracks.seedState.exists({ id: seedStateId }))) {
       return receipt('deferred', 'not_seeded');
     }
-    return receipt('deferred', 'not_built');
+    const { deviceId, payload, receivedAt } = input;
+    // Step 4 made sure an upload names its device, payload and time.
+    if (
+      input.kind !== 'ingest' ||
+      deviceId === undefined ||
+      payload === undefined ||
+      receivedAt === undefined
+    ) {
+      return receipt('deferred', 'not_built');
+    }
+    const decided = yield* ingestUpload(ctx, { ...input, deviceId, payload, receivedAt });
+    return receipt(
+      decided.outcome,
+      decided.code,
+      decided.answerSha256,
+      decided.events,
+      decided.effects,
+    );
   },
 });

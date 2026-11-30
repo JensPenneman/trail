@@ -1,11 +1,12 @@
 import { defineApp } from '@keelwerk/core';
 import { createLocalClient, startTestRuntime, testPrincipal } from '@keelwerk/testing';
+import { devices } from '@trail-next/module-devices';
 import { people } from '@trail-next/module-people';
 import { expect, test } from 'vitest';
 import { tracks } from '../src/module.generated.ts';
 
 test('tracks composes with people without problems and answers through a local client', async () => {
-  const app = defineApp({ id: 'alone', modules: [tracks, people] as const });
+  const app = defineApp({ id: 'alone', modules: [tracks, people, devices] as const });
   expect(app.registry.problems.filter((problem) => problem.severity === 'error')).toEqual([]);
   const runtime = await startTestRuntime(app, {
     config: { tracks: { mirrorKey: Buffer.alloc(32, 1).toString('base64'), mirrorKeyId: 'k' } },

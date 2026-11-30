@@ -12653,6 +12653,103 @@
     },
     {
       "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "counts": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": false,
+          "personal": true,
+          "tag": 5
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "log",
+          "target": "tracks.logEntry"
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "receivedAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 4
+        },
+        "sourceLogId": {
+          "access": "read-write",
+          "kind": "integer",
+          "merge": "exclusive",
+          "optional": true,
+          "tag": 3,
+          "unique": true,
+          "wide": true
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "chain",
+      "module": "tracks",
+      "name": "logEntry",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "sourceLogId",
+          "updatedAt"
+        ]
+      },
+      "prefix": "log",
+      "ref": "tracks.logEntry",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
         "answerSha256": {
           "access": "read-write",
           "kind": "string",
@@ -12754,6 +12851,99 @@
           "kind": "instant",
           "optional": false
         },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "rej",
+          "target": "tracks.reject"
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "reason": {
+          "access": "read-write",
+          "kind": "string",
+          "optional": false,
+          "tag": 3
+        },
+        "receivedAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 5
+        },
+        "record": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": false,
+          "personal": true,
+          "tag": 4
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "chain",
+      "module": "tracks",
+      "name": "reject",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "rej",
+      "ref": "tracks.reject",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
         "dumpAt": {
           "access": "read-write",
           "kind": "instant",
@@ -12801,6 +12991,94 @@
       },
       "prefix": "sst",
       "ref": "tracks.seedState",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "content": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": false,
+          "personal": true,
+          "tag": 4
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "hour": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 40,
+          "optional": false,
+          "personal": true,
+          "tag": 3
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "trh",
+          "target": "tracks.trackHour"
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "chain",
+      "module": "tracks",
+      "name": "trackHour",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "trh",
+      "ref": "tracks.trackHour",
       "relations": {},
       "tenancy": "tenant"
     }
@@ -13502,10 +13780,85 @@
       "entity": "people.person",
       "generated": true,
       "name": "restored"
+    },
+    {
+      "entity": "tracks.logEntry",
+      "generated": true,
+      "name": "archived"
+    },
+    {
+      "entity": "tracks.logEntry",
+      "generated": true,
+      "name": "changed"
+    },
+    {
+      "entity": "tracks.logEntry",
+      "generated": true,
+      "name": "created"
+    },
+    {
+      "entity": "tracks.logEntry",
+      "generated": true,
+      "name": "erased"
+    },
+    {
+      "entity": "tracks.logEntry",
+      "generated": true,
+      "name": "restored"
+    },
+    {
+      "entity": "tracks.reject",
+      "generated": true,
+      "name": "archived"
+    },
+    {
+      "entity": "tracks.reject",
+      "generated": true,
+      "name": "changed"
+    },
+    {
+      "entity": "tracks.reject",
+      "generated": true,
+      "name": "created"
+    },
+    {
+      "entity": "tracks.reject",
+      "generated": true,
+      "name": "erased"
+    },
+    {
+      "entity": "tracks.reject",
+      "generated": true,
+      "name": "restored"
+    },
+    {
+      "entity": "tracks.trackHour",
+      "generated": true,
+      "name": "archived"
+    },
+    {
+      "entity": "tracks.trackHour",
+      "generated": true,
+      "name": "changed"
+    },
+    {
+      "entity": "tracks.trackHour",
+      "generated": true,
+      "name": "created"
+    },
+    {
+      "entity": "tracks.trackHour",
+      "generated": true,
+      "name": "erased"
+    },
+    {
+      "entity": "tracks.trackHour",
+      "generated": true,
+      "name": "restored"
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-4vHjq6sjvqdjNgtEtB9xF0HesFzm-uMv4dNRlpYYRYY",
+  "hash": "sha256-Fo-Ka9OIioE5nNOlaN7lqcgm2Ezx3YqHpXxWdNWuw98",
   "modules": [
     {
       "id": "core",

@@ -23,6 +23,7 @@
   ],
   "dependencies": {
     "@keelwerk/core": "0.3.0",
+    "@trail-next/module-devices": "workspace:*",
     "@trail-next/module-people": "workspace:*"
   },
   "devDependencies": {
