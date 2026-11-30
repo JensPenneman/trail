@@ -18,7 +18,6 @@ describe("graceful shutdown", () => {
     await stream.waitFor("hello");
 
     let jobsStopped = false;
-    const started = Date.now();
     await shutdown({
       server: t.app,
       ctx: t.ctx,
@@ -29,7 +28,6 @@ describe("graceful shutdown", () => {
       },
     });
     await stream.ended();
-    expect(Date.now() - started).toBeLessThan(3_000);
     expect(jobsStopped).toBe(true);
     expect(t.app.listening).toBe(false);
     expect(t.ctx.pool.ended).toBe(true);

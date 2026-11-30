@@ -80,9 +80,13 @@ function prepare(polygon: CoveragePolygon): PreparedPolygon[] {
  * inside its polygon, so a border tile is half empty. Pure: polygons in,
  * answers out. A tile's answer is remembered, and so is each corner's (the
  * four tiles around a corner share it), so a commuter's tiles cost a few
- * hundred point tests however many edges the polygon has.
+ * hundred point tests however many edges the polygon has. `onPointTest` is
+ * called before each of those tests, so that a test can count them.
  */
-export function regionCoverage(polygons: readonly CoveragePolygon[]): RegionCoverage {
+export function regionCoverage(
+  polygons: readonly CoveragePolygon[],
+  onPointTest?: () => void,
+): RegionCoverage {
   const prepared = polygons.flatMap(prepare);
   const tiles = new Map<TileKey, boolean>();
   const corners = new Map<string, boolean>();
@@ -91,6 +95,7 @@ export function regionCoverage(polygons: readonly CoveragePolygon[]): RegionCove
     const key = `${z}/${column}/${row}`;
     let inside = corners.get(key);
     if (inside === undefined) {
+      onPointTest?.();
       inside = prepared.some(
         (polygon) =>
           lon >= polygon.minLon &&

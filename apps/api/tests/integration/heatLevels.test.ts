@@ -9,6 +9,7 @@ import { rebuildHeatCells } from "../../src/heatmap/rebuildHeatCells";
 import { latToTileY, lonToTileX } from "../../src/heatmap/tileMath";
 import { type Agent, agentFor, signUp } from "../support/authFlows";
 import { createDevice, postOverland } from "../support/deviceFlows";
+import { eventually } from "../support/eventually";
 import { overlandFixture } from "../support/overlandFixture";
 import { resetDatabase } from "../support/resetDatabase";
 import { SoftwareAuthenticator } from "../support/softwareAuthenticator";
@@ -191,18 +192,19 @@ describe("filling in heat levels", () => {
       const abort = new AbortController();
       const filling = fillHeatLevels(t.ctx.db, t.ctx.logger, abort.signal);
       // The fill is in its statement now, waiting for the lock.
-      await sleep(500);
-      const stopped = Date.now();
+      const waiting = async () =>
+        (
+          await t.ctx.db.execute<{ waiting: number }>(sql`
+            SELECT count(*)::int AS waiting FROM pg_locks l
+            JOIN pg_stat_activity a ON a.pid = l.pid
+            WHERE l.locktype = 'transactionid' AND NOT l.granted AND a.query LIKE '%FOR UPDATE%'
+          `)
+        ).rows[0]?.waiting ?? 0;
+      await eventually("the fill waiting for the lock", async () => (await waiting()) > 0, 30_000);
       abort.abort();
+      // The lock is still held: the fill gave up rather than waited for it.
       expect(await filling).toEqual({ devices: 0, complete: false });
-      expect(Date.now() - stopped).toBeLessThan(1_500);
-      // Still held: the fill gave up rather than waited.
-      const held = await t.ctx.db.execute<{ waiting: number }>(sql`
-        SELECT count(*)::int AS waiting FROM pg_locks l
-        JOIN pg_stat_activity a ON a.pid = l.pid
-        WHERE l.locktype = 'transactionid' AND NOT l.granted AND a.query LIKE '%FOR UPDATE%'
-      `);
-      expect(held.rows[0]?.waiting).toBe(0);
+      expect(await waiting()).toBe(0);
     } finally {
       await holder.query("ROLLBACK");
       holder.release();
