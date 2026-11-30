@@ -1,0 +1,30 @@
+{
+  "name": "@trail-next/module-starter",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@keelwerk/source": "./src/module.generated.ts",
+      "types": "./dist/src/module.generated.d.ts",
+      "default": "./dist/src/module.generated.js"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/src/module.generated.d.ts",
+        "default": "./dist/src/module.generated.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@keelwerk/core": "0.3.0"
+  },
+  "devDependencies": {
+    "@keelwerk/testing": "0.3.0",
+    "vitest": "5.1.2"
+  }
+}

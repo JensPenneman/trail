@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6.48.0/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [".launchway/deployment.ts", ".launchway/launchway.ts"]
+    },
+    "apps/trail": {
+      "entry": ["src/**/*.test-d.ts", "src/keelwerk.generated.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "modules/starter": {
+      "entry": ["src/**/*.test-d.ts"],
+      "project": ["src/**/*.ts"]
+    }
+  }
+}

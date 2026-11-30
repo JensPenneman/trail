@@ -1,0 +1,15 @@
+{
+  "app": "trail",
+  "format": "keelwerk.ledger/1",
+  "versions": [
+    {
+      "changes": [],
+      "modules": {
+        "core": "0.0.0",
+        "starter": "0.1.0"
+      },
+      "surfaceHash": "sha256-ZFBgh63gTu0uCrst0wQIS1SfgT3DCcYtTj1b96JstpU",
+      "version": "2026-11-04"
+    }
+  ]
+}
