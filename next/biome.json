@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "extends": ["@keelwerk/biome-config/biome"],
+  "files": {
+    "includes": ["**", "!**/dist", "!**/generated", "!**/pnpm-lock.yaml"]
+  }
+}

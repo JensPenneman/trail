@@ -4117,6 +4117,41 @@ dispatched ref; the attestation names that ref, which is what
 token: a pull request, a fork's included, can build a region but never
 publish one.
 
+**`next/`** holds the new Trail, a project of its own on keelwerk (pnpm, Node
+26) that is never released with production. Production's checks, Biome, the
+type check and knip leave it alone; its own are `npm run check:next`
+(`scripts/check-next.mjs`), which runs `pnpm install --frozen-lockfile` and
+`pnpm check` in `next/` and needs no git, so it can run in a container that
+has none. The release guard is a separate entry that needs git,
+`node scripts/check-next.mjs --guard`, run by the pre-push git hook
+(`lefthook.yml`) and nowhere else. The hook hands it the refs being pushed;
+for each one it checks every commit, merge commits included, that
+`origin/main` does not have yet, whatever branch is checked out (a push of
+a ref by name, or from the main checkout, is covered; a push that deletes a
+ref adds nothing and passes). It fails, never passes, when it cannot see
+`origin/main` (a shallow clone, no remote branch). It refuses a commit that
+touches a file below `next/` or names `next` as its scope and yet would
+release production Trail: a releasing type in any capitals, a breaking mark
+or footer, or a `Release-As:` footer, whatever else the commit touches. It
+does not catch a push made with the hooks switched off (`--no-verify`,
+`LEFTHOOK=0`), a machine where the hooks were never installed
+(`npm run hooks`), a commit already on `main`, or a second change named in a
+commit's body (release-please's multi-change footer, for example
+`fix(api): y` on a line of its own, which releases production although the
+subject is hidden). Commits for `next/` carry a
+hidden type with the scope `next` (`chore(next)`, `test(next)`, …) and keep
+production files for commits of their own. A release of production is forced
+only by a commit that touches a production file (an empty commit never
+forces one), and a move of a production file into `next/` leaves production's
+changelog, so copy, never move. Dependabot's
+`next/` entries use the prefix `chore(next)`; the auto-merge workflow skips
+every update under `next/` until a required check runs `next/`'s own.
+`exclude-paths` in `release-please-config.json` is the second line (it drops
+a commit that touches only `next/`, whatever its type), and the root
+`.dockerignore` keeps `next/` out of production's image. The new Trail's own
+image is `next/Dockerfile`, deployed by hand as the Launchway app
+`trail-next` (`next/.launchway/compose.yaml`).
+
 **Branch rules of `main`.** The ruleset "main protection" requires a pull
 request (merge commits only) and, up to date with `main`, the status checks
 `launchway/quality`, `launchway/integration` and `launchway/e2e` with the

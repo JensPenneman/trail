@@ -7,9 +7,13 @@
   },
   "files": {
     // the map data fixture stays byte for byte what the workflow built (its
-    // SHA256SUMS and manifest cover the files)
+    // SHA256SUMS and manifest cover the files). next/ is the new Trail, a project
+    // of its own with its own Biome version and rules (next/biome.json, a root
+    // configuration); its checks are `npm run check:next`. The double `!!` keeps
+    // Biome's scanner out of it, so it does not find that second root.
     "includes": [
       "**",
+      "!!next",
       "!**/package-lock.json",
       "!**/drizzle/meta",
       "!**/__snapshots__",

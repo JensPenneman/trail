@@ -1,0 +1,9 @@
+# Build context of the new Trail's image (the context is this directory): installed
+# modules and build output are recreated inside the build; secrets never reach a layer.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.DS_Store
+**/.env
+**/.env.*
+.keelwerk
