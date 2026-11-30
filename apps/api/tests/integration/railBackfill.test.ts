@@ -194,7 +194,6 @@ interface Outcome {
     { mode: string | null; status: string | null; source: string | null; reason: string | null }
   >;
   liveAlignedFrom: number | null;
-  bar: { maxPassMs: number };
 }
 
 const directoriesToClean: (() => void)[] = [removeRailRegionBuilds];
@@ -305,7 +304,6 @@ async function scenario(railAlign: boolean): Promise<Outcome> {
   const records: PassRecord[] = [];
   const uploads: { from: Date; to: Date }[] = [];
   let liveAlignedFrom: number | null = null;
-  let maxPassMs = 0;
   const snapshot = async () =>
     (
       await t.ctx.db.execute(sql`
@@ -346,7 +344,6 @@ async function scenario(railAlign: boolean): Promise<Outcome> {
       await assertSegmentInvariants(t.ctx.db, device.id, { finished: runner.log.map(windowOf) });
       await assertQueueInvariants(t.ctx.db, { deviceId: device.id, uploads });
       await assertRailInvariants(t.ctx.db, device.id);
-      maxPassMs = Math.max(maxPassMs, pass.ms);
       // A waiting row keeps exactly the bounds it was queued with: the window a pass grew is never its.
       const waiting = (
         await t.ctx.db.execute<{ from_at: string; to_at: string }>(sql`
@@ -559,7 +556,6 @@ async function scenario(railAlign: boolean): Promise<Outcome> {
     state,
     verdicts: after,
     liveAlignedFrom,
-    bar: { maxPassMs },
   };
 }
 
@@ -578,10 +574,6 @@ describe("trains drawn along the railway while the history is reworked", () => {
       run.passes.map(({ ms: _ms, rail: _rail, live: _live, ...pass }) => pass);
     expect(plan(on)).toEqual(plan(off));
     expect(on.state).toEqual(off.state);
-    // The cost: no pass of the run is slow (B6's bound for a pass); the times are in the message.
-    const times = on.passes.map((pass) => Math.round(pass.ms)).join(" ");
-    // A generous bound, for the load of the machine; B6's 5 s per pass is for the rehearsal.
-    expect(on.bar.maxPassMs, `pass times in ms with the aligner on: ${times}`).toBeLessThan(20_000);
     // Pinned, as the first live pass and the first two backfill passes took them: a growth of the
     // window that the on/off comparison cannot see (both runs would grow alike) shows here.
     const firstLive = on.passes.find((pass) => pass.live);

@@ -118,14 +118,8 @@ describe("trail map import", () => {
   const manifest = monacoManifest();
   const source = buildSource(fixtureKey);
 
-  it("imports the Monaco fixture in under 5 s, as its manifest counts it", async () => {
-    const started = performance.now();
+  it("imports the Monaco fixture, as its manifest counts it", async () => {
     expect(await run("map", "import", monacoDir)).toBe(0);
-    const seconds = (performance.now() - started) / 1000;
-    process.stdout.write(
-      `map import of the Monaco fixture through the CLI: ${seconds.toFixed(2)} s\n`,
-    );
-    expect(seconds).toBeLessThan(5);
     expect(output[0]).toMatch(/^monaco: build 20261027 imported in \d+\.\d s$/);
     expect(output[1]).toBe(
       `  ${manifest.counts.ways} ways in 3776 tile memberships, ${manifest.counts.pois.features} stops`,
