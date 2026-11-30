@@ -1,0 +1,108 @@
+import type { Scope } from '@keelwerk/core';
+import {
+  createLocalClient,
+  type LoggedLine,
+  recordingLogger,
+  startTestRuntime,
+  testOperator,
+} from '@keelwerk/testing';
+import { httpHost } from '@keelwerk/transport-http';
+import { expect } from 'vitest';
+import { trail } from '../../src/app.ts';
+import { productionVectors } from './production-vectors.ts';
+
+const origin = 'http://shadow.test';
+const keyId = 'test-key-1';
+
+/** The pinned clock of the tests, two minutes after the vectors' time of sending. */
+export const clockStart = Temporal.Instant.from('2026-11-30T12:02:00.000Z');
+export const key = productionVectors.key;
+/** The body limit of the deployment (13 MiB), asserted there by the liveness test. */
+export const maxBodyBytes = 13 * 1024 * 1024;
+
+/** The shadow as deployed for the mirror: the trail app on PGlite, its host reading bodies to 13 MiB, the mirror key configured. */
+export async function startShadow() {
+  const lines: LoggedLine[] = [];
+  const runtime = await startTestRuntime(trail, {
+    adapter: 'pglite',
+    operators: true,
+    tenants: ['acme'],
+    clock: { now: () => clockStart },
+    logger: recordingLogger(lines),
+    host: httpHost({ maxBodyBytes }),
+    config: { tracks: { mirrorKey: key, mirrorKeyId: keyId } },
+  });
+  const operator = createLocalClient(runtime, { principal: testOperator(), tenant: 'acme' });
+  const scope: Scope = {
+    level: 'tenant',
+    backendId: runtime.backendId,
+    tenantId: runtime.tenants.acme.id,
+  };
+  /** The rows of an entity of the tenant as the kernel reads them, archived ones included. */
+  const rows = (ref: 'tracks.mirrorDelivery' | 'tracks.seedState') => {
+    const descriptor = runtime.app.registry.entities.get(ref)?.descriptor;
+    if (descriptor === undefined) throw new Error(`the app has no ${ref}`);
+    return runtime.sealed.unit(
+      runtime.namespace,
+      scope,
+      async (unit) => (await unit.rows.find(descriptor, { includeArchived: true })).rows,
+      { readOnly: true },
+    );
+  };
+  const headers = { 'x-tenant': runtime.tenants.acme.id, 'content-type': 'application/json' };
+  /** A digest of the rows of every table of the database, by table name (PGlite, as its owner). */
+  const tableDigests = async (): Promise<Record<string, string>> => {
+    const owner = runtime.adapter as unknown as {
+      asOwner<T>(
+        fn: (database: {
+          query(text: string): Promise<{ rows: readonly Record<string, string>[] }>;
+        }) => Promise<T>,
+      ): Promise<T>;
+    };
+    return owner.asOwner(async (database) => {
+      const digests: Record<string, string> = {};
+      const tables = await database.query(
+        "select schemaname || '.' || tablename as tablename from pg_tables where schemaname not in ('pg_catalog', 'information_schema') order by 1",
+      );
+      for (const { tablename } of tables.rows) {
+        const [digest] = (
+          await database.query(
+            `select md5(coalesce(string_agg(t::text, ',' order by t::text), '')) as digest from ${String(tablename).replace(/^(.*)\.(.*)$/, '"$1"."$2"')} t`,
+          )
+        ).rows;
+        digests[String(tablename)] = String(digest?.digest);
+      }
+      return digests;
+    });
+  };
+  /** Takes the tables as they are; the check it answers fails when one changed since, but the kernel's own bookkeeping (receipts, rate buckets). */
+  const watch = async () => {
+    const before = await tableDigests();
+    return async () => {
+      const after = await tableDigests();
+      const changed = Object.keys(after).filter((table) => after[table] !== before[table]);
+      expect(changed.filter((table) => !/kw_rate_buckets|command_receipt/.test(table))).toEqual([]);
+    };
+  };
+  const send = (path: string, init: { method?: string; body?: string | Uint8Array } = {}) =>
+    runtime.fetch(new Request(`${origin}${path}`, { method: 'POST', headers, ...init }));
+  return {
+    runtime,
+    lines,
+    operator,
+    rows,
+    watch,
+    /** Posts a body to the mirror's route. */
+    post: (body: string | Uint8Array, path = '/_mirror/v1/apply') => send(path, { body }),
+    send,
+    /** Posts to the framework's own invoke endpoint. */
+    invoke: (action: string, input: unknown, commandId?: string) =>
+      send('/_keelwerk/v1/invoke', {
+        body: JSON.stringify({ action, input, ...(commandId === undefined ? {} : { commandId }) }),
+      }),
+    markSeeded: () =>
+      operator.invoke('tracks.markSeeded', {
+        dumpAt: Temporal.Instant.from('2026-11-30T11:00:00Z'),
+      }),
+  };
+}

@@ -6,10 +6,17 @@
     },
     "apps/trail": {
       "entry": ["src/**/*.test-d.ts", "src/keelwerk.generated.ts"],
-      "project": ["src/**/*.ts"]
+      "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "modules/devices": {
       "entry": ["src/**/*.test-d.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "modules/tracks": {
+      "entry": ["src/**/*.test-d.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "modules/web": {
       "project": ["src/**/*.ts"]
     },
     "modules/people": {

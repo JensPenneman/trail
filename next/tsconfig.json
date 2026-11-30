@@ -14,6 +14,18 @@
       "path": "modules/devices/tsconfig.test.json"
     },
     {
+      "path": "modules/tracks"
+    },
+    {
+      "path": "modules/tracks/tsconfig.test.json"
+    },
+    {
+      "path": "modules/web"
+    },
+    {
+      "path": "modules/web/tsconfig.test.json"
+    },
+    {
       "path": "apps/trail"
     },
     {

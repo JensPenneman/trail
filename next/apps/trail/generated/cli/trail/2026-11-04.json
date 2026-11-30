@@ -2523,6 +2523,108 @@
       "ref": "people.importPerson",
       "route": "call people.importPerson",
       "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "instant",
+          "name": "dump-at",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.markSeeded",
+      "route": "call tracks.markSeeded",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "integer",
+          "name": "v",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "key-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "sent-at",
+          "required": true
+        },
+        {
+          "kind": "ref",
+          "name": "outbox-id",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "device-id",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "protocol",
+          "required": false
+        },
+        {
+          "kind": "text",
+          "name": "payload",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "received-at",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "production-log-id",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "answer-sha256",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "range-from",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "range-to",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "mac",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.mirrorApply",
+      "route": "call tracks.mirrorApply",
+      "scope": "tenant"
     }
   ],
   "commonFlags": [
@@ -2544,5 +2646,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-8x6egiF9p03WTeWoyygtduvEMM3TnHfuFj80DV_WB7A"
+  "surface": "sha256-4vHjq6sjvqdjNgtEtB9xF0HesFzm-uMv4dNRlpYYRYY"
 }

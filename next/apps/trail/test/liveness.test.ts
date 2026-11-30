@@ -1,9 +1,10 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { env, startRuntime } from '@keelwerk/core';
+import { byHostname, env, startRuntime } from '@keelwerk/core';
 import { pgliteAdapterFactory } from '@keelwerk/data/pglite';
 import { afterEach, expect, test, vi } from 'vitest';
+import { maxBodyBytes } from './support/start-shadow.ts';
 
 type Deployment = Parameters<typeof startRuntime>[0];
 
@@ -44,6 +45,13 @@ test('the deployment uses PostgreSQL as the compose file wires it, and its host 
   expect(deployment.placements).toEqual({
     default: { adapter: 'postgres', url: env('KEELWERK_DATA_URL'), strategy: 'shared-tables' },
   });
+  // The tenant comes from the host name (production sends no tenant header), and the host reads the
+  // largest body production's mirror can post before any handler runs.
+  expect(deployment.tenantResolution).toEqual([byHostname()]);
+  const host = deployment.infrastructure.find(
+    (entry) => (entry as { kind?: string }).kind === 'httpHost',
+  ) as { options: { maxBodyBytes: number } } | undefined;
+  expect(host?.options.maxBodyBytes).toBe(maxBodyBytes);
   const runtime = await startRuntime(
     {
       ...deployment,
