@@ -2,6 +2,7 @@ import { postgresAdapter } from '@keelwerk/adapter-postgres';
 import { byHeader, defineDeployment, env, secret } from '@keelwerk/core';
 import { ledgerFile } from '@keelwerk/core/ledger';
 import { schemaPlanner } from '@keelwerk/data';
+import { erasure } from '@keelwerk/events';
 import { httpHost } from '@keelwerk/transport-http';
 import { trail } from '../apps/trail/src/app.ts';
 
@@ -17,6 +18,8 @@ const deployment = defineDeployment({
       },
     }),
     ledgerFile({ path: process.env.KEELWERK_LEDGER ?? '/var/lib/keelwerk/ledger/ledger.log' }),
+    // Runs the erasures of personal data (`core.eraseSubject`); without it none ever finishes.
+    erasure(),
   ],
   control: { adapter: 'postgres', url: env('KEELWERK_CONTROL_URL') },
   placements: {

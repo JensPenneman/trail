@@ -2471,6 +2471,58 @@
       "ref": "core.tenant.update",
       "route": "call core.tenant.update",
       "scope": "deployment"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "app",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "pending-preset",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.importDevice",
+      "route": "call devices.importDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "timeZone",
+          "name": "time-zone",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "people.importPerson",
+      "route": "call people.importPerson",
+      "scope": "tenant"
     }
   ],
   "commonFlags": [
@@ -2492,5 +2544,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-ZFBgh63gTu0uCrst0wQIS1SfgT3DCcYtTj1b96JstpU"
+  "surface": "sha256-8x6egiF9p03WTeWoyygtduvEMM3TnHfuFj80DV_WB7A"
 }
