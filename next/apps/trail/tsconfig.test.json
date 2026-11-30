@@ -21,6 +21,12 @@
     },
     {
       "path": "../../modules/devices"
+    },
+    {
+      "path": "../../modules/tracks"
+    },
+    {
+      "path": "../../modules/web"
     }
   ]
 }

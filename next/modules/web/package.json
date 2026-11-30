@@ -1,0 +1,32 @@
+{
+  "name": "@trail-next/module-web",
+  "version": "0.0.0",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@keelwerk/source": "./src/web.ts",
+      "types": "./dist/src/web.d.ts",
+      "default": "./dist/src/web.js"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/src/web.d.ts",
+        "default": "./dist/src/web.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@keelwerk/core": "0.3.0"
+  },
+  "devDependencies": {
+    "@keelwerk/testing": "0.3.0",
+    "@keelwerk/transport-http": "0.3.0",
+    "vitest": "5.1.2"
+  }
+}

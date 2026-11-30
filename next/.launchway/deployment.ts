@@ -1,5 +1,5 @@
 import { postgresAdapter } from '@keelwerk/adapter-postgres';
-import { byHeader, defineDeployment, env, secret } from '@keelwerk/core';
+import { byHostname, defineDeployment, env, secret } from '@keelwerk/core';
 import { ledgerFile } from '@keelwerk/core/ledger';
 import { schemaPlanner } from '@keelwerk/data';
 import { erasure } from '@keelwerk/events';
@@ -12,6 +12,8 @@ const deployment = defineDeployment({
     postgresAdapter(),
     schemaPlanner(),
     httpHost({
+      // Production's mirror posts payloads of up to 6 MiB inside a JSON string: up to 12 MiB of body.
+      maxBodyBytes: 13_631_488,
       listen: {
         port: Number(process.env.PORT ?? 3000),
         hostname: process.env.KEELWERK_HOST ?? '127.0.0.1',
@@ -25,7 +27,8 @@ const deployment = defineDeployment({
   placements: {
     default: { adapter: 'postgres', url: env('KEELWERK_DATA_URL'), strategy: 'shared-tables' },
   },
-  tenantResolution: [byHeader('x-keelwerk-tenant')],
+  // Production sends no tenant header: the host name decides (T28 makes the domains).
+  tenantResolution: [byHostname()],
   keys: { masterKey: secret('KEELWERK_MASTER_KEY') },
 });
 

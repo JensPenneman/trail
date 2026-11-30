@@ -237,10 +237,22 @@ importers:
       '@trail-next/module-people':
         specifier: workspace:*
         version: link:../../modules/people
+      '@trail-next/module-tracks':
+        specifier: workspace:*
+        version: link:../../modules/tracks
+      '@trail-next/module-web':
+        specifier: workspace:*
+        version: link:../../modules/web
     devDependencies:
       '@keelwerk/data':
         specifier: 0.3.0
         version: 0.3.0(fast-check@4.11.0)
+      '@keelwerk/testing':
+        specifier: 0.3.0
+        version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      '@keelwerk/transport-http':
+        specifier: 0.3.0
+        version: 0.3.0
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -276,6 +288,38 @@ importers:
       '@keelwerk/testing':
         specifier: 0.3.0
         version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  modules/tracks:
+    dependencies:
+      '@keelwerk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@trail-next/module-people':
+        specifier: workspace:*
+        version: link:../people
+    devDependencies:
+      '@keelwerk/testing':
+        specifier: 0.3.0
+        version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  modules/web:
+    dependencies:
+      '@keelwerk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+    devDependencies:
+      '@keelwerk/testing':
+        specifier: 0.3.0
+        version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      '@keelwerk/transport-http':
+        specifier: 0.3.0
+        version: 0.3.0
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))

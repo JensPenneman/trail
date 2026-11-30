@@ -7,9 +7,11 @@
       "modules": {
         "core": "0.0.0",
         "devices": "0.1.0",
-        "people": "0.1.0"
+        "people": "0.1.0",
+        "tracks": "0.1.0",
+        "web": "0.0.0"
       },
-      "surfaceHash": "sha256-8x6egiF9p03WTeWoyygtduvEMM3TnHfuFj80DV_WB7A",
+      "surfaceHash": "sha256-4vHjq6sjvqdjNgtEtB9xF0HesFzm-uMv4dNRlpYYRYY",
       "version": "2026-11-04"
     }
   ]

@@ -10987,6 +10987,229 @@
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "dumpAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-TagLQX1GVLbRocaGwTK4iL8wt1hyJGgs7ZjCkx2lxS4",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "markSeeded",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "tracks.markSeeded",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "public",
+      "changedIn": [],
+      "errors": [
+        "tracks.mirror_unauthentic"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "answerSha256": {
+            "access": "read-write",
+            "kind": "string",
+            "minLength": 1,
+            "optional": true,
+            "tag": 12
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "string",
+            "minLength": 1,
+            "optional": true,
+            "tag": 7
+          },
+          "keyId": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "optional": false,
+            "tag": 2
+          },
+          "kind": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 5,
+            "values": [
+              "ingest",
+              "delete_range",
+              "delete_device",
+              "erase_person"
+            ]
+          },
+          "mac": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "pattern": "^[0-9a-f]{64}$",
+            "tag": 15
+          },
+          "outboxId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "mdl",
+            "tag": 4,
+            "target": "tracks.mirrorDelivery"
+          },
+          "payload": {
+            "access": "read-write",
+            "kind": "text",
+            "maxLength": 6291456,
+            "minLength": 1,
+            "optional": true,
+            "personal": true,
+            "tag": 9
+          },
+          "personId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "per",
+            "tag": 6,
+            "target": "people.person"
+          },
+          "productionLogId": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": true,
+            "tag": 11,
+            "wide": true
+          },
+          "protocol": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 8,
+            "values": [
+              "overland"
+            ]
+          },
+          "rangeFrom": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "personal": true,
+            "tag": 13
+          },
+          "rangeTo": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "personal": true,
+            "tag": 14
+          },
+          "receivedAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "personal": true,
+            "tag": 10
+          },
+          "sentAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 3
+          },
+          "v": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 1,
+            "min": 1,
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-12fzyRn3q2AyagFwszQJwNwIi9HgIATZOdw7oi4Wqoo",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "mirrorApply",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "answerSha256": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 3
+          },
+          "code": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 2
+          },
+          "mac": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 4
+          },
+          "outcome": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 1,
+            "values": [
+              "applied",
+              "duplicate",
+              "seeded",
+              "deferred",
+              "refused"
+            ]
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-WxMln9XE0UC3eGS8nx7jNhxiaponRLga1Pn7hQHNT3g",
+      "ref": "tracks.mirrorApply",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
     }
   ],
   "apiVersion": "2026-11-04",
@@ -12427,6 +12650,159 @@
       "ref": "people.person",
       "relations": {},
       "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "answerSha256": {
+          "access": "read-write",
+          "kind": "string",
+          "optional": false,
+          "pattern": "^([0-9a-f]{64})?$",
+          "tag": 4
+        },
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "code": {
+          "access": "read-write",
+          "kind": "string",
+          "optional": false,
+          "tag": 3
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "mdl",
+          "target": "tracks.mirrorDelivery"
+        },
+        "kind": {
+          "access": "read-write",
+          "kind": "enum",
+          "optional": false,
+          "tag": 1,
+          "values": [
+            "ingest",
+            "delete_range",
+            "delete_device",
+            "erase_person"
+          ]
+        },
+        "outcome": {
+          "access": "read-write",
+          "kind": "enum",
+          "optional": false,
+          "tag": 2,
+          "values": [
+            "applied",
+            "seeded"
+          ]
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "tracks",
+      "name": "mirrorDelivery",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "mdl",
+      "ref": "tracks.mirrorDelivery",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "dumpAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "tag": 1
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "sst",
+          "target": "tracks.seedState"
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "tracks",
+      "name": "seedState",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "sst",
+      "ref": "tracks.seedState",
+      "relations": {},
+      "tenancy": "tenant"
     }
   ],
   "errors": [
@@ -12816,6 +13192,30 @@
       "kind": "conflict",
       "message": "This person is already imported.",
       "retryable": false
+    },
+    {
+      "code": "tracks.mirror_unauthentic",
+      "data": {
+        "access": "read-write",
+        "fields": {
+          "reason": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 1,
+            "values": [
+              "unknown_key",
+              "bad_mac",
+              "stale"
+            ]
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "kind": "unauthenticated",
+      "message": "The mirror message is not authentic.",
+      "retryable": false
     }
   ],
   "events": [
@@ -13105,7 +13505,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-8x6egiF9p03WTeWoyygtduvEMM3TnHfuFj80DV_WB7A",
+  "hash": "sha256-4vHjq6sjvqdjNgtEtB9xF0HesFzm-uMv4dNRlpYYRYY",
   "modules": [
     {
       "id": "core",
@@ -13118,6 +13518,14 @@
     {
       "id": "people",
       "version": "0.1.0"
+    },
+    {
+      "id": "tracks",
+      "version": "0.1.0"
+    },
+    {
+      "id": "web",
+      "version": "0.0.0"
     }
   ],
   "resolvers": []
