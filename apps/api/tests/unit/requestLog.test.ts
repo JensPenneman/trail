@@ -48,6 +48,12 @@ function appWith(level: LogLevel = "info"): { app: Express; stats: RequestStats 
   app.set("etag", false);
   app.use(requestTiming(stats));
   app.use(requestLogger(logger));
+  // Mounted as createApp mounts the tiles.
+  const map = express.Router();
+  map.get("/tiles/:bundle/:z/:x/:y", (_req, res) => {
+    res.type("application/x-protobuf").send(Buffer.alloc(8));
+  });
+  app.use("/map", map);
   app.use(compress());
   app.use((req, _res, next) => {
     if (req.get("x-signed-in") === "yes") setRequestAuth(req, session);
@@ -275,6 +281,21 @@ describe("the request log line", () => {
     expect(lineOf("request-link")).toMatchObject({ route: "/*" });
     expect(lineOf("request-mcp")).toMatchObject({ route: "/mcp" });
     expect(JSON.stringify(lines)).not.toContain(secret);
+  });
+
+  it("logs the basemap's requests at debug, though their router is mounted under /map", async () => {
+    const { app } = appWith("debug");
+    await request(app)
+      .get("/map/tiles/openfreemap/14/8400/5480")
+      .set("X-Request-Id", "request-tile")
+      .expect(200);
+    await request(app)
+      .get(`/api/v1/devices/${deviceId}`)
+      .set("X-Request-Id", "request-device")
+      .expect(200);
+    await settle();
+    expect(lineOf("request-tile")).toMatchObject({ level: 20, res: { statusCode: 200 } });
+    expect(lineOf("request-device")).toMatchObject({ level: 30 });
   });
 
   it("logs the URL's parameter names at debug, never a value", async () => {

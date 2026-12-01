@@ -58,12 +58,18 @@ export function requestLogger(logger: Logger): RequestHandler {
       res.setHeader("X-Request-Id", id);
       return id;
     },
-    customLogLevel: (req: IncomingMessage, res: ServerResponse, error?: Error) => {
+    customLogLevel: (
+      req: IncomingMessage & { originalUrl?: string },
+      res: ServerResponse,
+      error?: Error,
+    ) => {
       if (error !== undefined || res.statusCode >= 500) return "error";
       if (res.statusCode >= 400) return "warn";
       // Container health checks every 30 s would drown everything else, and so would the
-      // hundreds of basemap requests of every pan (docs/architecture.md §14).
-      if (req.url?.startsWith("/api/health") === true || req.url?.startsWith("/map/") === true) {
+      // hundreds of basemap requests of every pan (docs/architecture.md §14). The whole path: a
+      // router mounted under a prefix (app.use("/map", …)) leaves req.url without it.
+      const path = req.originalUrl ?? req.url;
+      if (path?.startsWith("/api/health") === true || path?.startsWith("/map/") === true) {
         return "debug";
       }
       return "info";
