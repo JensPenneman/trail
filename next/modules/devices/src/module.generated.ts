@@ -2,13 +2,19 @@
 import { defineModule, type ModuleType } from '@keelwerk/core';
 import { importDevice } from './actions/import-device.ts';
 import { presetDelivered } from './actions/preset-delivered.ts';
+import { removeDevice } from './actions/remove-device.ts';
 import { devicesBase } from './base.ts';
 import { operator } from './policies/import-device/operator.ts';
-import { system } from './policies/preset-delivered/system.ts';
+import { system as presetDeliveredSystem } from './policies/preset-delivered/system.ts';
+import { system as removeDeviceSystem } from './policies/remove-device/system.ts';
 
 const devicesDef = defineModule(devicesBase, {
-  actions: { importDevice, presetDelivered },
-  policies: { importDevice: { operator }, presetDelivered: { system } },
+  actions: { importDevice, presetDelivered, removeDevice },
+  policies: {
+    importDevice: { operator },
+    presetDelivered: { system: presetDeliveredSystem },
+    removeDevice: { system: removeDeviceSystem },
+  },
 });
 
 export interface Devices extends ModuleType<typeof devicesDef> {}

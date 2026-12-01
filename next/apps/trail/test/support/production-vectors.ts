@@ -1,8 +1,9 @@
 /**
  * Fixed vectors, made once by production's own signing.ts (apps/api/src/mirror, `signedMessage` and
  * its `mac`; each receipt was accepted by its `verifiedReceipt`) under a made-up key: the messages
- * as production posts them (the body text and its MAC), and the receipts the shadow answers in
- * round 1 for each of them. Nothing here is a real secret.
+ * as production posts them (the body text and its MAC), and the receipts the shadow answers for each
+ * of them (before the seed; and a seeded shadow that knows no device or person: a deletion is applied
+ * with the delivery row alone; the three were made with the same code). Nothing here is a real secret.
  */
 export const productionVectors = {
   key: 'W88EWhbnrHjaFNTkkb36vQzs4eDhm4xUMguS/iPg4o0=',
@@ -17,12 +18,6 @@ export const productionVectors = {
           answerSha256: '',
           mac: '35965d71610e44a7dadef6b095ac36bfe3dc4ec9e53d552ac6a10cf6e9535457',
         },
-        notBuilt: {
-          outcome: 'deferred',
-          code: 'not_built',
-          answerSha256: '',
-          mac: '61952db1cb048c158842844c30df99d67fe7103ce312ec75d51d5305e817525b',
-        },
       },
     },
     deleteRange: {
@@ -35,11 +30,11 @@ export const productionVectors = {
           answerSha256: '',
           mac: 'ea485335765794148942fea3e8acb8bf51328209400daf55b228136a123eaf6d',
         },
-        notBuilt: {
-          outcome: 'deferred',
-          code: 'not_built',
+        unknown: {
+          outcome: 'applied',
+          code: 'device_unknown',
           answerSha256: '',
-          mac: 'd330b58a5ca09cccf67cb134a8f4926162dd846639bb0a41d48140f351609f29',
+          mac: '898e191245c70e5a822cf3275df5ed2d9e748b4cf3fff3dcb1af25d091a4114b',
         },
       },
     },
@@ -53,11 +48,11 @@ export const productionVectors = {
           answerSha256: '',
           mac: 'ec9029ef384074e56c34487ac6bf1733260eb20b35d115ddb9b98df83c0f9592',
         },
-        notBuilt: {
-          outcome: 'deferred',
-          code: 'not_built',
+        unknown: {
+          outcome: 'applied',
+          code: 'device_unknown',
           answerSha256: '',
-          mac: '0ff974726c5e9afa01b673b9a88f368e962cb58d33496c2a415d6fa2c1c67797',
+          mac: '7ea39acfc72e37a04fc398b72399f7d56abde8af503e18b7a852674b06df1a8c',
         },
       },
     },
@@ -71,11 +66,11 @@ export const productionVectors = {
           answerSha256: '',
           mac: 'd2d90104530c618bfd2963da3024d4e6104d3a256279210e99df7c6937f43d95',
         },
-        notBuilt: {
-          outcome: 'deferred',
-          code: 'not_built',
+        unknown: {
+          outcome: 'applied',
+          code: 'person_unknown',
           answerSha256: '',
-          mac: '6adbf1211cdac57fe4b25cd35ade8c37c4650eb341a478efc4e62de893cf4c3b',
+          mac: '27064c8bf502603e748c74229e2343745550f63fcddab21be9d2f0c82f21efda',
         },
       },
     },

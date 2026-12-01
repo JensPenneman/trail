@@ -11,7 +11,7 @@ const logEntryDef = defineEntity({
     personId: field.ref(people, 'person'),
     deviceId: field.ref(devices, 'device').index(),
     sourceLogId: field.integer({ wide: true }).unique().optional(),
-    receivedAt: field.instant().personal().stateOnly(),
+    receivedAt: field.instant().personal().stateOnly().optional(),
     counts: field.text().personal().stateOnly(),
   },
   generated: { get: false, query: false, changes: false, queryChanges: false, set: false },

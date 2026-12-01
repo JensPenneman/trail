@@ -11,7 +11,7 @@ export default defineConfig({
     name: 'app-trail',
     ...vitestLimits,
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
-    exclude: [...configDefaults.exclude],
+    exclude: [...configDefaults.exclude, 'test/postgres/**'],
     typecheck: {
       enabled: true,
       include: ['src/**/*.test-d.ts', 'test/**/*.test-d.ts'],
