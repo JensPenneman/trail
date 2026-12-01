@@ -26,7 +26,6 @@ describe('production messages', () => {
       expect(messageMacOf(key, wire)).toBe(message.mac);
       expect(bodyOf(key, wire)).toBe(message.body);
       expect(receiptFor(wire, 'deferred', 'not_seeded')).toEqual(message.receipts.notSeeded);
-      expect(receiptFor(wire, 'deferred', 'not_built')).toEqual(message.receipts.notBuilt);
     }
   });
 
@@ -42,7 +41,7 @@ describe('production messages', () => {
     for (const [kind, message] of vectors) {
       const seeded = await current.post(message.body);
       expect(await seeded.json(), kind).toEqual(
-        kind === 'ingest' ? deviceUnknown(message.body) : message.receipts.notBuilt,
+        'unknown' in message.receipts ? message.receipts.unknown : deviceUnknown(message.body),
       );
     }
     // The upload's content is in no log line.
@@ -83,17 +82,6 @@ describe('what is decided', () => {
     await current.markSeeded();
     expect(await current.rows('tracks.seedState')).toHaveLength(1);
     expect(await (await current.post(ingest.body)).json()).toEqual(deviceUnknown(ingest.body));
-  });
-
-  test('the three deletion kinds are deferred as not_built, never applied or refused, and nothing is written', async () => {
-    const current = await started();
-    await current.markSeeded();
-    const unchanged = await current.watch();
-    for (const [kind, message] of vectors.filter(([name]) => name !== 'ingest')) {
-      const answer = await (await current.post(message.body)).json();
-      expect(answer, kind).toEqual(message.receipts.notBuilt);
-    }
-    await unchanged();
   });
 
   test('a message is refused as members when it lacks a member production always sets for its kind or has one production never sets, in every kind and for every member', async () => {

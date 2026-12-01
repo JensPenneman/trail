@@ -1,4 +1,4 @@
-import type { Scope } from '@keelwerk/core';
+import type { DataAdapterFactory, EventWorker, Scope } from '@keelwerk/core';
 import {
   createLocalClient,
   dumpDatabase,
@@ -17,8 +17,12 @@ const keyId = 'test-key-1';
 
 type RowsRef =
   | 'devices.device'
+  | 'people.person'
+  | 'tracks.deviceRemoval'
+  | 'tracks.erasureRequest'
   | 'tracks.logEntry'
   | 'tracks.mirrorDelivery'
+  | 'tracks.rangeDeletion'
   | 'tracks.reject'
   | 'tracks.seedState'
   | 'tracks.trackHour';
@@ -29,11 +33,20 @@ export const key = productionVectors.key;
 /** The body limit of the deployment (13 MiB), asserted there by the liveness test. */
 export const maxBodyBytes = 13 * 1024 * 1024;
 
-/** The shadow as deployed for the mirror: the trail app on PGlite, its host reading bodies to 13 MiB, the mirror key configured. */
-export async function startShadow() {
+/** The shadow as deployed for the mirror: the trail app on PGlite (or on the PostgreSQL server of `external`), its host reading bodies to 13 MiB, the mirror key configured. */
+export async function startShadow(
+  options: {
+    readonly external?: { readonly factory: DataAdapterFactory; readonly url: string };
+    /** Event workers (the erasure worker) to run with the kernel's workers. */
+    readonly eventWorkers?: readonly EventWorker[];
+  } = {},
+) {
   const lines: LoggedLine[] = [];
   const runtime = await startTestRuntime(trail, {
-    adapter: 'pglite',
+    ...(options.external === undefined ? { adapter: 'pglite' } : { external: options.external }),
+    ...(options.eventWorkers === undefined
+      ? {}
+      : { eventWorkers: options.eventWorkers, workers: true }),
     operators: true,
     tenants: ['acme'],
     clock: { now: () => clockStart },
@@ -124,3 +137,5 @@ export async function startShadow() {
       }),
   };
 }
+
+export type Shadow = Awaited<ReturnType<typeof startShadow>>;

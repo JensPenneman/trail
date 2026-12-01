@@ -10998,6 +10998,86 @@
       "input": {
         "access": "read-write",
         "fields": {
+          "after": {
+            "access": "read-write",
+            "kind": "string",
+            "minLength": 1,
+            "optional": true,
+            "tag": 3
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": true,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "through": {
+            "access": "read-write",
+            "kind": "integer",
+            "min": 0,
+            "optional": true,
+            "tag": 2,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-r1kWE8YRVS16e30gH4Db1nV0fKajfZN8KRj1NkF34kQ",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "applyRangeDeletions",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "after": {
+            "access": "read-write",
+            "kind": "string",
+            "minLength": 1,
+            "optional": true,
+            "tag": 3
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": true,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "through": {
+            "access": "read-write",
+            "kind": "integer",
+            "min": 0,
+            "optional": true,
+            "tag": 2,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-r1kWE8YRVS16e30gH4Db1nV0fKajfZN8KRj1NkF34kQ",
+      "ref": "tracks.applyRangeDeletions",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
           "dumpAt": {
             "access": "read-write",
             "kind": "instant",
@@ -11207,6 +11287,115 @@
       },
       "outputHash": "sha256-WxMln9XE0UC3eGS8nx7jNhxiaponRLga1Pn7hQHNT3g",
       "ref": "tracks.mirrorApply",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "inputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "mirrorDuties",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "destructionsOldestAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "tag": 4
+          },
+          "destructionsWaiting": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 3,
+            "wide": false
+          },
+          "erasuresOldestAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "tag": 2
+          },
+          "erasuresWaiting": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          },
+          "rangeDeletionsOldestAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "tag": 6
+          },
+          "rangeDeletionsWaiting": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 5,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-a6-FlQt8e2Lb8dUIIukGzLcWISpi-GfZA7fvzHgt8hc",
+      "ref": "tracks.mirrorDuties",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "inputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "purgeRemoved",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "remaining": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-KM1Yjtd6MPIrWnw_x18vchfaoPQGWt-ZfQ7aCplvFWI",
+      "ref": "tracks.purgeRemoved",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -12658,6 +12847,136 @@
           "kind": "instant",
           "optional": true
         },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "drm",
+          "target": "tracks.deviceRemoval"
+        },
+        "purged": {
+          "access": "read-write",
+          "kind": "boolean",
+          "optional": false,
+          "tag": 1
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "tracks",
+      "name": "deviceRemoval",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "drm",
+      "ref": "tracks.deviceRemoval",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "commandId": {
+          "access": "read-write",
+          "kind": "string",
+          "optional": false,
+          "tag": 2
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "ers",
+          "target": "tracks.erasureRequest"
+        },
+        "outboxId": {
+          "access": "read-write",
+          "kind": "string",
+          "optional": false,
+          "tag": 1
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "tracks",
+      "name": "erasureRequest",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "ers",
+      "ref": "tracks.erasureRequest",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
         "counts": {
           "access": "read-write",
           "kind": "text",
@@ -12696,7 +13015,7 @@
         "receivedAt": {
           "access": "read-write",
           "kind": "instant",
-          "optional": false,
+          "optional": true,
           "personal": true,
           "tag": 4
         },
@@ -12859,6 +13178,107 @@
           "tag": 2,
           "target": "devices.device"
         },
+        "done": {
+          "access": "read-write",
+          "kind": "boolean",
+          "optional": false,
+          "tag": 4
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "rgd",
+          "target": "tracks.rangeDeletion"
+        },
+        "n": {
+          "access": "read-write",
+          "kind": "integer",
+          "min": 1,
+          "optional": false,
+          "tag": 3,
+          "wide": false
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "rangeFrom": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": false,
+          "personal": true,
+          "tag": 5
+        },
+        "rangeTo": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": false,
+          "personal": true,
+          "tag": 6
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "chain",
+      "module": "tracks",
+      "name": "rangeDeletion",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "rgd",
+      "ref": "tracks.rangeDeletion",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
         "id": {
           "access": "read",
           "kind": "id",
@@ -12883,7 +13303,7 @@
         "receivedAt": {
           "access": "read-write",
           "kind": "instant",
-          "optional": false,
+          "optional": true,
           "personal": true,
           "tag": 5
         },
@@ -13807,6 +14227,31 @@
       "name": "restored"
     },
     {
+      "entity": "tracks.rangeDeletion",
+      "generated": true,
+      "name": "archived"
+    },
+    {
+      "entity": "tracks.rangeDeletion",
+      "generated": true,
+      "name": "changed"
+    },
+    {
+      "entity": "tracks.rangeDeletion",
+      "generated": true,
+      "name": "created"
+    },
+    {
+      "entity": "tracks.rangeDeletion",
+      "generated": true,
+      "name": "erased"
+    },
+    {
+      "entity": "tracks.rangeDeletion",
+      "generated": true,
+      "name": "restored"
+    },
+    {
       "entity": "tracks.reject",
       "generated": true,
       "name": "archived"
@@ -13858,7 +14303,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-Fo-Ka9OIioE5nNOlaN7lqcgm2Ezx3YqHpXxWdNWuw98",
+  "hash": "sha256-V8hOG3lhl_zcyPA-m_q6Wy4c_hwjQcDnma1Pc4eS6lg",
   "modules": [
     {
       "id": "core",

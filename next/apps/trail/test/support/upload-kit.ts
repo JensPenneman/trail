@@ -24,8 +24,11 @@ export const smallUpload = upload(
 /** The shadow of a test: `started` as it is, `seeded` with the person, as device 1 an Overland device of theirs, and the seed marked. */
 export function useSeededShadow() {
   const started = useShadow();
-  const seeded = async (device: { app?: string; pendingPreset?: string } = {}) => {
-    const current = await started();
+  const seeded = async (
+    device: { app?: string; pendingPreset?: string } = {},
+    options?: Parameters<typeof started>[0],
+  ) => {
+    const current = await started(options);
     await current.operator.invoke('people.importPerson', {
       personId: personId as never,
       timeZone: 'UTC',

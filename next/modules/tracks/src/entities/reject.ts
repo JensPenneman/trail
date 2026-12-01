@@ -12,7 +12,7 @@ const rejectDef = defineEntity({
     deviceId: field.ref(devices, 'device').index(),
     reason: field.string(),
     record: field.text().personal().stateOnly(),
-    receivedAt: field.instant().personal().stateOnly(),
+    receivedAt: field.instant().personal().stateOnly().optional(),
   },
   generated: { get: false, query: false, changes: false, queryChanges: false, set: false },
 });

@@ -8,6 +8,11 @@
       "@keelwerk/source": "./src/module.generated.ts",
       "types": "./dist/src/module.generated.d.ts",
       "default": "./dist/src/module.generated.js"
+    },
+    "./page-size": {
+      "@keelwerk/source": "./src/lib/page-size.ts",
+      "types": "./dist/src/lib/page-size.d.ts",
+      "default": "./dist/src/lib/page-size.js"
     }
   },
   "publishConfig": {
@@ -15,6 +20,10 @@
       ".": {
         "types": "./dist/src/module.generated.d.ts",
         "default": "./dist/src/module.generated.js"
+      },
+      "./page-size": {
+        "types": "./dist/src/lib/page-size.d.ts",
+        "default": "./dist/src/lib/page-size.js"
       }
     }
   },

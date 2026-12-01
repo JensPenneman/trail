@@ -1,42 +1,21 @@
-import {
-  type DecideContext,
-  type Draft,
-  type EffectDraft,
-  type Gen,
-  type Id,
-  invoke,
-  system,
-} from '@keelwerk/core';
+import { type DecideContext, type Draft, type Gen, type Id, invoke, system } from '@keelwerk/core';
 import { sha256 } from '@keelwerk/core/crypto';
 import type { TracksBase } from '../base.ts';
 import { addToHour } from './add-to-hour.ts';
+import { applied } from './applied.ts';
+import type { Decided } from './decided.ts';
 import { emptyContent } from './empty-content.ts';
 import { groupByHour } from './group-by-hour.ts';
 import type { HourContent } from './hour-content.ts';
+import { nothing } from './nothing.ts';
 import { answerText } from './overland/answer-text.ts';
 import { readUpload } from './overland/read-upload.ts';
+import { pendingDeletions } from './pending-deletions.ts';
 import { randomRowId } from './random-row-id.ts';
+import { visibleContent } from './visible-content.ts';
 
 /** How many hour rows one load asks for: far below the framework's cut of 1,000 rows. */
 const hoursPerLoad = 168;
-
-/** An outcome that writes nothing. */
-const nothing = (outcome: 'deferred' | 'refused', code: string): Decided => ({
-  outcome,
-  code,
-  answerSha256: '',
-  events: [],
-  effects: [],
-});
-
-/** What deciding one change comes to: its outcome for the receipt, and what the unit writes. */
-export interface Decided {
-  readonly outcome: 'applied' | 'deferred' | 'refused';
-  readonly code: string;
-  readonly answerSha256: string;
-  readonly events: readonly Draft[];
-  readonly effects: readonly EffectDraft[];
-}
 
 /** The members of an authenticated upload message. */
 export interface IngestMessage {
@@ -60,13 +39,22 @@ export function* ingestUpload(
   message: IngestMessage,
 ): Gen<Decided> {
   const device = yield* ctx.load.devices.device.byId(message.deviceId as Id<'devices.device'>);
-  if (device === undefined) return nothing('deferred', 'device_unknown');
+  if (device === undefined) {
+    const removed = yield* ctx.load.tracks.deviceRemoval.exists({
+      id: message.deviceId as Id<'tracks.deviceRemoval'>,
+    });
+    return removed ? nothing('refused', 'device_removed') : nothing('deferred', 'device_unknown');
+  }
   if (device.personId !== message.personId || device.app !== 'overland') {
     return nothing('refused', 'device_mismatch');
   }
   const upload = readUpload(message.payload, new Date(message.receivedAt.epochMilliseconds));
   if (upload === null) return nothing('refused', 'payload_unreadable');
 
+  // The device's count of deletions first, then its pending ones: at READ COMMITTED every deletion up to
+  // the count is in the load, and the hours written below take the count as their mark.
+  const deletions = yield* ctx.load.tracks.rangeDeletion.count({ deviceId: device.id });
+  const pending = deletions === 0 ? [] : yield* pendingDeletions(ctx, device.id);
   const groups = groupByHour(upload);
   const hours = [...groups.keys()];
   const loads = [];
@@ -94,7 +82,9 @@ export function* ingestUpload(
   for (const [hour, group] of groups) {
     const row = rows.get(hour);
     const merged = addToHour(
-      row === undefined ? emptyContent : (JSON.parse(row.content) as HourContent),
+      row === undefined
+        ? emptyContent
+        : visibleContent(JSON.parse(row.content) as HourContent, pending),
       group,
     );
     if (merged === null) continue;
@@ -102,7 +92,7 @@ export function* ingestUpload(
     counts.visits += merged.added.visits;
     counts.trips += merged.added.trips;
     counts.events += merged.added.events;
-    const content = JSON.stringify(merged.content);
+    const content = JSON.stringify({ ...merged.content, mark: deletions });
     events.push(
       row === undefined
         ? ctx.write.tracks.trackHour.create({
@@ -136,20 +126,9 @@ export function* ingestUpload(
     }),
   );
   const answerSha256 = sha256(answerText(device.pendingPreset));
-  events.push(
-    ctx.write.tracks.mirrorDelivery.create({
-      id: message.outboxId,
-      kind: 'ingest',
-      outcome: 'applied',
-      code: 'ok',
-      answerSha256,
-    }),
-  );
-  return {
-    outcome: 'applied',
-    code: 'ok',
-    answerSha256,
+  return applied(ctx, { ...message, kind: 'ingest' }, 'ok', {
     events,
+    answerSha256,
     effects:
       device.pendingPreset === undefined
         ? []
@@ -160,5 +139,5 @@ export function* ingestUpload(
               { as: system('mirror preset delivered') },
             ),
           ],
-  };
+  });
 }
