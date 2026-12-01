@@ -23,6 +23,7 @@
     "test": "npm run test --workspaces --if-present && npm run test:load && npm run test:scripts",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "test:integration": "npm run test:integration -w @trail/api",
+    "test:compare": "vitest run --config tools/compare/vitest.config.ts",
     "test:e2e": "playwright test",
     "test:load": "node --test \"tools/load/test/*.test.mjs\"",
     "load": "node tools/load/run.mjs",

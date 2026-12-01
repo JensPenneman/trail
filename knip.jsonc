@@ -9,7 +9,8 @@
         "tests/e2e/**/*.ts",
         "*.config.{ts,mjs}",
         "tools/load/*.{mjs,js}",
-        "tools/load/test/*.test.mjs"
+        "tools/load/test/*.test.mjs",
+        "tools/compare/test/**/*.test.ts"
       ],
       "project": ["scripts/**", "tests/**", "tools/**"],
       "ignoreDependencies": ["k6"]
