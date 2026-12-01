@@ -1,6 +1,7 @@
 import type { Scope } from '@keelwerk/core';
 import {
   createLocalClient,
+  dumpDatabase,
   type LoggedLine,
   recordingLogger,
   startTestRuntime,
@@ -13,6 +14,14 @@ import { productionVectors } from './production-vectors.ts';
 
 const origin = 'http://shadow.test';
 const keyId = 'test-key-1';
+
+type RowsRef =
+  | 'devices.device'
+  | 'tracks.logEntry'
+  | 'tracks.mirrorDelivery'
+  | 'tracks.reject'
+  | 'tracks.seedState'
+  | 'tracks.trackHour';
 
 /** The pinned clock of the tests, two minutes after the vectors' time of sending. */
 export const clockStart = Temporal.Instant.from('2026-11-30T12:02:00.000Z');
@@ -39,7 +48,7 @@ export async function startShadow() {
     tenantId: runtime.tenants.acme.id,
   };
   /** The rows of an entity of the tenant as the kernel reads them, archived ones included. */
-  const rows = (ref: 'tracks.mirrorDelivery' | 'tracks.seedState') => {
+  const rows = (ref: RowsRef) => {
     const descriptor = runtime.app.registry.entities.get(ref)?.descriptor;
     if (descriptor === undefined) throw new Error(`the app has no ${ref}`);
     return runtime.sealed.unit(
@@ -50,15 +59,22 @@ export async function startShadow() {
     );
   };
   const headers = { 'x-tenant': runtime.tenants.acme.id, 'content-type': 'application/json' };
-  /** A digest of the rows of every table of the database, by table name (PGlite, as its owner). */
+  /** PGlite as its owner sees it: every table, whatever the role's rights. */
+  const owner = runtime.adapter as unknown as {
+    asOwner<T>(
+      fn: (database: {
+        query(text: string): Promise<{ rows: readonly Record<string, string>[] }>;
+      }) => Promise<T>,
+    ): Promise<T>;
+  };
+  /** The rows a statement answers, as the database's owner. */
+  const query = (text: string) =>
+    owner.asOwner(async (database) => (await database.query(text)).rows);
+  /** Everything a logical dump of the database holds, as text. */
+  const dump = () =>
+    owner.asOwner((database) => dumpDatabase(async (text) => (await database.query(text)).rows));
+  /** A digest of the rows of every table of the database, by table name. */
   const tableDigests = async (): Promise<Record<string, string>> => {
-    const owner = runtime.adapter as unknown as {
-      asOwner<T>(
-        fn: (database: {
-          query(text: string): Promise<{ rows: readonly Record<string, string>[] }>;
-        }) => Promise<T>,
-      ): Promise<T>;
-    };
     return owner.asOwner(async (database) => {
       const digests: Record<string, string> = {};
       const tables = await database.query(
@@ -92,6 +108,8 @@ export async function startShadow() {
     operator,
     rows,
     watch,
+    dump,
+    query,
     /** Posts a body to the mirror's route. */
     post: (body: string | Uint8Array, path = '/_mirror/v1/apply') => send(path, { body }),
     send,

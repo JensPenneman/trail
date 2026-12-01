@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { members, membersOfKind, spare } from './support/members-of-kind.ts';
 import { at, receiptFor } from './support/mirror-checks.ts';
 import { productionVectors } from './support/production-vectors.ts';
-import { bodyOf, messageMacOf, type Wire } from './support/sign-message.ts';
+import { bodyOf, messageMacOf } from './support/sign-message.ts';
 import { key } from './support/start-shadow.ts';
 import { useShadow } from './support/use-shadow.ts';
 import { wireOf } from './support/wire-of.ts';
@@ -14,6 +15,9 @@ const vectors = [
   ['delete_device', deleteDevice],
   ['erase_person', erasePerson],
 ] as const;
+
+/** What a message of an upload gets from a seeded shadow that does not know its device. */
+const deviceUnknown = (body: string) => receiptFor(wireOf(body), 'deferred', 'device_unknown');
 
 describe('production messages', () => {
   test('the test signer makes production MACs and receipts', () => {
@@ -35,9 +39,11 @@ describe('production messages', () => {
       expect(await unseeded.json()).toEqual(message.receipts.notSeeded);
     }
     await current.markSeeded();
-    for (const [, message] of vectors) {
+    for (const [kind, message] of vectors) {
       const seeded = await current.post(message.body);
-      expect(await seeded.json()).toEqual(message.receipts.notBuilt);
+      expect(await seeded.json(), kind).toEqual(
+        kind === 'ingest' ? deviceUnknown(message.body) : message.receipts.notBuilt,
+      );
     }
     // The upload's content is in no log line.
     expect(JSON.stringify(current.lines)).not.toMatch(/café|device_id|Feature/);
@@ -60,7 +66,7 @@ describe('what is decided', () => {
     expect(early).toEqual(receiptFor(first, 'deferred', 'not_seeded'));
     await current.markSeeded();
     const late = (await (await current.post(bodyOf(key, second))).json()) as { mac: string };
-    expect(late).toEqual(receiptFor(second, 'deferred', 'not_built'));
+    expect(late).toEqual(receiptFor(second, 'deferred', 'device_unknown'));
     expect(early.mac).not.toBe(late.mac);
     expect(receiptFor(second, 'deferred', 'not_seeded').mac).not.toBe(early.mac);
   });
@@ -76,36 +82,38 @@ describe('what is decided', () => {
     await current.markSeeded();
     await current.markSeeded();
     expect(await current.rows('tracks.seedState')).toHaveLength(1);
-    expect(await (await current.post(ingest.body)).json()).toEqual(ingest.receipts.notBuilt);
+    expect(await (await current.post(ingest.body)).json()).toEqual(deviceUnknown(ingest.body));
   });
 
-  test('a kind round 1 has not built is deferred as not_built, never applied or refused, and nothing is written', async () => {
+  test('the three deletion kinds are deferred as not_built, never applied or refused, and nothing is written', async () => {
     const current = await started();
     await current.markSeeded();
     const unchanged = await current.watch();
-    for (const [kind, message] of vectors) {
+    for (const [kind, message] of vectors.filter(([name]) => name !== 'ingest')) {
       const answer = await (await current.post(message.body)).json();
       expect(answer, kind).toEqual(message.receipts.notBuilt);
     }
     await unchanged();
   });
 
-  test('a message without the members its kind needs is refused as members, with a receipt, and nothing is written', async () => {
+  test('a message is refused as members when it lacks a member production always sets for its kind or has one production never sets, in every kind and for every member', async () => {
     const current = await started();
-    await current.markSeeded();
     const unchanged = await current.watch();
-    const wire = wireOf(ingest.body);
-    const lacking: Wire[] = [
-      { ...wire, deviceId: null },
-      { ...wire, payload: null },
-      { ...wire, receivedAt: null },
-      { ...wire, kind: 'erase_person' },
-      { ...wireOf(deleteRange.body), rangeTo: null },
-      { ...wireOf(deleteDevice.body), deviceId: null },
-    ];
-    for (const message of lacking) {
-      const answer = await (await current.post(bodyOf(key, message))).json();
-      expect(answer).toEqual(receiptFor(message, 'refused', 'members'));
+    for (const { kind, body, always, sometimes } of membersOfKind) {
+      const wire = wireOf(body);
+      for (const member of members) {
+        const present = wire[member] !== null;
+        const changed = { ...wire, [member]: present ? null : spare[member] };
+        const answer = (await (await current.post(bodyOf(key, changed))).json()) as {
+          code: string;
+        };
+        const refused = present
+          ? always.includes(member)
+          : !always.includes(member) && !sometimes.includes(member);
+        expect(answer.code, `${kind} ${present ? 'without' : 'with'} ${member}`).toBe(
+          refused ? 'members' : 'not_seeded',
+        );
+      }
     }
     await unchanged();
   });

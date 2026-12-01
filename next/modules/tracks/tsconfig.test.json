@@ -17,6 +17,9 @@
       "path": "./tsconfig.json"
     },
     {
+      "path": "../devices"
+    },
+    {
       "path": "../people"
     }
   ]

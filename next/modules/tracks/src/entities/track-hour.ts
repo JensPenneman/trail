@@ -1,0 +1,27 @@
+import { defineEntity, type EntityType, field } from '@keelwerk/core';
+import { devices } from '@trail-next/module-devices';
+import { people } from '@trail-next/module-people';
+
+/**
+ * One UTC hour of one device: its positions, visits, trips and events as one JSON text (see
+ * `HourContent`), and the hour as `YYYY-MM-DDTHH`. Both are sealed under the person and stay out of
+ * events and before-images, so a deleted or erased hour leaves no time in the database but the
+ * framework's own row times. The unique index keeps one row per device and hour.
+ */
+const trackHourDef = defineEntity({
+  prefix: 'trh',
+  history: 'chain',
+  dataSubject: 'personId',
+  fields: {
+    personId: field.ref(people, 'person'),
+    deviceId: field.ref(devices, 'device').index(),
+    hour: field.text({ maxLength: 40 }).personal().stateOnly().index(),
+    content: field.text().personal().stateOnly(),
+  },
+  indexes: [{ fields: ['deviceId', 'hour'], unique: true }],
+  // Rows come only from the mirror.
+  generated: { get: false, query: false, changes: false, queryChanges: false, set: false },
+});
+
+export interface TrackHour extends EntityType<typeof trackHourDef> {}
+export const trackHour: TrackHour = trackHourDef;

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { at, nullableTexts, receiptFor } from './support/mirror-checks.ts';
+import { observeLoads } from './support/observe-loads.ts';
 import { productionVectors } from './support/production-vectors.ts';
 import { bodyOf } from './support/sign-message.ts';
 import { key, maxBodyBytes } from './support/start-shadow.ts';
@@ -25,6 +26,23 @@ describe('what is refused', () => {
       expect(await answer.json()).toEqual(refused);
     }
     await unchanged();
+  });
+
+  test('a message that fails authentication causes no load of any row of the module', async () => {
+    const current = await started();
+    const loaded = observeLoads(current.runtime.adapter);
+    const wire = wireOf(ingest.body);
+    const flipped = ingest.body.replace(/.(?="\}$)/, (digit) => (digit === '0' ? '1' : '0'));
+    const bodies = [
+      flipped,
+      bodyOf(key, { ...wire, keyId: 'other-key' }),
+      bodyOf(key, { ...wire, sentAt: at(301_000) }),
+    ];
+    for (const body of bodies) expect((await current.post(body)).status).toBe(401);
+    expect(loaded).toEqual([]);
+    // The observation works: an authentic message loads its delivery row and the seed state.
+    await current.post(bodyOf(key, { ...wire, sentAt: at(0) }));
+    expect(loaded).toEqual(['tracks.mirrorDelivery', 'tracks.seedState']);
   });
 
   test('a MAC of 63 characters, or in upper case, is malformed at the route', async () => {

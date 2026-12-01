@@ -1,15 +1,19 @@
 import { defineModuleBase, type ModuleBaseType } from '@keelwerk/core';
+import { devices } from '@trail-next/module-devices';
 import { people } from '@trail-next/module-people';
 import { config } from './config.ts';
+import { logEntry } from './entities/log-entry.ts';
 import { mirrorDelivery } from './entities/mirror-delivery.ts';
+import { reject } from './entities/reject.ts';
 import { seedState } from './entities/seed-state.ts';
+import { trackHour } from './entities/track-hour.ts';
 
 const tracksBaseDef = defineModuleBase({
   id: 'tracks',
   version: '0.1.0',
-  requires: [people],
+  requires: [people, devices],
   config,
-  entities: { mirrorDelivery, seedState },
+  entities: { logEntry, mirrorDelivery, reject, seedState, trackHour },
 });
 
 export interface TracksBase extends ModuleBaseType<typeof tracksBaseDef> {}
