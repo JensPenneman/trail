@@ -1,4 +1,5 @@
 import { configDefaults, defineConfig } from 'vitest/config';
+import { vitestLimits } from '../../vitest.limits.ts';
 
 export default defineConfig({
   ssr: {
@@ -8,6 +9,7 @@ export default defineConfig({
   },
   test: {
     name: 'app-trail',
+    ...vitestLimits,
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     exclude: [...configDefaults.exclude],
     typecheck: {

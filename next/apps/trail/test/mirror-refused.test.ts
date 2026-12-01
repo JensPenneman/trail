@@ -12,7 +12,7 @@ const { ingest } = productionVectors.messages;
 const refused = { error: 'tracks.mirror_unauthentic' };
 const malformed = { error: 'malformed' };
 
-describe('what is refused', { timeout: 120_000 }, () => {
+describe('what is refused', () => {
   test('a changed digit of the MAC, and a valid MAC over another payload: 401, no receipt, nothing written', async () => {
     const current = await started();
     const unchanged = await current.watch();
@@ -143,7 +143,7 @@ describe('what is refused', { timeout: 120_000 }, () => {
   });
 });
 
-describe('the size of a body', { timeout: 120_000 }, () => {
+describe('the size of a body', () => {
   test('a body of 13 MiB and one byte is refused before the route, and a payload of 6 MiB of quotes is accepted', async () => {
     const current = await started();
     const over = await current.post('a'.repeat(maxBodyBytes + 1));

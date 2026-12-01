@@ -15,7 +15,7 @@ const vectors = [
   ['erase_person', erasePerson],
 ] as const;
 
-describe('production messages', { timeout: 120_000 }, () => {
+describe('production messages', () => {
   test('the test signer makes production MACs and receipts', () => {
     for (const [, message] of vectors) {
       const wire = wireOf(message.body);
@@ -51,7 +51,7 @@ describe('production messages', { timeout: 120_000 }, () => {
   });
 });
 
-describe('what is decided', { timeout: 120_000 }, () => {
+describe('what is decided', () => {
   test('two attempts of one row get different receipts, each verifying against its own MAC only, and each is decided anew', async () => {
     const current = await started();
     const first = { ...wireOf(ingest.body), sentAt: at(-60_000) };
