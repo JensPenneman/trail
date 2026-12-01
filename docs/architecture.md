@@ -2859,8 +2859,8 @@ the first of each year to `yearly/`. Retention: dailies and leftover
 `pre-update/` dumps of the standalone stack `BACKUP_KEEP_DAYS` (14), monthlies `BACKUP_KEEP_MONTHS` (12), yearlies
 `BACKUP_KEEP_YEARS` (0 = forever). It also dumps at start when the newest dump
 is older than a day, or always with `BACKUP_ON_START=true`. A failure exits non-zero
-and the restart retries. Restore with `pg_restore --clean --if-exists
---single-transaction` (runbook in `docs/operations.md`).
+and the restart retries. How to restore is in `docs/operations.md`
+(Backups).
 
 ## 14. Web app
 
