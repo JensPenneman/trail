@@ -38,7 +38,7 @@ export function refuseCredentialsOverHttp(
     if (!warned.has(config) && forwardedAsHttps(req)) {
       warned.add(config);
       (req.log ?? logger).warn(
-        { remoteAddress: req.socket.remoteAddress, trustProxy: config.trustProxy },
+        { remoteAddress: req.socket.remoteAddress },
         "uploads refused: a proxy that TRUST_PROXY does not trust says they came over HTTPS",
       );
     }
