@@ -6,20 +6,21 @@ import { type Run, run } from "./run";
 const text = (name: string) => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
 const scripts = { export: text("export.sql"), role: text("p2-role.sql") };
 
-/** psql in the throwaway server's container, as `user` on database `database`, fed `input`. */
+/** psql in the run's server (or in `container`), as `user` on database `database`, fed `input`. */
 export function psql(
   args: string[],
   input: string,
-  { user = "trail", database = "trail" } = {},
+  { user = "trail", database = "trail", container = inject("server").container } = {},
 ): Promise<Run> {
-  const { container } = inject("server");
   const connect = ["psql", "-X", "-U", user, "-d", database];
   return run("docker", ["exec", "-i", container, ...connect, ...args], input);
 }
 
 /** One statement or more as the owner: its output, or an error naming what failed. */
-export async function owner(statements: string): Promise<string> {
-  const result = await psql(["-v", "ON_ERROR_STOP=1", "-At", "-f", "-"], statements);
+export async function owner(statements: string, container?: string): Promise<string> {
+  const result = await psql(["-v", "ON_ERROR_STOP=1", "-At", "-f", "-"], statements, {
+    container,
+  });
   if (result.code !== 0) throw new Error(`${statements}: ${result.stderr}`);
   return result.stdout.trim();
 }
@@ -62,6 +63,7 @@ export function roleScript(
   mode: string,
   verifier: string,
   settings: Record<string, string> = {},
+  container?: string,
 ): Promise<Run> {
   const variables = {
     mode,
@@ -73,5 +75,5 @@ export function roleScript(
     ...settings,
   };
   const args = Object.entries(variables).flatMap(([name, value]) => ["-v", `${name}=${value}`]);
-  return psql(["-1", "-v", "ON_ERROR_STOP=1", ...args, "-f", "-"], scripts.role);
+  return psql(["-1", "-v", "ON_ERROR_STOP=1", ...args, "-f", "-"], scripts.role, { container });
 }

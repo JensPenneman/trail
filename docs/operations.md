@@ -719,17 +719,47 @@ deploy the target again.
 docker exec launchway-trail-backup-1 sh -c 'pg_dump --format=custom --file=/backups/trail-$(date -u +%Y%m%dT%H%M%SZ).dump && ls -l /backups'
 ```
 
-**Restore** into the running deployment (replaces the current data):
+**Restore** (replaces the current data). Every database a dump is restored into
+already holds Trail's schema: the running deployment; a new server once it has
+deployed, because the app applies its migrations on boot; the new database of a
+[major upgrade](#postgres-major-upgrade), where the app creates an empty
+schema. `pg_restore --clean` cannot restore over that schema: it stops at `cannot
+drop inherited constraint "osm_ways_overpass_pkey"`, a constraint of a
+partition, and the one transaction restores nothing. So the database is emptied
+first and the dump is restored into the empty one. Take a dump first
+(above) when the current data matters: the second line destroys it.
 
 ```sh
-docker stop launchway-trail-app-1
-docker exec launchway-trail-backup-1 pg_restore --clean --if-exists --single-transaction --dbname=trail /backups/trail-20261001T010000Z.dump
-docker start launchway-trail-app-1
+docker stop launchway-trail-app-1 launchway-trail-worker-1
+docker exec launchway-trail-backup-1 psql --dbname=postgres -c 'DROP DATABASE trail WITH (FORCE)' -c 'CREATE DATABASE trail'
+docker exec launchway-trail-backup-1 pg_restore --single-transaction --no-privileges --dbname=trail /backups/trail-20261001T010000Z.dump
+docker start launchway-trail-app-1 launchway-trail-worker-1
 ```
 
+`app` and `worker` stop first because both write to the database, and the
+`FORCE` of the second line ends any connection that is still open (the
+comparer's, a `psql` someone left). When it worked, `psql` printed `DROP
+DATABASE` and `CREATE DATABASE`, `pg_restore` printed nothing and exited 0, and
+once they are up `docker ps --filter name=launchway-trail-` shows `app` and
+`worker` healthy; `docker logs launchway-trail-app-1` says `database
+migrations applied` (it applies the ones the dump predates). When `pg_restore`
+fails, it has restored nothing and the database is empty: read its message,
+fix the cause and run the second and third line again.
+
+`--no-privileges` leaves access rights out: Trail connects as the database owner
+and needs no grants, and a dump taken once the comparer's read-only role exists
+carries that role's grants, so on a server without the role (a new server, a new
+Postgres major) the restore would stop at the first one. Roles belong to the
+whole server and are not in the dump, and the recreated database holds none of
+the role's rights. Afterwards make the comparer's role again with
+`tools/compare/p2-role.sql` (the header of the script has the command): where the
+role still exists (a restore into the running deployment), first in its `drop`
+mode, then in its `create` mode; on a server without it (a new server, a new
+Postgres major), in its `create` mode.
+
 **Restore on a new server:** install as above, copy the dumps into
-`BACKUP_DIR`, deploy, then restore as above. The app applies newer migrations
-on boot. Restore a dump now and then to be sure the backups work.
+`BACKUP_DIR`, deploy, then restore as above. Restore a dump now and then to be
+sure the backups work.
 
 ## Postgres major upgrade
 
@@ -738,7 +768,7 @@ major exists; it never merges itself. Postgres 18+ images keep the cluster in
 `/var/lib/postgresql/<major>/docker`, so a new major starts next to the old
 data in the same volume, empty. Move the data with a dump:
 
-1. `docker stop launchway-trail-app-1`, then [dump now](#backups).
+1. `docker stop launchway-trail-app-1 launchway-trail-worker-1`, then [dump now](#backups).
 2. In the pull request, also bump the `FROM` of `predeploy-dump`'s
    `dockerfile_inline` in `deploy/compose.yaml`: Dependabot bumps `db` and `backup` but cannot see the `FROM` of
    `predeploy-dump`'s `dockerfile_inline`, and a `pg_dump` of the old major refuses the new
@@ -747,7 +777,8 @@ data in the same volume, empty. Move the data with a dump:
 3. Merge the pull request and release it; the deployment starts the new,
    empty database, and the app creates an empty schema in it.
 4. Restore the dump into it as under "Restore" in [Backups](#backups), which
-   stops the app first and starts it again afterwards.
+   stops `app` and `worker` (the deployment started them) and starts them again
+   afterwards.
 5. Once everything checks out, remove the old cluster:
    `docker exec launchway-trail-db-1 rm -rf /var/lib/postgresql/18`.
 
