@@ -4,9 +4,9 @@ import { defineEntity, type EntityType, field } from '@keelwerk/core';
 const seedStateDef = defineEntity({
   prefix: 'sst',
   history: 'state',
-  reason: 'The row only says that the seed was taken and when its dump was made.',
+  reason: 'The row only says that the seed was taken and from which snapshot.',
   fields: {
-    dumpAt: field.instant(),
+    snapshotAt: field.instant(),
   },
   generated: { get: false, query: false, changes: false, queryChanges: false, set: false },
 });

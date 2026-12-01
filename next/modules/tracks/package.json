@@ -13,6 +13,11 @@
       "@keelwerk/source": "./src/lib/page-size.ts",
       "types": "./dist/src/lib/page-size.d.ts",
       "default": "./dist/src/lib/page-size.js"
+    },
+    "./hour-text": {
+      "@keelwerk/source": "./src/lib/hour-text.ts",
+      "types": "./dist/src/lib/hour-text.d.ts",
+      "default": "./dist/src/lib/hour-text.js"
     }
   },
   "publishConfig": {
@@ -24,6 +29,10 @@
       "./page-size": {
         "types": "./dist/src/lib/page-size.d.ts",
         "default": "./dist/src/lib/page-size.js"
+      },
+      "./hour-text": {
+        "types": "./dist/src/lib/hour-text.d.ts",
+        "default": "./dist/src/lib/hour-text.js"
       }
     }
   },

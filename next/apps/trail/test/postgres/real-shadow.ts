@@ -13,13 +13,13 @@ export function useRealShadow() {
   const { seeded } = useSeededShadow();
   return async (device?: Parameters<typeof seeded>[0]) => {
     const database = `shadow_${randomBytes(6).toString('hex')}`;
-    await psql(server.containerId, `create database ${database} owner kw_owner`);
+    await psql(server.containerId, `create database ${database} owner trail_owner`);
     const url = (role: string, password: string) =>
       `postgres://${role}:${password}@127.0.0.1:${server.port}/${database}`;
     return seeded(device, {
       external: {
-        factory: postgresAdapter({ ownerUrl: url('kw_owner', server.ownerPassword) }),
-        url: url('kw_app', server.appPassword),
+        factory: postgresAdapter({ ownerUrl: url('trail_owner', server.passwords.owner) }),
+        url: url('trail_app', server.passwords.app),
       },
     });
   };

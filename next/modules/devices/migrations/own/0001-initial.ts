@@ -1,0 +1,141 @@
+import type { MigrationFile } from '@keelwerk/core';
+
+export const migration: MigrationFile = {
+  id: '0001-initial',
+  steps: [
+    {
+      entity: 'devices.device',
+      op: 'createTable',
+      table: {
+        columns: [
+          {
+            constraints: {},
+            default: null,
+            field: null,
+            kind: 'uuid',
+            name: 'tenant_id',
+            nullable: false,
+          },
+          {
+            constraints: {},
+            default: null,
+            field: null,
+            kind: 'uuid',
+            name: 'id',
+            nullable: false,
+          },
+          {
+            constraints: {},
+            default: null,
+            field: null,
+            kind: 'instant',
+            name: 'created_at',
+            nullable: false,
+          },
+          {
+            constraints: {},
+            default: null,
+            field: null,
+            kind: 'instant',
+            name: 'updated_at',
+            nullable: false,
+          },
+          {
+            constraints: {},
+            default: null,
+            field: null,
+            kind: 'instant',
+            name: 'archived_at',
+            nullable: true,
+          },
+          {
+            constraints: {},
+            default: 1,
+            field: null,
+            kind: 'integer',
+            name: 'version',
+            nullable: false,
+          },
+          {
+            constraints: {},
+            default: null,
+            field: null,
+            kind: 'framework',
+            name: 'kw_last_hlc',
+            nullable: true,
+          },
+          {
+            constraints: {},
+            default: null,
+            field: null,
+            kind: 'framework',
+            name: 'kw_last_hash',
+            nullable: true,
+          },
+          {
+            constraints: {},
+            default: null,
+            field: null,
+            kind: 'instant',
+            name: 'kw_erased_at',
+            nullable: true,
+          },
+          {
+            constraints: {},
+            default: null,
+            field: 'personId',
+            kind: 'ref',
+            name: 'person_id',
+            nullable: false,
+          },
+          {
+            constraints: {
+              values: ['overland', 'owntracks', 'traccar', 'osmand', 'gpslogger'],
+            },
+            default: null,
+            field: 'app',
+            kind: 'enum',
+            name: 'app',
+            nullable: false,
+          },
+          {
+            constraints: {
+              values: ['balanced', 'balanced-plus', 'high-resolution', 'battery-saver'],
+            },
+            default: null,
+            field: 'pendingPreset',
+            kind: 'enum',
+            name: 'pending_preset',
+            nullable: true,
+          },
+        ],
+        foreignKeys: [],
+        indexes: [
+          {
+            columns: ['tenant_id', 'person_id'],
+            method: 'btree',
+            name: 'devices__device__person_id_ix',
+            unique: false,
+            where: null,
+          },
+        ],
+        name: 'devices__device',
+        primaryKey: ['tenant_id', 'id'],
+        scoped: 'tenant',
+      },
+    },
+    {
+      entity: 'devices.device',
+      key: {
+        columns: ['tenant_id', 'person_id'],
+        name: 'devices__device__person_id_fk',
+        references: {
+          columns: ['tenant_id', 'id'],
+          table: 'people__person',
+        },
+      },
+      op: 'addForeignKey',
+    },
+  ],
+  track: 'devices',
+};

@@ -7,6 +7,7 @@ import { operator } from './policies/import-person/operator.ts';
 const peopleDef = defineModule(peopleBase, {
   actions: { importPerson },
   policies: { importPerson: { operator } },
+  migrations: new URL('../migrations/', import.meta.url),
 });
 
 export interface People extends ModuleType<typeof peopleDef> {}
