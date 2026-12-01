@@ -485,7 +485,8 @@ describe("the People page's list", () => {
     await person.click(within(details).getByRole("button", { name: "Hide Ana Bell" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
     const hiddenRow = await screen.findByRole("link", { name: "Hidden (1)" });
-    expect(hiddenRow).toHaveAttribute("href", "/?list=hidden");
+    // The router has the new address at once, the page once React has rendered it (a transition).
+    await waitFor(() => expect(hiddenRow).toHaveAttribute("href", "/?list=hidden"));
     // Replaced, not pushed: Back does not return to a detail that is gone.
     expect(router.state.historyAction).toBe("REPLACE");
     expect(screen.queryByRole("region", { name: "Ana Bell" })).toBeNull();

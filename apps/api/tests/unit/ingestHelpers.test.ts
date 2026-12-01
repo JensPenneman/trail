@@ -165,7 +165,7 @@ describe("uploads over plain HTTP to an https:// address", () => {
     }
     expect(warnings).toEqual([
       [
-        { remoteAddress: "172.18.0.5", trustProxy: "10.210.0.2" },
+        { remoteAddress: "172.18.0.5" },
         "uploads refused: a proxy that TRUST_PROXY does not trust says they came over HTTPS",
       ],
     ]);

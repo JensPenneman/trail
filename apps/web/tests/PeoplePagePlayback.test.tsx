@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PeoplePage } from "../src/pages/people/PeoplePage";
@@ -13,6 +13,7 @@ vi.mock("../src/map/LazyTrailMap", async () => ({
 }));
 
 afterEach(() => {
+  vi.useRealTimers();
   window.localStorage.clear();
 });
 
@@ -131,6 +132,10 @@ describe("playing History back", () => {
   });
 
   it("dims what lies after the cursor, follows the cursors and redraws the tracks rarely", async () => {
+    // The clock runs on animation frames; real ones would leave the two-minute track while a
+    // slow machine still looks for the map. "performance" too: the engine compares frame stamps
+    // with performance.now().
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
     mockApi(standardRoutes());
     const person = userEvent.setup();
     renderPage(<PeoplePage />, { url, user });
@@ -143,9 +148,16 @@ describe("playing History back", () => {
     const map = await screen.findByRole("img", { name: /^Map/ });
     await waitFor(() => expect(map.getAttribute("data-follow")).not.toBe(""));
     await waitFor(() => expect(Number(map.getAttribute("data-dimmed"))).toBeGreaterThan(0));
-    // A second of playback: the tracks are handed over as new data a few times, not at every tick.
+    // A second of playback, frame by frame: the tracks are handed over as new data a few times,
+    // not at every tick.
     const before = Number(map.getAttribute("data-track-updates"));
-    await new Promise((done) => setTimeout(done, 1000));
-    expect(Number(map.getAttribute("data-track-updates")) - before).toBeLessThanOrEqual(5);
+    for (let frame = 0; frame < 60; frame += 1) {
+      act(() => {
+        vi.advanceTimersToNextFrame();
+      });
+    }
+    const updates = Number(map.getAttribute("data-track-updates")) - before;
+    expect(updates).toBeGreaterThan(0);
+    expect(updates).toBeLessThanOrEqual(5);
   });
 });
