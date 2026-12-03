@@ -34,7 +34,7 @@ const counted = {
 
 const isInteger = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
 
-const types: Record<string, (value: unknown) => boolean> = {
+export const types: Record<string, (value: unknown) => boolean> = {
   // Version 4 or 7, the ones keelwerk takes as row ids
   uuid: (value) =>
     typeof value === 'string' &&
@@ -52,7 +52,7 @@ const types: Record<string, (value: unknown) => boolean> = {
 };
 
 /** Whether `counts` names exactly the given counters, each a whole number. */
-const hasCounts = (counts: unknown, names: readonly string[]) =>
+export const hasCounts = (counts: unknown, names: readonly string[]) =>
   typeof counts === 'object' &&
   counts !== null &&
   !Array.isArray(counts) &&
