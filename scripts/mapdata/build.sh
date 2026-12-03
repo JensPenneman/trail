@@ -51,11 +51,6 @@ set -euo pipefail
 readonly planetiler_version=0.10.2
 readonly planetiler_sha256=f310bd0413e2e4512b27f4046d418664e8e1d3bf31603c2a70e23de06c167e4d
 readonly planetiler_url=https://github.com/onthegomap/planetiler/releases/download/v${planetiler_version}/planetiler.jar
-readonly geofabrik=https://download.geofabrik.de
-# The one mirror Geofabrik sends its biggest extracts to (Germany, Europe):
-# it serves their -latest file only, the bytes of the newest dated file on
-# Geofabrik, which serves the .md5 the mirror lacks (resolve_extract).
-readonly geofabrik_mirror=https://ftp5.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de
 # The sources of Planetiler's OpenMapTiles profile, fetched by this script into
 # --cache and handed to Planetiler by path (it downloads nothing itself).
 # Natural Earth's package and the lake centrelines' release asset are fixed
@@ -196,81 +191,8 @@ trap cleanup EXIT
 # curl for Geofabrik: HTTPS only, no redirect followed
 fetch=(curl --proto '=https' --tlsv1.2 -fsS -L --max-redirs 0 --retry 3 --retry-delay 10)
 
-# yymmdd of N days ago, in UTC (GNU date, then BSD date)
-days_ago() {
-  local then=$(($(date +%s) - $1 * 86400))
-  date -u -d "@$then" +%y%m%d 2>/dev/null || date -u -r "$then" +%y%m%d
-}
-
-# head_of URL: "<status> <size> <last-modified>" of a HEAD request (no redirect
-# followed), the time as the server wrote it
-head_of() {
-  curl --proto '=https' --tlsv1.2 -sS -I --max-redirs 0 "$1" 2>/dev/null | tr -d '\r' | awk '
-    NR == 1 { status = $2 }
-    tolower($1) == "content-length:" { size = $2 }
-    tolower($1) == "last-modified:" { sub(/^[^:]*:[ \t]*/, ""); modified = $0 }
-    END { printf "%s %s %s\n", (status == "" ? "000" : status), (size == "" ? "-" : size), modified }'
-}
-
-# Sets pbf_url, the extract's dated file on Geofabrik's own server
-# (europe/belgium-261027.osm.pbf), whose .md5 next to it cannot change while
-# the download runs; pbf_source, where its bytes come from; and pbf_mirror,
-# the mirror's URL when that is where. Geofabrik answers *-latest.osm.pbf with
-# a redirect to the dated file, except for its biggest extracts (Germany,
-# Europe), which it sends to the mirror's -latest file: that is downloaded
-# from the mirror, faster than Geofabrik serves it, and checked against the
-# .md5 of the dated file on Geofabrik with the same size and modification
-# time (the mirror's copy of it). Nothing else is downloaded from.
-resolve_extract() {
-  local latest=$geofabrik/$geofabrik_path-latest.osm.pbf answer code location day dated
-  local mirror_code mirror_size mirror_modified size modified name
-  pbf_mirror=''
-  if [ -n "$extract" ]; then
-    pbf_url=$geofabrik/$geofabrik_path-$extract.osm.pbf
-    pbf_source=$pbf_url
-    read -r code _ <<<"$(head_of "$pbf_url")"
-    [ "$code" = 200 ] || die "Geofabrik has no $pbf_url ($code): it keeps the last few days and the first of every month"
-    return
-  fi
-  answer=$(curl --proto '=https' --tlsv1.2 -sS -I -o /dev/null -w '%{http_code} %{redirect_url}' "$latest") ||
-    die "Geofabrik did not answer for $latest"
-  code=${answer%% *}
-  location=${answer#* }
-  case $code in
-    200)
-      pbf_url=$latest
-      pbf_source=$latest
-      return
-      ;;
-    301 | 302 | 303 | 307 | 308) ;;
-    *) die "Geofabrik answered $code for $latest" ;;
-  esac
-  case $location in
-    "$geofabrik/$geofabrik_path-"[0-9][0-9][0-9][0-9][0-9][0-9].osm.pbf)
-      pbf_url=$location
-      pbf_source=$location
-      return
-      ;;
-  esac
-  name=$(basename -- "$geofabrik_path")
-  if ! [[ $location =~ ^${geofabrik_mirror//./\\.}/([a-z0-9-]+/)*${name}-latest\.osm\.pbf$ ]]; then
-    die "Geofabrik sent $latest to $location, which is not a host this script downloads from"
-  fi
-  read -r mirror_code mirror_size mirror_modified <<<"$(head_of "$location")"
-  [ "$mirror_code" = 200 ] || die "the mirror answered $mirror_code for $location"
-  # an extract carries the date of its data and appears early the next day
-  for day in 0 1 2 3; do
-    dated=$geofabrik/$geofabrik_path-$(days_ago "$day").osm.pbf
-    read -r code size modified <<<"$(head_of "$dated")"
-    if [ "$code" = 200 ] && [ "$size" = "$mirror_size" ] && [ "$modified" = "$mirror_modified" ]; then
-      pbf_url=$dated
-      pbf_source=$location
-      pbf_mirror=$location
-      return
-    fi
-  done
-  die "the mirror's $location ($mirror_size bytes, $mirror_modified) is none of Geofabrik's dated extracts of the last four days"
-}
+# the Geofabrik file to download (geofabrik.sh)
+. "$here/geofabrik.sh"
 
 # download_extract: the extract from pbf_source into pbf_file, its .md5 from
 # Geofabrik into pbf_md5; false when the bytes do not match it
@@ -318,6 +240,7 @@ say "$region ($geofabrik_path) into $out"
 pbf_url=''
 pbf_source=''
 pbf_mirror=''
+geofabrik_base=''
 pbf_md5=''
 if [ -n "$pbf" ]; then
   [ -f "$pbf" ] || die "no file $pbf"
@@ -338,7 +261,7 @@ else
     pbf_file=$work/$(basename -- "$pbf_url")
     download_extract || die "$pbf_file from the mirror does not match $pbf_url.md5"
   fi
-  "${fetch[@]}" -o "$poly_file" "$geofabrik/$geofabrik_path.poly"
+  "${fetch[@]}" -o "$poly_file" "$geofabrik_base.poly"
 fi
 pbf_bytes=$(bytes_of "$pbf_file")
 pbf_sha256=$(sha256_of "$pbf_file")

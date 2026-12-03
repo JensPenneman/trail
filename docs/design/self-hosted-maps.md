@@ -742,12 +742,12 @@ from §3.1–3.5:
 
 ### 4.1 Where things are built
 
-A workflow `.github/workflows/mapdata.yml`, monthly (the 1st at 04:00 UTC)
+A workflow `.github/workflows/mapdata.yml`, monthly (the 4th at 02:23 UTC)
 and on dispatch with a region input, one job per region of a matrix read
 from `scripts/mapdata/regions.json` (`monaco`, `luxembourg`, `belgium`,
 `netherlands`, `germany`, `france`, `world`; `benelux` needs the
 `osmium merge` of task 2; the node's regions must be in it or come from a
-hand build). Since task 2 it runs on the 1st of every month and on
+hand build). Since task 2 it runs on the 4th of every month and on
 dispatch (`region`: names or `all`; `extract`: a dated Geofabrik extract),
 and on Monaco in pull requests that change the pipeline; each region's
 build hands its artefact to the publishing job as an artefact of the run
@@ -756,19 +756,39 @@ build hands its artefact to the publishing job as an artefact of the run
 on purpose):
 
 1. downloads the region's PBF and `.poly` (`curl`, HTTPS, no redirect
-   followed), checks the `.md5`, and reads the extract's timestamp with
-   `osmium fileinfo -e`, whose UTC day is the build id (`yyyymmdd`; an
+   followed by curl), checks the `.md5`, and reads the extract's timestamp
+   with `osmium fileinfo -e`, whose UTC day is the build id (`yyyymmdd`; an
    extract without a timestamp is refused). It takes the dated file of the
    newest extract (`belgium-261027.osm.pbf`), whose `.md5` cannot change
-   during the download: `-latest` redirects to it on `download.geofabrik.de`.
-   Germany and Europe Geofabrik sends to one mirror instead,
-   `ftp5.gwdg.de` (pinned in the script), which serves their `-latest` file
-   only and no checksum: the script downloads that file from the mirror and
-   checks it against the `.md5` of the dated file on Geofabrik with the same
-   size and `Last-Modified` (the mirror's copy of it; the last four days are
-   tried), and once more when the mirror rolled over to the next day during
-   the download. `--extract yymmdd` takes a dated file from Geofabrik
-   instead;
+   during the download. Geofabrik keeps each region in a directory of its own
+   (`europe/belgium/belgium-latest.osm.pbf`) and redirects the flat names it
+   had (`europe/belgium-latest.osm.pbf`) there; the script asks the flat
+   `-latest` name and follows at most three redirects itself
+   (`scripts/mapdata/geofabrik.sh`), each of which must lead to the region's
+   `-latest` or dated file on `download.geofabrik.de`, in either layout, or
+   to the region's `-latest` file on one of the two mirrors below; anything
+   else stops the build with the answer it received. Geofabrik writes most of
+   those redirects with the scheme `http`; the script never makes a request
+   over `http`: a redirect to one of those hosts and forms with the scheme
+   `http` is followed over `https` at the same host and path, the same form
+   on any other host or path is refused, and when the address over `https`
+   does not lead to the file the run stops with a message that names what
+   Geofabrik sent. A request is tried
+   again three times, ten seconds apart, with its reason in the log, only
+   when the host could not be resolved, the connection failed, timed out or
+   was lost, or the answer was a 5xx; any other failure, a certificate
+   failure included, and any other answer stops the build at once. `-latest` redirects to the
+   dated file on `download.geofabrik.de`. Germany and Europe Geofabrik sends
+   to a mirror instead, `ftp.gwdg.de` or `ftp5.gwdg.de` (pinned in the
+   script), which serves their `-latest` file only and no checksum: the
+   script downloads that file from the mirror and checks it against the
+   `.md5` of the dated file on Geofabrik with the same size and
+   `Last-Modified` (the mirror's copy of it; the last four days are tried),
+   and once more when the mirror rolled over to the next day during the
+   download. `--extract yymmdd` takes a dated file from Geofabrik instead (the
+   directory layout first, then the flat one); an offline test
+   (`scripts/mapdata-geofabrik.test.mjs`) covers every form accepted and
+   refused;
 2. runs the `osmium` steps of §2.2 (Ubuntu's `osmium-tool` package);
 3. runs Planetiler 0.10.2's release jar (its SHA-256 pinned in `build.sh`)
    on the runner image's Temurin 21 with `--osm_path` and the paths of its

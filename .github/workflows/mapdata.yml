@@ -4,7 +4,7 @@
 # OpenMapTiles schema, built with Planetiler; the region `world` is the world
 # overview (z0–6). scripts/mapdata/build.sh does the work, here and by hand.
 #
-# On the 1st of every month every region of scripts/mapdata/regions.json is
+# On the 4th of every month every region of scripts/mapdata/regions.json is
 # built and published to GHCR as an OCI artefact (scripts/mapdata/publish.sh):
 # ghcr.io/jenspenneman/trail-mapdata:<region>, the tag the servers follow, and
 # :<region>-<yyyymmdd>, the day of the extract's data. Every push gets a build
@@ -27,8 +27,11 @@ name: Map data
 
 on:
   schedule:
-    # The 1st of every month at 04:00 UTC: the extracts of the month's last day
-    - cron: "0 4 1 * *"
+    # The 4th of every month at 02:23 UTC, away from the 1st and the full hour:
+    # on 1 Nov 2026 France's download took 128 of the job's 186 minutes, and on
+    # 1 Dec the run started 18 hours late and one connection to Geofabrik was
+    # refused
+    - cron: "23 2 4 * *"
   workflow_dispatch:
     inputs:
       region:

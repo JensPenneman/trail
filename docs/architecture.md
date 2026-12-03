@@ -4084,7 +4084,7 @@ minute).
 The weekly run only rebuilds the image: no tests run on a schedule.
 
 **Map data** (`.github/workflows/mapdata.yml`,
-`docs/design/self-hosted-maps.md` §4): on the 1st of every month (04:00 UTC)
+`docs/design/self-hosted-maps.md` §4): on the 4th of every month (02:23 UTC)
 for every region of `scripts/mapdata/regions.json`, on dispatch for the
 regions named (`region`, or `all`; `extract` takes Geofabrik's extract of a
 given day), and on Monaco for pull requests that change it or
