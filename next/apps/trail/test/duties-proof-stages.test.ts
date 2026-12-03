@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { renderTypeId } from '@keelwerk/core';
 import { describe, expect, test } from 'vitest';
 import { inProcess } from '../duties/call.ts';
 import { postToApp } from '../ops/proof-post.ts';
-import { tenantEnv, useDutiesShadow } from './support/duties-kit.ts';
+import { useDutiesShadow } from './support/duties-kit.ts';
 import { interceptDuties } from './support/intercept.ts';
 import { imported, keysOf, postVia, prove } from './support/prove-kit.ts';
 
@@ -42,7 +43,7 @@ describe('the proof, stage by stage', () => {
 
   test('does not take the range deletion for carried out while a row inside the range is left', async () => {
     const current = await imported(shadow);
-    const real = tenantEnv(current).TRAIL_TENANT;
+    const real = renderTypeId('tnt', current.runtime.tenants.acme.id);
     const call = inProcess(current.runtime.invoker, current.runtime.app.registry, 'ops');
     const run = await prove(current, {
       // In the proof's tenant one hour more than the app holds: the row the scan was to delete.

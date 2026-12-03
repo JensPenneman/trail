@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
-import { execPath, env as hostEnv } from 'node:process';
+import { execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { onTestFinished } from 'vitest';
+import { programEnv } from './ops-process.ts';
 
 const nextDir = fileURLToPath(new URL('../../../../', import.meta.url));
 
@@ -15,7 +16,7 @@ export function runReportProcess(variables: Record<string, string>, input: strin
   return new Promise<{ code: number; output: string }>((resolve, reject) => {
     const child = spawn(execPath, ['apps/trail/ops/report.ts'], {
       cwd: nextDir,
-      env: { ...hostEnv, ...variables },
+      env: programEnv(variables),
     });
     onTestFinished(() => {
       child.kill('SIGKILL');

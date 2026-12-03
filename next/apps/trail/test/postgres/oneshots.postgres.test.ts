@@ -1,0 +1,138 @@
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
+import { exportLines } from '../support/import-export.ts';
+import { tenantDomain } from '../support/tenant-domain.ts';
+import { docker, dockerLogs } from './docker.ts';
+import { runProgram } from './ops-process.ts';
+import { psqlAs } from './psql-as.ts';
+import { applyMigrations, variablesOf } from './real-runtime.ts';
+import { runRoles } from './roles.ts';
+import { type PostgresServer, startServer, stopServer } from './server.ts';
+import { stateOf } from './table-state.ts';
+
+// This file runs a server of its own, with statement logging on, through the whole chain of the
+// shadow (roles, migrate, setup, the seed import and its mark) in its first case, and the other cases
+// run the steps again: the first case is slower than the others of the lane, which share a server.
+const secrets = {
+  mirrorKey: randomBytes(32).toString('base64'),
+  masterKey: randomBytes(32).toString('base64'),
+};
+let directory = '';
+let server: PostgresServer;
+let variables: Record<string, string> = {};
+let seeded: Awaited<ReturnType<typeof stateOf>>;
+let printed: string[] = [];
+const database = 'trail_next';
+const marker = 'made-up-marker-of-the-log';
+
+beforeAll(async () => {
+  directory = await mkdtemp(join(tmpdir(), 'trail-oneshots-'));
+  server = await startServer(inject('owner'), inject('guard'), ['-c', 'log_statement=all']);
+});
+
+afterAll(async () => {
+  if (server !== undefined) await stopServer(server.containerId);
+  await rm(directory, { recursive: true, force: true });
+});
+
+describe('the one-shot steps on a server that holds a seeded shadow', () => {
+  test('the chain runs in its order on the empty server and ends with the made-up export imported and marked', async () => {
+    const roles = await runRoles(server);
+    expect(roles.code, roles.output).toBe(0);
+    variables = {
+      ...variablesOf(server, database),
+      ...Object.fromEntries([
+        ['KEELWERK_MASTER_KEY', secrets.masterKey],
+        ['KEELWERK_LEDGER', join(directory, 'ledger.log')],
+        ['MIRROR_KEY', secrets.mirrorKey],
+        ['MIRROR_KEY_ID', 'made-up-key'],
+        ['TRAIL_TENANT_DOMAIN', tenantDomain],
+      ]),
+    };
+    await applyMigrations(variables);
+    const setup = await runProgram(variables, [], [], 'setup');
+    expect(setup).toEqual({ code: 0, printed: [{ backends: 1, tenants: 1 }] });
+    printed = [JSON.stringify(setup)];
+    // the shadow holds the made-up export and is marked as seeded
+    expect((await runProgram(variables, [], exportLines)).code).toBe(0);
+    expect(await runProgram(variables, ['--mark'], [])).toEqual({
+      code: 0,
+      printed: [{ seeded: true }],
+    });
+    seeded = await stateOf(server, database);
+  });
+
+  test('the state to hold still is a real one: the made-up seed is in the tables, the backend, the tenant and its domain, and the roles are there', () => {
+    expect(seeded.tables).toBeGreaterThanOrEqual(12);
+    expect(seeded.rows).toContain('trail.tracks__seed_state');
+    expect(seeded.rows).toContain('kw__control.core__domain');
+    expect(seeded.roles).toContain('trail_app');
+  });
+
+  test('roles again changes no row, no schema and no role, and the passwords of the run still log in', async () => {
+    const again = await runRoles(server);
+    expect(again.code, again.output).toBe(0);
+    expect(await stateOf(server, database)).toEqual(seeded);
+    const login = await psqlAs(
+      server.containerId,
+      'trail_app',
+      server.passwords.app,
+      database,
+      'select 1',
+    );
+    expect(login.code, login.printed).toBe(0);
+  });
+
+  test('migrate again applies nothing: no row, no schema and no role changes', async () => {
+    await applyMigrations(variables);
+    expect(await stateOf(server, database)).toEqual(seeded);
+  });
+
+  test('setup again makes no backend and no tenant, finds the tenant by its domain, and changes nothing', async () => {
+    const again = await runProgram(variables, [], [], 'setup');
+    expect(again).toEqual({ code: 0, printed: [{ backends: 0, tenants: 0 }] });
+    printed.push(JSON.stringify(again));
+    expect(await stateOf(server, database)).toEqual(seeded);
+    // the tenant is the one the import filled: the program finds it by the domain alone and says it is seeded
+    expect(await runProgram(variables, ['--mark'], [])).toMatchObject({
+      code: 1,
+      printed: [{ code: 'already_seeded' }],
+    });
+  });
+
+  test('with every statement logged, no key and no password reaches the database’s log, what the steps printed, or a command line', async () => {
+    const asSuperuser = await psqlAs(
+      server.containerId,
+      'postgres',
+      server.passwords.superuser,
+      'postgres',
+      `select '${marker}'`,
+    );
+    expect(asSuperuser.code).toBe(0);
+    const log = await dockerLogs(server.containerId);
+    // statements are logged at all: the marker, and the statements of the steps
+    expect(log.includes(marker)).toBe(true);
+    expect(/insert into/i.test(log)).toBe(true);
+    const secretValues = [
+      secrets.mirrorKey,
+      secrets.masterKey,
+      server.passwords.superuser,
+      server.passwords.owner,
+      server.passwords.app,
+    ];
+    const cmd = await docker(['inspect', '--format', '{{json .Config.Cmd}}', server.containerId]);
+    for (const secret of secretValues) {
+      expect(log.includes(secret)).toBe(false);
+      expect(cmd.includes(secret)).toBe(false);
+      expect(printed.join('\n').includes(secret)).toBe(false);
+    }
+    // setup printed counts only
+    expect(printed).toEqual([
+      '{"code":0,"printed":[{"backends":1,"tenants":1}]}',
+      '{"code":0,"printed":[{"backends":0,"tenants":0}]}',
+    ]);
+  });
+});

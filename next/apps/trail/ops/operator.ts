@@ -1,4 +1,4 @@
-import { type DeploymentDefinition, parseTypeId, startRuntime } from '@keelwerk/core';
+import { type DeploymentDefinition, startRuntime } from '@keelwerk/core';
 import { type Call, type CallWith, enterTenant, inProcess, inTenant } from '../duties/call.ts';
 import { Refusal } from './refusal.ts';
 
@@ -29,24 +29,44 @@ export async function startOperator(
 }
 
 /**
- * Starts one runtime and enters the tenant named by TRAIL_TENANT (the tenant's id as `keelwerk
- * tenant list` prints it) as the in-process operator, for `reason`. Answers the invocation of an
- * action in that tenant and the stop of the runtime; an action the shadow refuses throws its code.
+ * The id of the one live tenant that holds `domain` (the variable TRAIL_TENANT_DOMAIN, set once for
+ * the shadow, which `setup` gave the tenant): the deployment's domain row names it, and a tenant
+ * that is archived, or no tenant at all, is `no_tenant`. The id is never printed.
+ */
+export async function tenantOfDomain(call: CallWith, domain: string | undefined): Promise<string> {
+  if (domain === undefined || domain === '') throw new Refusal('no_tenant');
+  const domains = (await call('core.domain.query', { filter: { hostname: domain } }, {})) as {
+    items: { tenantId: string }[];
+  };
+  const [row] = domains.items;
+  if (domains.items.length !== 1 || row === undefined) throw new Refusal('no_tenant');
+  const tenants = (await call('core.tenant.get', { ids: [row.tenantId] }, {})) as {
+    list: { status: string }[];
+  };
+  if (tenants.list[0]?.status !== 'active') throw new Refusal('no_tenant');
+  return row.tenantId;
+}
+
+/**
+ * Starts one runtime, finds the tenant that holds TRAIL_TENANT_DOMAIN and enters it as the
+ * in-process operator for `reason`, always: the entry of the program is its own record, whether or
+ * not the duties worker, which keeps one for 12 hours, or another program holds one. Answers the
+ * invocation of an action in that tenant and the stop of the runtime; an action the shadow refuses
+ * throws its code.
  */
 export async function openOperator(
   env: Readonly<Record<string, string | undefined>>,
-  reason = 'seed import',
+  reason: string,
 ) {
   const operator = await startOperator(env);
-  const tenantId = parseTypeId(env.TRAIL_TENANT ?? '', 'tnt');
   try {
-    if (tenantId === undefined) throw new Refusal('no_tenant');
+    const tenantId = await tenantOfDomain(operator.call, env.TRAIL_TENANT_DOMAIN);
     await enterTenant(operator.call, tenantId, reason);
+    const invoke: Invoke = (action, input, options) =>
+      operator.call(action, input, inTenant(tenantId), options);
+    return { invoke, stop: operator.stop };
   } catch (error) {
     await operator.stop();
     throw error;
   }
-  const invoke: Invoke = (action, input, options) =>
-    operator.call(action, input, inTenant(tenantId), options);
-  return { invoke, stop: operator.stop };
 }

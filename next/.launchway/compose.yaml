@@ -1,97 +1,113 @@
 # The new Trail's shadow on Launchway, the owner's self-hosted deployment platform (app
-# `trail-next`). Launchway builds the image from the checked-out ref and deploys by commit,
-# by hand only.
-#
-# No route and no published port: Launchway adds `app` to its proxy network under the alias
-# `trail-next-app` (the app's `proxyServices` setting), so production's `app` can reach it
-# there, and nothing else can. Nothing here needs LAUNCHWAY_PUBLIC_URL: the shadow has no
-# public address. The database volume is created once by hand, `docker volume create
-# trail-next-db`, and listed as trusted by the app's settings.
+# `trail-next`). Launchway builds the image from the checked-out ref and deploys by commit, by hand
+# only. No route and no published port: Launchway adds `app` to its proxy network under the alias
+# `trail-next-app` (the app's `proxyServices` setting), so production's `app` can reach it there.
+# The database volume is created once by hand, `docker volume create trail-next-db`, and listed
+# as trusted by the app's settings.
 #
 # Variables, set in the app's settings: POSTGRES_PASSWORD (the cluster's superuser, held by `db` and
 # `roles` only), TRAIL_OWNER_PASSWORD and TRAIL_APP_PASSWORD (the two roles `roles` creates; 64 hex
-# characters each, they sit inside urls) and KEELWERK_MASTER_KEY. The order of a deploy: `db`, then
-# `roles` (the one-shot that creates the database and its two roles), then `migrate` (the one-shot that
-# applies the migration files as the owner), then `app`.
+# characters each, they sit inside urls), KEELWERK_MASTER_KEY, MIRROR_KEY and MIRROR_KEY_ID (production's
+# key and its id, sealed by `setup` into the backend) and TRAIL_TENANT_DOMAIN (the host name of the
+# tenant: production's messages carry it, and the ops programs find the tenant by it). The order of a
+# deploy: `db`, `roles` (creates the database and its two roles), `migrate` (applies the migration files
+# as the owner), `setup` (makes the backend and the tenant once), then `app`. Every service, the
+# one-shots too, has a memory cap that is its swap limit, a process limit and the highest OOM score
+# adjustment: under pressure in the VM it shares with production, the shadow dies first. The compose
+# test holds this file to these five services, their order, their limits, its two volumes and no port.
 
 name: trail-next
 
 x-logging: &logging
   driver: json-file
-  options:
-    max-size: 10m
-    max-file: "5"
+  options: { max-size: 10m, max-file: "5" }
 
-# the image of `app` and `migrate`
+# the image of `app`, `migrate` and `setup`
 x-image: &image
-  build:
-    context: ..
-    dockerfile: Dockerfile
+  build: { context: .., dockerfile: Dockerfile }
   image: trail-next-local:${LAUNCHWAY_COMMIT_SHA_SHORT:-dev}
 
-# The three database addresses of a process of keelwerk: the application role runs every unit and
-# owns nothing; every start also provisions the control namespace, which only the owner may do.
+# The database addresses of a keelwerk process: the application role runs every unit and owns
+# nothing; every start provisions the control namespace, which only the owner may do.
 x-database-urls: &database-urls
   KEELWERK_OWNER_URL: postgres://trail_owner:${TRAIL_OWNER_PASSWORD:?set TRAIL_OWNER_PASSWORD}@db:5432/trail_next
   KEELWERK_CONTROL_URL: postgres://trail_app:${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}@db:5432/trail_next
   KEELWERK_DATA_URL: postgres://trail_app:${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}@db:5432/trail_next
+
+# What a one-shot has beside its environment and command: no restart, no write but /tmp (and the
+# ledger, for `setup`), no capability, no health check, one CPU, 256 MiB with no swap, 128 processes.
+x-one-shot: &one-shot
+  restart: "no"
+  init: true
+  healthcheck: { disable: true }
+  networks: [backend]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpus: 1
+  mem_limit: 256m
+  memswap_limit: 256m
+  oom_score_adj: 1000
+  pids_limit: 128
+  logging: *logging
 
 services:
   app:
     <<: *image
     restart: unless-stopped
     init: true
-    # keelwerk's own limit to stop: it drains first
-    stop_grace_period: 70s
+    stop_grace_period: 70s # keelwerk's own limit to stop: it drains first
     depends_on:
-      db:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
+      db: { condition: service_healthy }
+      setup: { condition: service_completed_successfully }
     environment:
       <<: *database-urls
       KEELWERK_MASTER_KEY: ${KEELWERK_MASTER_KEY:?set KEELWERK_MASTER_KEY}
-    # the database only; Launchway adds the proxy network
-    networks: [backend]
+      TRAIL_TENANT_DOMAIN: ${TRAIL_TENANT_DOMAIN:?set TRAIL_TENANT_DOMAIN} # for the ops programs (`docker exec`)
+    networks: [backend] # the database only; Launchway adds the proxy network
     volumes:
       - ledger:/var/lib/keelwerk/ledger
     read_only: true
-    tmpfs:
-      - /tmp
+    tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    # The shadow shares the machine with production, which has two CPUs and 1 GB
-    # per service: one CPU and 768 MB here keep it from slowing production, and no
-    # swap on top (the default doubles mem_limit on WSL).
+    # one CPU and 768 MB keep it from slowing production; no swap on top (the default doubles mem_limit on WSL)
     cpus: 1
     mem_limit: 768m
     memswap_limit: 768m
+    oom_score_adj: 1000
+    pids_limit: 256
     logging: *logging
 
-  # applies the migration files of the modules as the owner, then ends
+  # applies the migration files as the owner, then ends
   migrate:
-    <<: *image
-    restart: "no"
-    init: true
+    <<: [*image, *one-shot]
     depends_on:
-      roles:
-        condition: service_completed_successfully
+      roles: { condition: service_completed_successfully }
     environment:
       <<: *database-urls
     command: ["./node_modules/.bin/keelwerk", "db", "apply", "--config", ".launchway/deployment.ts"]
-    # a finished one-shot is never sick: the image's health check does not apply to it
-    healthcheck:
-      disable: true
-    networks: [backend]
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    logging: *logging
+
+  # Makes the backend of the app `trail` (the mirror key sealed into its configuration) and the tenant
+  # that holds the domain, then ends; makes nothing that is there, prints counts only. It holds the
+  # ledger's volume as `app` does.
+  setup:
+    <<: [*image, *one-shot]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      <<: *database-urls
+      KEELWERK_MASTER_KEY: ${KEELWERK_MASTER_KEY:?set KEELWERK_MASTER_KEY}
+      MIRROR_KEY: ${MIRROR_KEY:?set MIRROR_KEY}
+      MIRROR_KEY_ID: ${MIRROR_KEY_ID:?set MIRROR_KEY_ID}
+      TRAIL_TENANT_DOMAIN: ${TRAIL_TENANT_DOMAIN:?set TRAIL_TENANT_DOMAIN}
+    command: ["node", "apps/trail/ops/setup.ts"]
+    volumes:
+      - ledger:/var/lib/keelwerk/ledger
 
   db:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -100,17 +116,18 @@ services:
       # libc-independent collation, as in production Trail's database
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8
     volumes:
-      # Postgres 18+ images keep the cluster below /var/lib/postgresql/18
+      # Postgres 18+ images keep the cluster below /var/lib/postgresql
       - db:/var/lib/postgresql
     networks: [backend]
     security_opt: ["no-new-privileges:true"]
     stop_grace_period: 60s
-    # as production's database, for the import and the comparer's queries
+    # as production's database (the import, the comparer's queries), smaller
     shm_size: 256mb
-    # production's database has two CPUs and 2 GB; the shadow's is smaller, as above
     cpus: 1
     mem_limit: 1g
     memswap_limit: 1g
+    oom_score_adj: 1000
+    pids_limit: 256
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 10s
@@ -119,19 +136,20 @@ services:
       retries: 5
     logging: *logging
 
-  # Creates the database and its two roles, then ends (the cluster's superuser, from the environment
-  # only). The passwords are read by psql from its own environment (\getenv), so they stand on no
-  # command line and in no Cmd of the container; statement logging is off for the session, and an
-  # error shows no statement (VERBOSITY terse), so no log of the server or of this container holds
-  # one. `trail_owner` owns the database and applies the schema, `trail_app` owns nothing and runs
-  # every unit of work: neither is a superuser or may bypass row-level security. The script makes
-  # the same state again whenever it runs; it fails if `trail_app` owns a database, a schema or a table.
+  # Creates the database and its two roles, then ends (the superuser, from the environment only).
+  # psql reads the passwords from its own environment (\getenv): they stand on no command line and in
+  # no Cmd; statement logging is off for the session, so no log holds one. `trail_owner` owns the
+  # database and applies the schema, `trail_app` owns nothing and runs every unit of work: neither is
+  # a superuser or may bypass row-level security. It makes the same state again whenever it runs; it
+  # fails if `trail_app` owns a database, a schema or a table.
   roles:
-    image: postgres:18-alpine
-    restart: "no"
+    <<: *one-shot
+    # the image of `db`, by the same digest; it declares a volume at the cluster's directory, so a
+    # tmpfs there keeps it from making a nameless one
+    tmpfs: [/tmp, /var/lib/postgresql]
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     depends_on:
-      db:
-        condition: service_healthy
+      db: { condition: service_healthy }
     environment:
       PGHOST: db
       PGUSER: postgres
@@ -168,13 +186,6 @@ services:
             UNION ALL SELECT 1 FROM pg_class WHERE relowner = 'trail_app'::regrole
           ) AS owned;
         SQL
-    networks: [backend]
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    logging: *logging
 
 networks:
   # app and db only; no route out

@@ -64,7 +64,7 @@ export async function runImport(
   let operator: Awaited<ReturnType<typeof openOperator>> | undefined;
   try {
     if (argv.includes('--check-only')) return await checkOnly(input, print, now);
-    operator = await (deps.open ?? openOperator)(env);
+    operator = await (deps.open ?? openOperator)(env, 'seed import');
     const { invoke } = operator;
     const status = async () => (await invoke('tracks.seedStatus', {})) as Status;
     if (argv.includes('--mark')) {

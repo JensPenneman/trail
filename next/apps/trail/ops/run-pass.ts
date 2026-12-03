@@ -4,7 +4,7 @@ import { openOperator } from './operator.ts';
 
 /**
  * A hand run of the duties pass (the worker of the app does the same every 10 minutes): one pass
- * over the tenant named by TRAIL_TENANT. Prints one line of counts and failure codes, never an
+ * over the tenant that holds TRAIL_TENANT_DOMAIN. Prints one line of counts and failure codes, never an
  * id; exits 1 when a duty failed or the tenant could not be reached.
  */
 export async function runPass(

@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { parseTypeId } from '@keelwerk/core';
 import { type CallWith, codeOf, enterTenant, inTenant } from '../duties/call.ts';
-import { startOperator } from './operator.ts';
+import { startOperator, tenantOfDomain } from './operator.ts';
 import { importMadeUp, madeUpIds, proofKeyId, proofMessages } from './proof-data.ts';
 import { type Post, postToApp } from './proof-post.ts';
+import { erasureCommandId, receiptCompleted } from './proof-receipt.ts';
 import { numbersOf, type Progress, reached, stages } from './proof-stages.ts';
 import { Refusal } from './refusal.ts';
 
@@ -78,12 +78,19 @@ async function actIn(
       };
       if (answer.outcome !== 'applied') throw new Refusal('not_applied');
     }
+    // The erasure counts as carried out when its receipt, which the worker's pass opened, is completed.
+    const erasure =
+      stage.name === 'erasure' ? await erasureCommandId(here, ids.personId) : undefined;
     for (let check = 0; ; check += 1) {
       progress.counts = numbersOf(
         (await here('tracks.seedStatus', {})) as object,
         (await here('tracks.mirrorDuties', {})) as object,
       );
-      if (reached(stage, progress.counts)) break;
+      if (
+        reached(stage, progress.counts) &&
+        (erasure === undefined || (await receiptCompleted(here, made.id, erasure)))
+      )
+        break;
       if (check === waits) throw new Refusal('not_finished');
       await (deps.wait ?? aMinute)();
     }
@@ -137,8 +144,7 @@ export async function runProof(
   try {
     operator = await (deps.start ?? startOperator)(env);
     const { call } = operator;
-    const realId = parseTypeId(env.TRAIL_TENANT ?? '', 'tnt');
-    if (realId === undefined) throw new Refusal('no_tenant');
+    const realId = await tenantOfDomain(call, env.TRAIL_TENANT_DOMAIN);
     await enterTenant(call, realId, 'proof');
     const real = () => call('tracks.seedStatus', {}, inTenant(realId)) as Promise<Status>;
     const before = await real();

@@ -6,7 +6,7 @@ import { startServer, stopServer } from './server.ts';
 
 test('with the server logging every statement, roles leaves no password in its log, in what the container printed or in its command, whether it succeeds or fails', async () => {
   // statement logging is on for the server: only roles' own switch keeps a password out of the log
-  const server = await startServer(inject('guard'), ['-c', 'log_statement=all']);
+  const server = await startServer(inject('owner'), inject('guard'), ['-c', 'log_statement=all']);
   const { containerId, passwords } = server;
   try {
     const asSuperuser = (sql: string) =>
@@ -14,13 +14,13 @@ test('with the server logging every statement, roles leaves no password in its l
     const marker = 'made-up-marker-of-the-log';
     expect((await asSuperuser(`select '${marker}'`)).code).toBe(0);
     expect(await dockerLogs(containerId)).toContain(marker);
-    const succeeded = await runRoles(containerId, passwords);
+    const succeeded = await runRoles(server);
     expect(succeeded.code).toBe(0);
     // from now on a statement that changes a role fails: the one with the password is the first
     expect(
       (await asSuperuser('alter database postgres set default_transaction_read_only = on')).code,
     ).toBe(0);
-    const failed = await runRoles(containerId, passwords);
+    const failed = await runRoles(server);
     expect(failed.code).not.toBe(0);
     expect(failed.output).toMatch(/read-only transaction/);
     // the same failure without the protections of roles shows a password in the server's log

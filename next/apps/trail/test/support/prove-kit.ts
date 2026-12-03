@@ -24,7 +24,7 @@ export const postVia =
 export async function prove(current: Current, deps: Parameters<typeof runProof>[2] = {}) {
   const printed: string[] = [];
   const call = inProcess(current.runtime.invoker, current.runtime.app.registry, 'ops');
-  const code = await runProof(tenantEnv(current), (text) => printed.push(text), {
+  const code = await runProof(tenantEnv(), (text) => printed.push(text), {
     start: async () => ({ call, stop: async () => {} }),
     post: postVia(current),
     wait: async () => {

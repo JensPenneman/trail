@@ -3,6 +3,7 @@ import { defineModule, type ModuleType } from '@keelwerk/core';
 import { applyRangeDeletions } from './actions/apply-range-deletions.ts';
 import { compareDay } from './actions/compare-day.ts';
 import { compareDevices } from './actions/compare-devices.ts';
+import { erasureCommand } from './actions/erasure-command.ts';
 import { erasuresDue } from './actions/erasures-due.ts';
 import { importDeliveries } from './actions/import-deliveries.ts';
 import { importHours } from './actions/import-hours.ts';
@@ -22,6 +23,7 @@ import { tracksBase } from './base.ts';
 import { operator as applyRangeDeletionsOperator } from './policies/apply-range-deletions/operator.ts';
 import { operator as compareDayOperator } from './policies/compare-day/operator.ts';
 import { operator as compareDevicesOperator } from './policies/compare-devices/operator.ts';
+import { operator as erasureCommandOperator } from './policies/erasure-command/operator.ts';
 import { operator as erasuresDueOperator } from './policies/erasures-due/operator.ts';
 import { operator as importDeliveriesOperator } from './policies/import-deliveries/operator.ts';
 import { operator as importHoursOperator } from './policies/import-hours/operator.ts';
@@ -42,6 +44,7 @@ const tracksDef = defineModule(tracksBase, {
     applyRangeDeletions,
     compareDay,
     compareDevices,
+    erasureCommand,
     erasuresDue,
     importDeliveries,
     importHours,
@@ -62,6 +65,7 @@ const tracksDef = defineModule(tracksBase, {
     applyRangeDeletions: { operator: applyRangeDeletionsOperator },
     compareDay: { operator: compareDayOperator },
     compareDevices: { operator: compareDevicesOperator },
+    erasureCommand: { operator: erasureCommandOperator },
     erasuresDue: { operator: erasuresDueOperator },
     importDeliveries: { operator: importDeliveriesOperator },
     importHours: { operator: importHoursOperator },

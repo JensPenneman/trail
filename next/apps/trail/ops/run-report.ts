@@ -1,7 +1,6 @@
 import { deviceTag } from '@trail-next/module-tracks/device-tag';
 import { codeOf } from '../duties/call.ts';
-import { openOnDemand } from './open-on-demand.ts';
-import type { Invoke } from './operator.ts';
+import { type Invoke, openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
 import { isLineKind, lineOk } from './report-forms.ts';
 
@@ -90,6 +89,11 @@ function dutiesOf(owed: Duties, now: Temporal.Instant) {
   };
 }
 
+/** The sync's row as the form of `s.head` has it: its ten members, the two instants to the millisecond. */
+function syncOf(row: Record<string, unknown>) {
+  return { ...row, readAt: iso(row.readAt), at: iso(row.at) };
+}
+
 /** The lines the shadow answers with: its state, its devices, each device-day, the log counts. */
 async function answers(invoke: Invoke, stream: Stream, now: Temporal.Instant): Promise<Line[]> {
   const status = (await invoke('tracks.seedStatus', {})) as {
@@ -104,10 +108,7 @@ async function answers(invoke: Invoke, stream: Stream, now: Temporal.Instant): P
       line: 's.head',
       seeded: status.seeded,
       snapshotAt: status.seededSnapshotAt === undefined ? null : iso(status.seededSnapshotAt),
-      sync:
-        status.sync === undefined
-          ? null
-          : { ...status.sync, readAt: iso(status.sync.readAt), at: iso(status.sync.at) },
+      sync: status.sync === undefined ? null : syncOf(status.sync),
       duties: dutiesOf(owed, now),
     },
     { line: 's.devices', devices },
@@ -149,12 +150,12 @@ export async function runReport(
   input: AsyncIterable<string>,
   print: (text: string) => void,
   env: Readonly<Record<string, string | undefined>>,
-  deps: { now?: () => Temporal.Instant; open?: typeof openOnDemand } = {},
+  deps: { now?: () => Temporal.Instant; open?: typeof openOperator } = {},
 ): Promise<number> {
-  let operator: Awaited<ReturnType<typeof openOnDemand>> | undefined;
+  let operator: Awaited<ReturnType<typeof openOperator>> | undefined;
   try {
     const stream = await readStream(input, print);
-    operator = await (deps.open ?? openOnDemand)(env);
+    operator = await (deps.open ?? openOperator)(env, 'comparer');
     const lines = await answers(operator.invoke, stream, (deps.now ?? Temporal.Now.instant)());
     for (const line of lines) print(JSON.stringify(line));
     return 0;

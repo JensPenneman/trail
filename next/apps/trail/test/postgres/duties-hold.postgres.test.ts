@@ -2,11 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Runtime, renderTypeId } from '@keelwerk/core';
+import type { Runtime } from '@keelwerk/core';
 import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { enterTenant, inProcess, inTenant } from '../../duties/call.ts';
 import { runPass } from '../../ops/run-pass.ts';
 import { runProof } from '../../ops/run-proof.ts';
+import { tenantDomain } from '../support/tenant-domain.ts';
 import { psql } from './psql.ts';
 import { applyMigrations, deploymentFor, startReal, variablesOf } from './real-runtime.ts';
 
@@ -53,7 +54,11 @@ test('a runtime that starts while an erasure is unfinished finds the tenant unav
       placement: 'default',
       config,
     });
-    const tenant = await first.control.createTenant({ backendId: backend.id, name: 'acme' });
+    const tenant = await first.control.createTenant({
+      backendId: backend.id,
+      name: 'acme',
+      domains: [tenantDomain],
+    });
     const call = inProcess(first.invoker, first.registry('trail'), 'test');
     await enterTenant(call, tenant.id, 'test');
     const person = crypto.randomUUID();
@@ -68,7 +73,7 @@ test('a runtime that starts while an erasure is unfinished finds the tenant unav
     await untilLedgerHolds(ledger, commandId);
     const env = {
       ...variables,
-      ...Object.fromEntries([['TRAIL_TENANT', renderTypeId('tnt', tenant.id)]]),
+      ...Object.fromEntries([['TRAIL_TENANT_DOMAIN', tenantDomain]]),
     };
     const printed: string[] = [];
     expect(await runPass(env, (text) => printed.push(text))).toBe(1);
