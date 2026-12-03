@@ -1,3 +1,4 @@
+import { codeOf } from '../duties/call.ts';
 import {
   deliveryBatches,
   deviceHours,
@@ -9,7 +10,7 @@ import {
   type Stats,
 } from './batches.ts';
 import { formOk, kindOf } from './line-forms.ts';
-import { codeOf, Refusal } from './refusal.ts';
+import { Refusal } from './refusal.ts';
 
 type Line = Record<string, unknown>;
 

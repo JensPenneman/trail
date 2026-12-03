@@ -18,6 +18,11 @@
       "@keelwerk/source": "./src/lib/hour-text.ts",
       "types": "./dist/src/lib/hour-text.d.ts",
       "default": "./dist/src/lib/hour-text.js"
+    },
+    "./message-mac": {
+      "@keelwerk/source": "./src/lib/message-mac.ts",
+      "types": "./dist/src/lib/message-mac.d.ts",
+      "default": "./dist/src/lib/message-mac.js"
     }
   },
   "publishConfig": {
@@ -33,6 +38,10 @@
       "./hour-text": {
         "types": "./dist/src/lib/hour-text.d.ts",
         "default": "./dist/src/lib/hour-text.js"
+      },
+      "./message-mac": {
+        "types": "./dist/src/lib/message-mac.d.ts",
+        "default": "./dist/src/lib/message-mac.js"
       }
     }
   },

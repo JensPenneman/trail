@@ -11071,6 +11071,78 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "after": {
+            "access": "read-write",
+            "kind": "string",
+            "minLength": 1,
+            "optional": true,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-I-40dy05V_InkNJ0A9awK8pI-Q9DSTAwU1w0lgl2sQc",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "erasuresDue",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "next": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 2
+          },
+          "requests": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "commandId": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 2
+                },
+                "personId": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-2uqyg5sdszD-yWXcFC4DDJNA2MvX3HfAWYNiM5_OoGg",
+      "ref": "tracks.erasuresDue",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "errors": [
         "tracks.already_seeded",
         "tracks.import_recorded"
@@ -15016,7 +15088,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-DR9v-iL9KNGpifIksFhRX_eK_zEDWxsJlAR8Pl9xhGo",
+  "hash": "sha256-hqzNu0Mwyj_C-UJuqHchkm-CpjPYXOjs3zjxKNhzw5g",
   "modules": [
     {
       "id": "core",

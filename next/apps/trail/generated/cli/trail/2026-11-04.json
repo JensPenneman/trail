@@ -2555,6 +2555,22 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "string",
+          "name": "after",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.erasuresDue",
+      "route": "call tracks.erasuresDue",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "text",
           "name": "rows",
           "required": true
@@ -2847,5 +2863,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-DR9v-iL9KNGpifIksFhRX_eK_zEDWxsJlAR8Pl9xhGo"
+  "surface": "sha256-hqzNu0Mwyj_C-UJuqHchkm-CpjPYXOjs3zjxKNhzw5g"
 }

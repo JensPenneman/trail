@@ -1,4 +1,4 @@
-import type { DataAdapterFactory, EventWorker, Scope } from '@keelwerk/core';
+import type { Clock, DataAdapterFactory, EventWorker, LiveTimers, Scope } from '@keelwerk/core';
 import {
   createLocalClient,
   dumpDatabase,
@@ -16,6 +16,7 @@ const origin = 'http://shadow.test';
 const keyId = 'test-key-1';
 
 type RowsRef =
+  | 'core.commandReceipt'
   | 'devices.device'
   | 'people.person'
   | 'tracks.deviceRemoval'
@@ -39,6 +40,10 @@ export async function startShadow(
     readonly external?: { readonly factory: DataAdapterFactory; readonly url: string };
     /** Event workers (the erasure worker) to run with the kernel's workers. */
     readonly eventWorkers?: readonly EventWorker[];
+    /** The runtime's clock, and the waits that follow it (for a test that moves time): the pinned clock otherwise. */
+    /** A second tenant, `beta`, beside `acme` (whose runtime, rows and client the shadow answers). */
+    readonly second?: true;
+    readonly time?: { readonly clock: Clock; readonly timers: LiveTimers };
   } = {},
 ) {
   const lines: LoggedLine[] = [];
@@ -48,8 +53,9 @@ export async function startShadow(
       ? {}
       : { eventWorkers: options.eventWorkers, workers: true }),
     operators: true,
-    tenants: ['acme'],
-    clock: { now: () => clockStart },
+    tenants: options.second === true ? ['acme', 'beta'] : ['acme'],
+    clock: options.time?.clock ?? { now: () => clockStart },
+    ...(options.time === undefined ? {} : { timers: options.time.timers }),
     logger: recordingLogger(lines),
     host: httpHost({ maxBodyBytes }),
     config: { tracks: { mirrorKey: key, mirrorKeyId: keyId } },
