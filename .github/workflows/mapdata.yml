@@ -2,7 +2,10 @@
 # for each region, the ways and stops that map matching keeps, filtered from
 # the Geofabrik extract with osmium-tool, and the region's basemap in the
 # OpenMapTiles schema, built with Planetiler; the region `world` is the world
-# overview (z0–6). scripts/mapdata/build.sh does the work, here and by hand.
+# overview (z0–6). scripts/mapdata/fetch.sh and build.sh do the work, here and
+# by hand; mapdata-region.yml chains them for each region: the extract is
+# fetched on Arm runners, which Geofabrik does not refuse, up to four times on
+# fresh runners, and built on another.
 #
 # On the 4th of every month every region of scripts/mapdata/regions.json is
 # built and published to GHCR as an OCI artefact (scripts/mapdata/publish.sh):
@@ -16,13 +19,15 @@
 # guard, not a control: this file and regions.json come from the dispatched
 # ref, and the attestation, which names the ref, is what tells a build of
 # main (`gh attestation verify --source-ref refs/heads/main`). A pull request
-# that changes the pipeline builds Monaco and publishes nothing.
+# that changes the pipeline builds Monaco and publishes nothing, and neither
+# does a hand-started run with `simulate-refusals` above 0, which proves the
+# chain of fresh attempts and its final failure without a connection.
 #
 # Publishing is a job of its own, the only one with `packages`, `id-token` and
 # `attestations: write` and one that never runs for a pull request: the
-# builds, which run osmium and Planetiler on downloaded data, keep the
-# read-only token, and a pull request, a fork's included, can build a region
-# but never publish one.
+# fetches and builds, which run osmium and Planetiler on downloaded data, keep
+# the read-only token, and a pull request, a fork's included, can build a
+# region but never publish one.
 name: Map data
 
 on:
@@ -44,11 +49,17 @@ on:
         type: string
         required: false
         default: ""
+      simulate-refusals:
+        description: The first this many download attempts of each region are refused without a connection; nothing is published
+        type: choice
+        options: ["0", "1", "2", "3", "4"]
+        default: "0"
   # A change to the pipeline builds Monaco, the region of the test fixture, so
   # that a broken build shows in its pull request rather than in a monthly run.
   pull_request:
     paths:
       - .github/workflows/mapdata.yml
+      - .github/workflows/mapdata-region.yml
       - scripts/mapdata/**
 
 permissions:
@@ -73,6 +84,7 @@ jobs:
     outputs:
       matrix: ${{ steps.regions.outputs.matrix }}
       publish: ${{ steps.regions.outputs.publish }}
+      simulate: ${{ steps.regions.outputs.simulate }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,12 +94,15 @@ jobs:
           EVENT: ${{ github.event_name }}
           REGIONS: ${{ inputs.region }}
           EXTRACT: ${{ inputs.extract }}
+          SIMULATE: ${{ inputs.simulate-refusals }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           case $EVENT in
             schedule) REGIONS=all ;;
             pull_request) REGIONS=monaco ;;
           esac
+          # Only a hand-started run can simulate refusals
+          if [ "$EVENT" != workflow_dispatch ]; then SIMULATE=0; fi
           case ${EXTRACT:-} in
             '' | [0-9][0-9][0-9][0-9][0-9][0-9]) ;;
             *)
@@ -118,10 +133,10 @@ jobs:
             echo "::error title=Map data::No region to build."
             exit 1
           fi
-          # What this run may publish: nothing for a pull request, every region
-          # on the default branch (where the schedule always runs), the test
-          # region on any other branch.
-          if [ "$EVENT" = pull_request ]; then
+          # What this run may publish: nothing for a pull request or for
+          # simulated refusals, every region on the default branch (where the
+          # schedule always runs), the test region on any other branch.
+          if [ "$EVENT" = pull_request ] || [ "${SIMULATE:-0}" != 0 ]; then
             publish='[]'
           elif [ "$EVENT" = schedule ] || [ "$GITHUB_REF" = "refs/heads/${DEFAULT_BRANCH:-main}" ]; then
             publish=$list
@@ -136,99 +151,29 @@ jobs:
           {
             echo "matrix=$list"
             echo "publish=$publish"
+            echo "simulate=${SIMULATE:-0}"
           } >>"$GITHUB_OUTPUT"
 
-  build:
+  # Each region's chain of fetches and its build (mapdata-region.yml)
+  region:
     needs: regions
-    # Ubuntu 24.04 by name: its osmium-tool package is the one the manifests
-    # record, until the pipeline moves on on purpose
-    runs-on: ubuntu-24.04
-    # Measured: Belgium 15 min, France 1 h 45 min; Germany did not finish in
-    # two hours (70 min of it the download from Geofabrik)
-    timeout-minutes: 240
-    # One build of a region at a time, whichever run or ref started it: a
-    # newer run waits, and a third one cancels the waiting one.
-    concurrency:
-      group: mapdata-${{ matrix.region }}
-      cancel-in-progress: false
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         region: ${{ fromJSON(needs.regions.outputs.matrix) }}
-    env:
-      REGION: ${{ matrix.region }}
-      EXTRACT: ${{ inputs.extract }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install osmium-tool and GNU time
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends osmium-tool time
-          osmium --version
-          df -h "$RUNNER_TEMP"
-      # Planetiler needs Java 21 or later: the runner image's own Temurin 21,
-      # which comes with the image rather than as one more download
-      - name: Use the runner's Temurin 21
-        run: |
-          if [ -z "${JAVA_HOME_21_X64:-}" ] || [ ! -x "$JAVA_HOME_21_X64/bin/java" ]; then
-            echo "::error title=Map data::This runner image has no Temurin 21 (JAVA_HOME_21_X64)."
-            exit 1
-          fi
-          echo "JAVA_HOME=$JAVA_HOME_21_X64" >>"$GITHUB_ENV"
-          echo "$JAVA_HOME_21_X64/bin" >>"$GITHUB_PATH"
-          "$JAVA_HOME_21_X64/bin/java" -version
-      - id: month
-        run: echo "month=$(date -u +%Y-%m)" >>"$GITHUB_OUTPUT"
-      # The Planetiler jar and the sources of its profile (Natural Earth, the
-      # OSM water polygons, lake centrelines; about 1.5 GB), fetched once a
-      # month rather than in every run; build.sh checks the jar, Natural
-      # Earth and the lake centrelines against their pinned SHA-256. No
-      # restore-keys: a new month fetches them afresh instead of keeping an
-      # old copy for ever.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/trail-mapdata
-          key: mapdata-sources-${{ steps.month.outputs.month }}
-      - name: Build
-        run: |
-          scripts/mapdata/build.sh --out "$RUNNER_TEMP/mapdata/$REGION" --work "$RUNNER_TEMP/work/$REGION" \
-            ${EXTRACT:+--extract "$EXTRACT"} "$REGION"
-      - name: Job summary
-        if: always()
-        run: |
-          if [ -f "$RUNNER_TEMP/work/$REGION/summary.md" ]; then
-            cat "$RUNNER_TEMP/work/$REGION/summary.md" >>"$GITHUB_STEP_SUMMARY"
-          fi
-      # The hand-over to the publishing job, and a copy to look at
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mapdata-${{ matrix.region }}
-          path: ${{ runner.temp }}/mapdata/${{ matrix.region }}
-          if-no-files-found: error
-          retention-days: 7
-          # gzip and PMTiles, compressed already
-          compression-level: 0
-      # The logs, timings and Planetiler's tile statistics of the build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: mapdata-${{ matrix.region }}-build
-          path: |
-            ${{ runner.temp }}/work/${{ matrix.region }}/logs
-            ${{ runner.temp }}/work/${{ matrix.region }}/summary.md
-            ${{ runner.temp }}/work/${{ matrix.region }}/build-stats.json
-            ${{ runner.temp }}/work/${{ matrix.region }}/*-info.json
-            ${{ runner.temp }}/work/${{ matrix.region }}/*.layerstats.tsv.gz
-          if-no-files-found: warn
-          retention-days: 14
+    uses: ./.github/workflows/mapdata-region.yml
+    with:
+      region: ${{ matrix.region }}
+      extract: ${{ inputs.extract }}
+      simulate-refusals: ${{ needs.regions.outputs.simulate }}
 
   # Pushes each built region, attests it and deletes its old builds. Never for
-  # a pull request; a region whose build failed is skipped, and so is the
-  # rest of its job.
+  # a pull request or for simulated refusals; a region whose build failed is
+  # skipped, and so is the rest of its job.
   publish:
-    needs: [regions, build]
+    needs: [regions, region]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.regions.result == 'success' && needs.regions.outputs.publish != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60

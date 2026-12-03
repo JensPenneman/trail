@@ -61,12 +61,12 @@ day_of() {
     printf "%s%02d%s", $4, (index("JanFebMarAprMayJunJulAugSepOctNovDec", $3) + 2) / 3, $2 }' <<<"$1"
 }
 # layer_of REF: the digest and size of the one layer of a manifest; stops the run when the registry
-# does not answer, when the answer is not JSON or when the manifest holds another number of layers
+# does not answer, when the answer is not JSON or when the manifest holds no one layer with a digest
 layer_of() {
   local manifest status=0
   manifest=$(oras manifest fetch "$1") || die "ghcr.io did not answer (oras exit $?)"
   node -p 'let m; try { m = JSON.parse(require("fs").readFileSync(0, "utf8")); } catch { process.exit(2); }
-    m?.layers?.length === 1 ? m.layers[0].digest + " " + m.layers[0].size : process.exit(1)' \
+    m?.layers?.length === 1 && m.layers[0]?.digest ? m.layers[0].digest + " " + m.layers[0].size : process.exit(1)' \
     <<<"$manifest" || status=$?
   case $status in
     0) ;;

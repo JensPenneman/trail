@@ -6,8 +6,9 @@
 # only, z0–6 over the whole globe from Natural Earth and the OSM water
 # polygons, with the Monaco extract as the OSM input Planetiler needs.
 #
-# .github/workflows/mapdata.yml runs this script; it runs by hand too, on Linux
-# or macOS with bash, curl, gzip, jq, osmium-tool 1.16 or later and, for the
+# .github/workflows/mapdata-region.yml runs this script after fetch.sh has
+# fetched the extract on another runner; it runs by hand too, on Linux or macOS
+# with bash, curl, gzip, jq, node, osmium-tool 1.16 or later and, for the
 # basemap, Java 21 or later. The Planetiler jar is downloaded into the cache
 # directory once and checked against the SHA-256 pinned below.
 #
@@ -20,11 +21,13 @@
 #   --cache DIR     the Planetiler jar and the sources of its profile
 #                   (Natural Earth, the OSM water polygons, lake centrelines;
 #                   about 1.5 GB) (default: ~/.cache/trail-mapdata)
-#   --pbf FILE      an extract on disk instead of the download (with --poly)
+#   --fetched DIR   the output of fetch.sh, which is checked again before
+#                   anything reads it (default: fetch.sh runs here, into
+#                   <work>/extract)
+#   --pbf FILE      an extract on disk instead (with --poly), unchecked
 #   --poly FILE     its polygon
-#   --extract DATE  Geofabrik's extract of that day (yymmdd, e.g. 261027)
-#                   instead of the newest; Geofabrik keeps the last few days
-#                   and the first of every month
+#   --extract DATE  for fetch.sh: Geofabrik's extract of that day (yymmdd,
+#                   e.g. 261027) instead of the newest
 #   --no-basemap    the ways and stops only: no Planetiler, no Java
 #   --heap SIZE     Planetiler's Java heap (default: the region's, e.g. 3g)
 #   --chunk-mib N   files larger than N MiB are published in chunks of N MiB
@@ -52,17 +55,23 @@ readonly planetiler_version=0.10.2
 readonly planetiler_sha256=f310bd0413e2e4512b27f4046d418664e8e1d3bf31603c2a70e23de06c167e4d
 readonly planetiler_url=https://github.com/onthegomap/planetiler/releases/download/v${planetiler_version}/planetiler.jar
 # The sources of Planetiler's OpenMapTiles profile, fetched by this script into
-# --cache and handed to Planetiler by path (it downloads nothing itself).
-# Natural Earth's package and the lake centrelines' release asset are fixed
-# files, pinned by SHA-256 (the checksums of their first download, on 28
-# October 2026; Natural Earth's package dates from May 2022). The OSM water
-# polygons are regenerated upstream every day, so they can only be recorded
-# in the manifest; the cached copy is fetched again after 30 days.
-readonly natural_earth_url=https://naciscdn.org/naturalearth/packages/natural_earth_vector.sqlite.zip
+# --cache and handed to Planetiler by path (it downloads nothing itself), each
+# pinned by SHA-256. Natural Earth's package (of May 2022) and the OSM water
+# polygons (of the day in their tag; upstream regenerates them every day) are
+# dated copies in the map data package, which anyone may pull, made by
+# scripts/mapdata/pin-source.sh: a new copy is a new tag and a new pin here.
+# The lake centrelines are a release asset of GitHub (first downloaded on 28
+# October 2026).
+readonly package=jenspenneman/trail-mapdata
+readonly natural_earth_file=natural_earth_vector.sqlite.zip
+readonly natural_earth_tag=natural-earth-20220514
 readonly natural_earth_sha256=375da61836d4779dffa8b87887bc4faa94dac77745ba0ee3914bd7cbedf40a02
+readonly water_polygons_file=water-polygons-split-3857.zip
+readonly water_polygons_tag=water-polygons-20261203
+readonly water_polygons_sha256=e779769c07c5a595406694afd4282cd06eed65dba24f72c101809a94eb02af39
+readonly lake_centerlines_file=lake_centerline.shp.zip
 readonly lake_centerlines_url=https://github.com/acalcutt/osm-lakelines/releases/download/v12/lake_centerline.shp.zip
 readonly lake_centerlines_sha256=6c900507c88fc9f5b5a386f90fd0a42d0495e8755a03d075538fb9a6801a3192
-readonly water_polygons_url=https://osmdata.openstreetmap.de/download/water-polygons-split-3857.zip
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 readonly here
@@ -76,12 +85,13 @@ die() {
 usage() { sed -n '/^# Usage:/,/^# The artefact:/p' "$0" | sed '$d; s/^# \{0,1\}//'; }
 value() { [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value"; }
 
-region='' out='' work='' cache='' pbf='' poly='' basemap=true heap='' extract='' chunk_mib=1024
+region='' out='' work='' cache='' fetched='' pbf='' poly='' basemap=true heap='' extract='' chunk_mib=1024
 while (($# > 0)); do
   case $1 in
     --out) value "$@"; out=$2; shift ;;
     --work) value "$@"; work=$2; shift ;;
     --cache) value "$@"; cache=$2; shift ;;
+    --fetched) value "$@"; fetched=$2; shift ;;
     --pbf) value "$@"; pbf=$2; shift ;;
     --poly) value "$@"; poly=$2; shift ;;
     --heap) value "$@"; heap=$2; shift ;;
@@ -108,13 +118,14 @@ case $extract in
   '' | [0-9][0-9][0-9][0-9][0-9][0-9]) ;;
   *) die "--extract takes a day as yymmdd, e.g. 261027: $extract" ;;
 esac
-if [ -n "$extract" ] && [ -n "$pbf" ]; then die "--extract and --pbf exclude each other"; fi
+if [ -n "$pbf" ] && [ -n "$fetched" ]; then die "--pbf and --fetched exclude each other"; fi
+if [ -n "$extract" ] && [ -n "$pbf$fetched" ]; then die "--extract is for fetch.sh, which --pbf and --fetched replace"; fi
 case $chunk_mib in
   '' | *[!0-9]* | 0*) die "--chunk-mib takes a whole number of MiB: $chunk_mib" ;;
 esac
 readonly chunk_bytes=$((chunk_mib * 1048576))
 
-for tool in curl gzip jq osmium awk; do
+for tool in curl gzip jq node osmium awk; do
   command -v "$tool" >/dev/null 2>&1 || die "$tool is missing"
 done
 entry=$(jq -c --arg region "$region" '.[$region] // empty' "$regions_file")
@@ -145,17 +156,8 @@ mkdir -p "$logs"
 rm -f "$out"/ways.opl.gz "$out"/pois.geojsonseq.gz "$out"/region.poly "$out"/basemap.pmtiles \
   "$out"/manifest.json "$out"/SHA256SUMS
 
-if command -v sha256sum >/dev/null 2>&1; then
-  sha256_of() { sha256sum "$1" | awk '{ print $1 }'; }
-else
-  sha256_of() { shasum -a 256 "$1" | awk '{ print $1 }'; }
-fi
-if command -v md5sum >/dev/null 2>&1; then
-  md5_of() { md5sum "$1" | awk '{ print $1 }'; }
-else
-  md5_of() { command md5 -q "$1"; }
-fi
-bytes_of() { wc -c <"$1" | tr -d ' '; }
+# the checksums (md5_of, sha256_of, bytes_of) and check_extract
+. "$here/geofabrik.sh"
 # the escape character, to take terminal codes out of Planetiler's log
 esc=$(printf '\033')
 if /usr/bin/time --version 2>&1 | grep -q GNU; then gnu_time=true; else gnu_time=false; fi
@@ -188,45 +190,46 @@ sampler=''
 cleanup() { if [ -n "$sampler" ]; then kill "$sampler" 2>/dev/null || true; fi; }
 trap cleanup EXIT
 
-# curl for Geofabrik: HTTPS only, no redirect followed
-fetch=(curl --proto '=https' --tlsv1.2 -fsS -L --max-redirs 0 --retry 3 --retry-delay 10)
+secure=(curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3)
 
-# the Geofabrik file to download (geofabrik.sh)
-. "$here/geofabrik.sh"
+# cached FILE SHA-256: whether the cache holds the pinned FILE
+cached() { [ -f "$cache/sources/$1" ] && [ "$(sha256_of "$cache/sources/$1")" = "$2" ]; }
 
-# download_extract: the extract from pbf_source into pbf_file, its .md5 from
-# Geofabrik into pbf_md5; false when the bytes do not match it
-download_extract() {
-  local listed
-  step download "${fetch[@]}" -o "$pbf_file" "$pbf_source"
-  listed=$("${fetch[@]}" "$pbf_url.md5")
-  pbf_md5=$(awk 'NR == 1 { print $1 }' <<<"$listed")
-  [ "$(awk 'NR == 1 { print $2 }' <<<"$listed")" = "$(basename -- "$pbf_url")" ] ||
-    die "$pbf_url.md5 names another file: $listed"
-  [ "$(md5_of "$pbf_file")" = "$pbf_md5" ]
-}
-
-# fetch_source URL [SHA-256]: the source in the cache, downloaded when it is
-# missing, does not match its pin, or (unpinned) is older than 30 days
+# fetch_source FILE SHA-256 URL [CURL OPTION...]: FILE in the cache, downloaded
+# when the cache lacks it or holds another file, and kept only if it is the
+# pinned one
 fetch_source() {
-  local url=$1 pin=${2:-} file
-  file=$cache/sources/$(basename -- "$url")
-  if [ -f "$file" ]; then
-    if [ -n "$pin" ] && [ "$(sha256_of "$file")" = "$pin" ]; then return; fi
-    if [ -z "$pin" ] && [ -z "$(find "$file" -mtime +30 2>/dev/null)" ]; then return; fi
-  fi
-  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 -o "$file.part" "$url" ||
-    die "could not download $url"
-  if [ -n "$pin" ] && [ "$(sha256_of "$file.part")" != "$pin" ]; then
-    rm -f "$file.part"
+  local file=$1 pin=$2 url=$3
+  shift 3
+  if cached "$file" "$pin"; then return; fi
+  "${secure[@]}" "$@" -o "$cache/sources/$file.part" "$url" || die "could not download $url"
+  if [ "$(sha256_of "$cache/sources/$file.part")" != "$pin" ]; then
+    rm -f "$cache/sources/$file.part"
     die "$url does not match its pinned SHA-256"
   fi
-  mv "$file.part" "$file"
+  mv "$cache/sources/$file.part" "$cache/sources/$file"
+}
+
+# fetch_copy FILE SHA-256 TAG: the dated copy TAG of the map data package, which
+# anyone may pull with a token for it; the tag must still hold exactly the
+# pinned file
+fetch_copy() {
+  local token layer
+  if cached "$1" "$2"; then return; fi
+  token=$("${secure[@]}" "https://ghcr.io/token?service=ghcr.io&scope=repository:$package:pull" |
+    node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).token ?? ""') ||
+    die "could not get a pull token for ghcr.io/$package"
+  layer=$("${secure[@]}" -H "Authorization: Bearer $token" -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+    "https://ghcr.io/v2/$package/manifests/$3" |
+    node -p 'const { layers } = JSON.parse(require("fs").readFileSync(0, "utf8")); layers?.length === 1 ? layers[0].digest : ""') ||
+    die "could not read ghcr.io/$package:$3"
+  [ "$layer" = "sha256:$2" ] || die "ghcr.io/$package:$3 does not hold its pinned file"
+  fetch_source "$1" "$2" "https://ghcr.io/v2/$package/blobs/sha256:$2" -H "Authorization: Bearer $token"
 }
 fetch_sources() {
-  fetch_source "$natural_earth_url" "$natural_earth_sha256"
-  fetch_source "$lake_centerlines_url" "$lake_centerlines_sha256"
-  fetch_source "$water_polygons_url"
+  fetch_copy "$natural_earth_file" "$natural_earth_sha256" "$natural_earth_tag"
+  fetch_source "$lake_centerlines_file" "$lake_centerlines_sha256" "$lake_centerlines_url"
+  fetch_copy "$water_polygons_file" "$water_polygons_sha256" "$water_polygons_tag"
 }
 
 built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -236,35 +239,25 @@ libosmium_version=$(osmium --version | awk '/^libosmium version/ { print $NF }')
 
 say "$region ($geofabrik_path) into $out"
 
-# 1. The extract and its polygon
+# 1. The extract and its polygon: from fetch.sh, checked again before anything
+#    reads them
 pbf_url=''
-pbf_source=''
 pbf_mirror=''
-geofabrik_base=''
 pbf_md5=''
 if [ -n "$pbf" ]; then
   [ -f "$pbf" ] || die "no file $pbf"
   [ -f "$poly" ] || die "no file $poly"
   pbf_file=$(CDPATH='' cd -- "$(dirname -- "$pbf")" && pwd -P)/$(basename -- "$pbf")
   poly_file=$(CDPATH='' cd -- "$(dirname -- "$poly")" && pwd -P)/$(basename -- "$poly")
+  pbf_bytes=$(bytes_of "$pbf_file")
+  pbf_sha256=$(sha256_of "$pbf_file")
 else
-  resolve_extract
-  pbf_file=$work/$(basename -- "$pbf_url")
-  poly_file=$work/region.poly
-  if ! download_extract; then
-    [ -n "$pbf_mirror" ] || die "$pbf_file does not match $pbf_url.md5"
-    # The mirror's -latest file changed to the next day's during the download:
-    # once more, against that day's .md5.
-    say "the mirror's file does not match $pbf_url.md5; once more"
-    rm -f "$pbf_file"
-    resolve_extract
-    pbf_file=$work/$(basename -- "$pbf_url")
-    download_extract || die "$pbf_file from the mirror does not match $pbf_url.md5"
+  if [ -z "$fetched" ]; then
+    fetched=$work/extract
+    "$here/fetch.sh" --to "$fetched" ${extract:+--extract "$extract"} "$region"
   fi
-  "${fetch[@]}" -o "$poly_file" "$geofabrik_base.poly"
+  check_extract "$fetched"
 fi
-pbf_bytes=$(bytes_of "$pbf_file")
-pbf_sha256=$(sha256_of "$pbf_file")
 # shellcheck disable=SC2016 # expanded by the inner shell
 step fileinfo sh -c 'osmium fileinfo --extended --json "$1" >"$2"' sh "$pbf_file" "$work/extract-info.json"
 extract_timestamp=$(jq -r '.header.option.osmosis_replication_timestamp // .data.timestamp.last // ""' "$work/extract-info.json")
@@ -358,15 +351,12 @@ if $basemap; then
   started=$SECONDS
   fetch_sources
   printf '%s\t%s\t\n' sources "$((SECONDS - started))" >>"$stats"
-  natural_earth_file=$cache/sources/$(basename -- "$natural_earth_url")
-  lake_centerlines_file=$cache/sources/$(basename -- "$lake_centerlines_url")
-  water_polygons_file=$cache/sources/$(basename -- "$water_polygons_url")
   tmp=$work/planetiler-tmp
   rm -rf "$tmp"
   mkdir -p "$tmp"
   args=(-Xmx"$heap" -jar "$jar"
-    --osm_path="$pbf_file" --natural_earth_path="$natural_earth_file"
-    --water_polygons_path="$water_polygons_file" --lake_centerlines_path="$lake_centerlines_file"
+    --osm_path="$pbf_file" --natural_earth_path="$cache/sources/$natural_earth_file"
+    --water_polygons_path="$cache/sources/$water_polygons_file" --lake_centerlines_path="$cache/sources/$lake_centerlines_file"
     --output="$out/basemap.pmtiles" --force
     --tmpdir="$tmp" --output_layerstats=true --color=false)
   if [ -n "$bounds" ]; then args+=(--bounds="$bounds"); fi
@@ -409,13 +399,13 @@ if $basemap; then
     if [ -f "$layerstats" ]; then mv "$layerstats" "$work/"; fi
   done
   add_file basemap.pmtiles application/vnd.trail.mapdata.basemap.v1
-  for source in "$natural_earth_url $natural_earth_sha256" "$lake_centerlines_url $lake_centerlines_sha256" \
-    "$water_polygons_url"; do
-    read -r url pin <<<"$source"
-    file=$cache/sources/$(basename -- "$url")
-    sources=$(jq -c --arg url "$url" --argjson bytes "$(bytes_of "$file")" --arg sha256 "$(sha256_of "$file")" \
-      --argjson pinned "$([ -n "${pin:-}" ] && echo true || echo false)" \
-      '. + [{ url: $url, bytes: $bytes, sha256: $sha256, pinned: $pinned }]' <<<"$sources")
+  # what went into the basemap: each source's address and its pinned (checked) SHA-256
+  for source in "$natural_earth_file oci://ghcr.io/$package:$natural_earth_tag $natural_earth_sha256" \
+    "$lake_centerlines_file $lake_centerlines_url $lake_centerlines_sha256" \
+    "$water_polygons_file oci://ghcr.io/$package:$water_polygons_tag $water_polygons_sha256"; do
+    read -r file url pin <<<"$source"
+    sources=$(jq -c --arg url "$url" --argjson bytes "$(bytes_of "$cache/sources/$file")" --arg sha256 "$pin" \
+      '. + [{ url: $url, bytes: $bytes, sha256: $sha256, pinned: true }]' <<<"$sources")
   done
 fi
 

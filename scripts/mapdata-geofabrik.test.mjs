@@ -81,7 +81,13 @@ function resolve(answers, { region = "europe/belgium", extract = "" } = {}) {
     for (const request of requests) {
       assert.ok(request.startsWith("https://"), `the script asked over http: ${request}`);
     }
-    return { ok: run.status === 0, found, requests, stderr: run.stderr };
+    return {
+      ok: run.status === 0,
+      status: run.status,
+      found,
+      requests,
+      stderr: run.stderr,
+    };
   } finally {
     rmSync(work, { recursive: true });
   }
@@ -391,10 +397,74 @@ test("refused: an answer that is not a redirect or a 200", () => {
   refused(resolve({ [belgiumLatest]: ["403 - - -"] }), /Geofabrik answered 403 for/);
 });
 
-// curl's exit statuses: 6 host not resolved, 7 not connected, 28 timed out, 56 connection lost
+// A redirect with the scheme http to an accepted host and form is followed over https at the
+// same host and path (the resolver's stand-in fails on a request that names http); the same
+// redirect over https is accepted as it always was. When the address over https does not lead to
+// the file, the run stops and names both what was sent and what was asked.
+test("the same redirects over https are followed as well, and the mirror over http over https", () => {
+  const got = resolve({
+    [belgiumLatest]: [redirect(301, belgiumDirLatest)],
+    [belgiumDirLatest]: [redirect(307, belgiumToday)],
+    [belgiumToday]: [ok(1, dated)],
+  });
+  assert.equal(got.found["url"], belgiumToday);
+  const sentOverHttp = resolve(
+    {
+      ...germany(mirror),
+      [germanyDirLatest]: [redirect(307, http(mirror("germany-latest.osm.pbf")))],
+    },
+    { region: "europe/germany" },
+  );
+  assert.equal(sentOverHttp.found["source"], mirror("germany-latest.osm.pbf"));
+});
+
+test("an address over https that does not lead to the file ends the run and names what was sent", () => {
+  const sentAs = (/** @type {string} */ url) => new RegExp(`, sent as ${literal(http(url))}$`, "m");
+  const latest = resolve({ ...toDirectory, [belgiumDirLatest]: [none] });
+  refused(
+    latest,
+    new RegExp(`^error: Geofabrik answered 404 for ${literal(belgiumDirLatest)}`, "m"),
+  );
+  assert.match(latest.stderr, sentAs(belgiumDirLatest));
+  assert.deepEqual(latest.requests, [belgiumLatest, belgiumDirLatest]);
+  const file = resolve({
+    ...toDirectory,
+    [belgiumDirLatest]: [redirect(307, http(belgiumToday))],
+    [belgiumToday]: [none],
+  });
+  refused(file, new RegExp(`^error: Geofabrik answered 404 for ${literal(belgiumToday)}`, "m"));
+  assert.match(file.stderr, sentAs(belgiumToday));
+  assert.deepEqual(file.requests, [belgiumLatest, belgiumDirLatest, belgiumToday]);
+  const url = mirror("germany-latest.osm.pbf");
+  const gone = resolve(
+    {
+      ...germany(mirror),
+      [germanyDirLatest]: [redirect(307, http(url))],
+      [url]: ["404 - - -"],
+    },
+    { region: "europe/germany" },
+  );
+  refused(gone, /^error: the mirror answered 404 for \S+/m);
+  assert.match(gone.stderr, sentAs(url));
+  // a redirect that came over https is named as asked, with nothing "sent as"
+  const plain = resolve({
+    [belgiumLatest]: [redirect(301, belgiumDirLatest)],
+    [belgiumDirLatest]: [none],
+  });
+  assert.doesNotMatch(plain.stderr, /sent as/);
+  // ... also when the redirect before it came over http
+  const mixed = resolve({
+    ...toDirectory,
+    [belgiumDirLatest]: [redirect(307, belgiumToday)],
+    [belgiumToday]: [none],
+  });
+  refused(mixed, /^error: Geofabrik answered 404 for /m);
+  assert.doesNotMatch(mixed.stderr, /sent as/);
+});
+
+// curl's exit statuses: 6 host not resolved, 28 timed out, 56 connection lost
 for (const [status, reason] of [
   [6, "the host could not be resolved"],
-  [7, "the connection failed"],
   [28, "the request timed out"],
   [56, "the connection was lost"],
 ]) {
@@ -425,12 +495,12 @@ test("a 5xx answer is tried again three times, then refused once with the addres
 test("a retry succeeds on the answer after the failures", () => {
   const got = resolve({
     ...toDirectory,
-    [belgiumLatest]: ["fail 7", "503 - - -", redirect(301, http(belgiumDirLatest))],
+    [belgiumLatest]: ["fail 28", "503 - - -", redirect(301, http(belgiumDirLatest))],
     ...toToday,
   });
   assert.equal(got.found["url"], belgiumToday);
   assert.deepEqual(got.requests.slice(0, 3), [belgiumLatest, belgiumLatest, belgiumLatest]);
-  assert.match(got.stderr, /retry 1 of 3 for \S+ in 0 s: the connection failed/);
+  assert.match(got.stderr, /retry 1 of 3 for \S+ in 0 s: the request timed out/);
   assert.match(got.stderr, /retry 2 of 3 for \S+ in 0 s: answered 503/);
 });
 
@@ -463,4 +533,64 @@ for (const status of [60, 35, 1]) {
 test("a 4xx answer and a 429 are not tried again", () => {
   assert.equal(resolve({ [belgiumLatest]: ["429 - - -"] }).requests.length, 1);
   assert.equal(resolve({ [belgiumLatest]: ["404 - - -"] }).requests.length, 1);
+});
+
+// curl exit status 7 (refused, or no route) ends the process with status 3 at once, on whichever
+// request it comes: a fresh runner is the remedy, not another try from this one. The stand-in
+// holds one answer per request and stops the run at a second try.
+const refusedAt = (/** @type {string} */ url) =>
+  new RegExp(`^error: no answer from ${literal(url)}: could not connect \\(curl exit 7\\)$`, "m");
+/** @type {[string, Record<string, string[]>, string, string[], { region?: string; extract?: string }?][]} */
+const refusals = [
+  ["the first request", { [belgiumLatest]: ["fail 7"] }, belgiumLatest, [belgiumLatest]],
+  [
+    "the request after a redirect",
+    { ...toDirectory, [belgiumDirLatest]: ["fail 7"] },
+    belgiumDirLatest,
+    [belgiumLatest, belgiumDirLatest],
+  ],
+  [
+    "the dated file a redirect names",
+    {
+      ...toDirectory,
+      [belgiumDirLatest]: [redirect(307, http(belgiumToday))],
+      [belgiumToday]: ["fail 7"],
+    },
+    belgiumToday,
+    [belgiumLatest, belgiumDirLatest, belgiumToday],
+  ],
+  [
+    "the dated file asked for",
+    { [`${dir("belgium")}-261201.osm.pbf`]: ["fail 7"] },
+    `${dir("belgium")}-261201.osm.pbf`,
+    [`${dir("belgium")}-261201.osm.pbf`],
+    { extract: "261201" },
+  ],
+  [
+    "the mirror",
+    { ...germany(mirror), [mirror("germany-latest.osm.pbf")]: ["fail 7"] },
+    mirror("germany-latest.osm.pbf"),
+    [germanyLatest, germanyDirLatest, mirror("germany-latest.osm.pbf")],
+    { region: "europe/germany" },
+  ],
+];
+for (const [where, answers, url, requests, options] of refusals) {
+  test(`a refused connection on ${where} ends with status 3, with one error line and no second try`, () => {
+    const got = resolve(answers, options);
+    assert.equal(got.status, 3);
+    assert.deepEqual(got.requests, requests);
+    assert.doesNotMatch(got.stderr, /retry/);
+    assert.match(got.stderr, refusedAt(url));
+    assert.equal(got.stderr.split("\n").filter((l) => l.startsWith("error:")).length, 1);
+  });
+}
+
+test("every failure that is not a refused connection ends with status 1", () => {
+  for (const answers of [
+    { [belgiumLatest]: ["fail 60"] },
+    { [belgiumLatest]: ["fail 28", "fail 28", "fail 28", "fail 28"] },
+    { [belgiumLatest]: ["403 - - -"] },
+  ]) {
+    assert.equal(resolve(answers).status, 1);
+  }
 });

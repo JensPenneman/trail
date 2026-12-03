@@ -1,6 +1,12 @@
-# Sourced by build.sh (and by scripts/mapdata-geofabrik.test.mjs): which
-# Geofabrik file to download. It needs `die`, `geofabrik_path` (europe/belgium)
-# and `extract` (a yymmdd, or empty for the newest) from its caller.
+# Sourced by fetch.sh, by build.sh and by the tests of scripts/: which Geofabrik
+# file to download, how to download it, and how to check a download again. It
+# needs `die` from its caller, and for resolve_extract `geofabrik_path`
+# (europe/belgium) and `extract` (a yymmdd, or empty for the newest).
+#
+# A connection that Geofabrik or its mirror refuses (curl exit 7: refused, or no
+# route) ends the process with status 3, at once and on every request: only a
+# fresh runner, with another address, helps against it. Every other failure
+# ends it with status 1.
 #
 # Geofabrik keeps each region in a directory of its own
 # (europe/belgium/belgium-latest.osm.pbf) and redirects the flat names it used
@@ -26,6 +32,24 @@ readonly geofabrik_mirrors=(
 )
 retry_delay=10
 
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256_of() { sha256sum "$1" | awk '{ print $1 }'; }
+else
+  sha256_of() { shasum -a 256 "$1" | awk '{ print $1 }'; }
+fi
+if command -v md5sum >/dev/null 2>&1; then
+  md5_of() { md5sum "$1" | awk '{ print $1 }'; }
+else
+  md5_of() { command md5 -q "$1"; }
+fi
+bytes_of() { wc -c <"$1" | tr -d ' '; }
+
+# refused URL: the end of a process whose connection to URL was refused
+refused() {
+  printf 'error: no answer from %s: could not connect (curl exit 7)\n' "$1" >&2
+  exit 3
+}
+
 # yymmdd of N days ago, in UTC (GNU date, then BSD date)
 days_ago() {
   local then=$(($(date +%s) - $1 * 86400))
@@ -48,11 +72,11 @@ head_request() {
 
 # ask URL: sets code, size, location and modified, which the caller declares.
 # A HEAD request is tried again up to three times, ten seconds apart (what the
-# downloads do), after curl could not resolve the host (6), could not connect
-# (7), timed out (28) or lost the connection while receiving (56), and after
-# a 5xx answer, each time with its reason on stderr; every other failure (a
-# certificate failure included) and every other answer, a 4xx included, ends
-# the matter at once
+# downloads do), after curl could not resolve the host (6), timed out (28) or
+# lost the connection while receiving (56), and after a 5xx answer, each time
+# with its reason on stderr; a refused connection (7) is refused at once, and
+# every other failure (a certificate failure included) and every other answer,
+# a 4xx included, ends the matter at once
 ask() {
   local try=0 answer rc why
   while :; do
@@ -68,7 +92,7 @@ ask() {
       rc=$?
       case $rc in
         6) why='the host could not be resolved' ;;
-        7) why='the connection failed' ;;
+        7) refused "$1" ;;
         28) why='the request timed out' ;;
         56) why='the connection was lost' ;;
         *) die "no answer from $1: curl failed with exit status $rc" ;;
@@ -181,4 +205,68 @@ resolve_extract() {
     fi
   done
   die "the mirror's $mirror_url ($mirror_size bytes, $mirror_modified) is none of Geofabrik's dated extracts of the last four days"
+}
+
+# get URL FILE: URL, which is one of Geofabrik's or its mirror's, into FILE:
+# HTTPS only, no redirect followed, and curl's own bounded retry after a
+# time-out or a 5xx. A connection lost during the download (curl 18, a partial
+# file, or 56, a failure while receiving) is tried again up to three times, ten
+# seconds apart, with its reason on stderr, continuing where the file stopped
+# (`-C -`), or from the start when the server cannot continue (curl 33); what
+# the bytes come to is for the checksum afterwards to judge. A refused
+# connection (7) ends the process at once, never tried again in place, and
+# anything else ends it with status 1. Not to be called in a condition (`if`,
+# `||`), where a failure would not end the script
+get() {
+  local status lost=0 base options
+  base=(--proto '=https' --tlsv1.2 -fsS --max-redirs 0 --retry 3 --retry-delay "$retry_delay")
+  options=("${base[@]}")
+  while :; do
+    status=0
+    curl "${options[@]}" -o "$2" "$1" || status=$?
+    case $status in
+      0) return ;;
+      7) refused "$1" ;;
+      18 | 33 | 56) ;;
+      *) die "could not download $1: curl exit status $status" ;;
+    esac
+    ((lost < 3)) || die "could not download $1: curl exit status $status, after three retries"
+    lost=$((lost + 1))
+    printf 'retry %d of 3 for %s in %s s: curl exit status %s\n' "$lost" "$1" "$retry_delay" "$status" >&2
+    sleep "$retry_delay"
+    options=("${base[@]}")
+    [ "$status" = 33 ] || options+=(-C -)
+  done
+}
+
+# record DIR KEY: a field of DIR/extract.json (JSON is read with node, which the
+# tests of scripts/ can count on)
+record() {
+  node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]] ?? ""' \
+    "$1/extract.json" "$2" || die "$1/extract.json cannot be read"
+}
+
+# check_extract DIR: what fetch.sh recorded in DIR, checked against the bytes
+# before anything reads them. Needs geofabrik_path. Sets pbf_url, pbf_mirror, pbf_md5 (Geofabrik's
+# sum), pbf_file, pbf_sha256, pbf_bytes and poly_file; stops when the file named
+# by the record is not there, or its MD5 or SHA-256, or the polygon's SHA-256,
+# is not the recorded one
+check_extract() {
+  local name
+  [ -f "$1/extract.json" ] || die "$1 holds no extract.json: fetch.sh has not run there"
+  [ "$(record "$1" geofabrik)" = "$geofabrik_path" ] ||
+    die "$1 holds the extract of $(record "$1" geofabrik), not of $geofabrik_path"
+  pbf_url=$(record "$1" url)
+  pbf_mirror=$(record "$1" mirror)
+  pbf_md5=$(record "$1" md5)
+  name=$(basename -- "$pbf_url")
+  pbf_file=$1/$name
+  poly_file=$1/region.poly
+  [ -f "$pbf_file" ] || die "$1 holds no $name, the extract that its extract.json names"
+  [ -f "$poly_file" ] || die "$1 holds no region.poly"
+  [ "$(md5_of "$pbf_file")" = "$pbf_md5" ] || die "$pbf_file does not match Geofabrik's MD5 $pbf_md5"
+  pbf_sha256=$(sha256_of "$pbf_file")
+  [ "$pbf_sha256" = "$(record "$1" sha256)" ] || die "$pbf_file does not match the SHA-256 that fetch.sh recorded"
+  [ "$(sha256_of "$poly_file")" = "$(record "$1" polySha256)" ] || die "$poly_file does not match the SHA-256 that fetch.sh recorded"
+  pbf_bytes=$(bytes_of "$pbf_file")
 }
