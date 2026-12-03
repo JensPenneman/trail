@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.12.1](https://github.com/JensPenneman/trail/compare/v0.12.0...v0.12.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **api:** answer a refused upload instead of resetting the connection ([0c4029d](https://github.com/JensPenneman/trail/commit/0c4029d960dbfed11b5726184b38ded8c18be5e1))
+* **api:** keep the mirror's sign of life from hiding a missed change ([02b2a85](https://github.com/JensPenneman/trail/commit/02b2a85541dabe874160d77223c10cf693174f3e))
+* **api:** log map tile requests at debug, as intended ([c34e63b](https://github.com/JensPenneman/trail/commit/c34e63b2a335db5a83e3d3d4e25b7449da4b5b90))
+* **api:** log only the sender's address when an untrusted proxy says HTTPS ([ba24b3d](https://github.com/JensPenneman/trail/commit/ba24b3deb06fb4b79676923948af807363c9397f))
+
+
+### Dependencies
+
+* bump @axe-core/playwright ([44ecf2c](https://github.com/JensPenneman/trail/commit/44ecf2ced64cb29120e12871124b8c7e7ef10d23))
+* bump @testing-library/user-event ([c0d1e6c](https://github.com/JensPenneman/trail/commit/c0d1e6cd49d1c448d26ab48b4c422455bd8b3d71))
+* bump @types/node ([2dbe923](https://github.com/JensPenneman/trail/commit/2dbe923f839e15b655bfafe63ef262dda9d2eed4))
+* bump @types/react ([3b50a78](https://github.com/JensPenneman/trail/commit/3b50a78748b7a0f15145c43833d234ffcfaf28f5))
+* bump cross-spawn ([b907e77](https://github.com/JensPenneman/trail/commit/b907e777ece4c000c6e677535303a144832c02ff))
+* bump react-router from 8.5.2 to 8.5.3 in the react-router group ([579c54e](https://github.com/JensPenneman/trail/commit/579c54e33f1c0a6edd13f23d62b6e5eba56588ca))
+* bump the minor-and-patch group across 1 directory with 5 updates ([5e3a01e](https://github.com/JensPenneman/trail/commit/5e3a01e5ed5fbd7c52581c7ec60e1ab491ca51da))
+* bump the tanstack group with 2 updates ([295791c](https://github.com/JensPenneman/trail/commit/295791c74c314e32a19a486d9b0219a660e6f304))
+* bump the tanstack group with 2 updates ([5e1f7c5](https://github.com/JensPenneman/trail/commit/5e1f7c52568e6ee6fee733ba9dc8cac68977d761))
+* bump the vitest group with 2 updates ([58007ba](https://github.com/JensPenneman/trail/commit/58007ba5f78621c6e3773dfe6363cd9a6eece158))
+
 ## [0.12.0](https://github.com/JensPenneman/trail/compare/v0.11.2...v0.12.0) (2026-11-30)
 
 
