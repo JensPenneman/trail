@@ -1,12 +1,10 @@
+import { membersOk, spec } from './member-form.ts';
 import { Refusal } from './refusal.ts';
 
 /**
  * The form of the whole export's lines, exactly the comparer's note (6.1): for each kind its members
  * and their types, `?` where a member may be null. A line holds these members and no other.
  */
-const spec = (members: string) =>
-  members.split(' ').map((member) => member.split(':') as [string, string]);
-
 const form = {
   state: spec(
     'snapshotAt:instant enabled:bool changedAt:instant heartbeatAt:instant? failedWrites:integer',
@@ -61,19 +59,10 @@ function kindOf(line: Record<string, unknown>, which: Export = 'whole'): string 
 function formOk(kind: string, line: Record<string, unknown>, which: Export = 'whole'): boolean {
   const members: readonly (readonly [string, string])[] =
     exports[which].form[kind as keyof (typeof exports)[Export]['form']];
-  if (
-    Object.keys(line).sort().join() !== ['line', ...members.map(([name]) => name)].sort().join()
-  ) {
-    return false;
-  }
   const countNames: readonly string[] | undefined =
     exports[which].counted[kind as keyof (typeof exports)[Export]['counted']];
   return (
-    members.every(([name, type]) => {
-      const nullable = type.endsWith('?');
-      const value = line[name];
-      return (nullable && value === null) || types[type.replace('?', '')]?.(value) === true;
-    }) &&
+    membersOk(members, line, ['line'], types) &&
     (countNames === undefined || hasCounts(line.counts, countNames))
   );
 }

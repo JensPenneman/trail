@@ -1,4 +1,4 @@
-import { type Clock, renderTypeId } from '@keelwerk/core';
+import type { Clock } from '@keelwerk/core';
 import { erasure } from '@keelwerk/events';
 import { createLocalClient, pinnedLiveTimers, testOperator } from '@keelwerk/testing';
 import { hourText } from '@trail-next/module-tracks/hour-text';
@@ -7,6 +7,7 @@ import { tracksDuties } from '../../duties/tracks-duties.ts';
 import { deleteDeviceWire, deleteRangeWire, erasePersonWire } from './deletion-message.ts';
 import { bodyOf } from './sign-message.ts';
 import { clockStart, key, type Shadow, type startShadow } from './start-shadow.ts';
+import { tenantDomain } from './tenant-domain.ts';
 import { feature, upload } from './upload-kit.ts';
 import { deviceIdOf, personId, uploadWire } from './upload-message.ts';
 import { useShadow } from './use-shadow.ts';
@@ -150,9 +151,8 @@ export async function recordBetaDeletion(current: Shadow) {
   return beta;
 }
 
-/** The environment of the ops program for the tenant `acme` of the shadow. */
-export const tenantEnv = (current: Shadow) =>
-  Object.fromEntries([['TRAIL_TENANT', renderTypeId('tnt', current.runtime.tenants.acme.id)]]);
+/** The environment of the ops program: the domain of the tenant `acme`. */
+export const tenantEnv = () => Object.fromEntries([['TRAIL_TENANT_DOMAIN', tenantDomain]]);
 
 /** The counts of the tenant and what the duties still owe, as numbers only. */
 export async function counts(current: Shadow) {

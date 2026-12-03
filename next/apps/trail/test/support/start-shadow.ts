@@ -9,8 +9,10 @@ import {
 } from '@keelwerk/testing';
 import { httpHost } from '@keelwerk/transport-http';
 import { expect } from 'vitest';
+import { inProcess } from '../../duties/call.ts';
 import { trail } from '../../src/app.ts';
 import { productionVectors } from './production-vectors.ts';
+import { tenantDomain } from './tenant-domain.ts';
 
 const origin = 'http://shadow.test';
 const keyId = 'test-key-1';
@@ -61,6 +63,11 @@ export async function startShadow(
     host: httpHost({ maxBodyBytes }),
     config: { tracks: { mirrorKey: key, mirrorKeyId: keyId } },
   });
+  await inProcess(runtime.invoker, runtime.app.registry, 'test')(
+    'core.tenant.update',
+    { id: runtime.tenants.acme.id, patch: { domains: [tenantDomain] } },
+    {},
+  );
   const operator = createLocalClient(runtime, { principal: testOperator(), tenant: 'acme' });
   const scope: Scope = {
     level: 'tenant',

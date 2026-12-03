@@ -2,9 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { renderTypeId } from '@keelwerk/core';
 import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { exampleStream, looseText } from '../support/report-kit.ts';
+import { tenantDomain } from '../support/tenant-domain.ts';
 import { psql } from './psql.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
 import { runReportProcess } from './report-process.ts';
@@ -33,15 +33,19 @@ test("as a process of its own, on a real server, with a tenant nobody has entere
         tracks: { mirrorKey: randomBytes(32).toString('base64'), mirrorKeyId: 'made-up-key' },
       },
     });
-    const tenant = await app.control.createTenant({ backendId: backend.id, name: 'acme' });
+    await app.control.createTenant({
+      backendId: backend.id,
+      name: 'acme',
+      domains: [tenantDomain],
+    });
     const environment = {
       ...variables,
-      ...Object.fromEntries([['TRAIL_TENANT', renderTypeId('tnt', tenant.id)]]),
+      ...Object.fromEntries([['TRAIL_TENANT_DOMAIN', tenantDomain]]),
     };
     const input = exampleStream()
       .map((line) => `${looseText(line)}\n`)
       .join('');
-    // Twice: the first call finds the tenant not entered and enters it, the second finds it entered.
+    // Twice: each run enters the tenant under its own reason, whether or not an entry holds.
     for (const run of [1, 2]) {
       const answer = await runReportProcess(environment, input);
       expect(answer.code, `run ${run}`).toBe(0);

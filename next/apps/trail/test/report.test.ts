@@ -1,6 +1,6 @@
 import { deviceTag } from '@trail-next/module-tracks/device-tag';
 import { describe, expect, test } from 'vitest';
-import { lineForms } from '../ops/report-forms.ts';
+import { lineForms, lineOk } from '../ops/report-forms.ts';
 import { compareDay, position, seedHours } from './support/compare-kit.ts';
 import { deleteDeviceWire } from './support/deletion-message.ts';
 import {
@@ -14,8 +14,9 @@ import {
 } from './support/report-kit.ts';
 import { bodyOf } from './support/sign-message.ts';
 import { key } from './support/start-shadow.ts';
+import { deviceLine, directoryOf, personLine, personOf, syncInto } from './support/sync-kit.ts';
 import { feature, upload } from './support/upload-kit.ts';
-import { personId, uploadBody, uploadWire } from './support/upload-message.ts';
+import { deviceIdOf, personId, uploadBody, uploadWire } from './support/upload-message.ts';
 import { useShadow } from './support/use-shadow.ts';
 
 const started = useShadow();
@@ -132,6 +133,52 @@ describe('mode report', () => {
       .flatMap((one) => one.entries as { sourceLogId: number; counts: unknown }[])
       .filter((entry) => entry.counts !== null);
     expect(held.map((entry) => entry.sourceLogId)).toEqual([150]);
+  });
+
+  test('shows what the last sync did in the head line: its counts and its two instants, each to the millisecond as every line of the form has them', async () => {
+    const shadow = await shadowOf();
+    const synced = await syncInto(
+      shadow,
+      directoryOf(
+        [personLine(personId)],
+        [deviceLine(deviceIdOf(1), personId), deviceLine(deviceIdOf(2), personId)],
+        '2026-11-30T11:30:00.412Z',
+      ),
+    );
+    expect(synced.code).toBe(0);
+    const input = exampleStream();
+    const { printed } = await report(shadow, input);
+    const [head] = appended(printed, input.length);
+    expect(head?.sync).toEqual({
+      readAt: '2026-11-30T11:30:00.412Z',
+      at: '2026-11-30T12:02:00.000Z',
+      created: 1,
+      updated: 0,
+      unchanged: 2,
+      skippedRemoved: 0,
+      skippedErased: 0,
+      mismatched: 0,
+      refused: 0,
+      pendingDevices: 0,
+    });
+    expect(lineOk('s.head', head)).toBe(true);
+  });
+
+  test('carries the count of lines the last sync refused in the head line, which still fits its form', async () => {
+    const shadow = await shadowOf();
+    const synced = await syncInto(
+      shadow,
+      directoryOf(
+        [personLine(personId), personLine(personOf(1), 'Mars/Base')],
+        [deviceLine(deviceIdOf(1), personId), deviceLine(deviceIdOf(2), personOf(1))],
+      ),
+    );
+    expect(synced.code).toBe(2);
+    const input = exampleStream();
+    const { printed } = await report(shadow, input);
+    const [head] = appended(printed, input.length);
+    expect(head?.sync).toMatchObject({ refused: 2 });
+    expect(lineOk('s.head', head)).toBe(true);
   });
 
   test('prints no coordinate, Wi-Fi name, time of a position or device id in its own lines', async () => {

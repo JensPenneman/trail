@@ -18,7 +18,7 @@ async function byHand(
   wrap: (action: string) => Promise<never> | undefined = () => undefined,
 ) {
   const printed: string[] = [];
-  const code = await runPass(tenantEnv(current), (text) => printed.push(text), {
+  const code = await runPass(tenantEnv(), (text) => printed.push(text), {
     open: async () => ({
       invoke: (action, input, options) =>
         wrap(action) ?? current.operator.invoke(action as never, input as never, options),
@@ -78,7 +78,7 @@ describe('the pass by hand (the ops program)', () => {
     expect(failing.printed).toMatchObject([{ failed: ['forced.failure'], purges: 1, asked: 0 }]);
     expect(await counts(current)).toMatchObject({ destructionsWaiting: 2, erasuresWaiting: 1 });
     const printed: string[] = [];
-    const unreachable = await runPass(tenantEnv(current), (text) => printed.push(text), {
+    const unreachable = await runPass(tenantEnv(), (text) => printed.push(text), {
       open: () => Promise.reject(Object.assign(new Error('held'), { code: 'core.unavailable' })),
     });
     expect([unreachable, printed]).toEqual([1, ['{"code":"core.unavailable"}']]);

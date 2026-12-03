@@ -11304,6 +11304,53 @@
       "input": {
         "access": "read-write",
         "fields": {
+          "personId": {
+            "access": "read-write",
+            "kind": "string",
+            "minLength": 1,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-xRHpy5FE20zuOGNfAKZCbHJHO1vlF5fUurTfCdI6RFs",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "erasureCommand",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "commandId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256--Io6At9AD7M4M2K1rSijF4sy3jGS2aFS0GF0RaMZA10",
+      "ref": "tracks.erasureCommand",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
           "after": {
             "access": "read-write",
             "kind": "string",
@@ -15869,7 +15916,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-tfQh0vpQK08u_HTD-KjnYQtveMvi3U-IhTZFB08V2Sg",
+  "hash": "sha256-rsSJVULbetP4Q0w3vUjftCJDFZKkZdlXda1WLLxpNYE",
   "modules": [
     {
       "id": "core",

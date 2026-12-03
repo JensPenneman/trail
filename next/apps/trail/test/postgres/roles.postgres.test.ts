@@ -1,7 +1,7 @@
 import { describe, expect, inject, test } from 'vitest';
 import { psqlAs } from './psql-as.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
-import { composeServices, runRoles } from './roles.ts';
+import { composeServices, holdersOfMirrorKey, runRoles } from './roles.ts';
 
 const server = inject('postgres');
 const { containerId, passwords } = server;
@@ -41,7 +41,7 @@ describe('the roles of the shadow on a real server, as its compose file makes th
     const state =
       "select (select string_agg(rolname || rolsuper || rolbypassrls || rolcanlogin, ',' order by rolname) from pg_roles where rolname like 'trail\\_%'), (select string_agg(datname || datdba || coalesce(datacl::text, ''), ',' order by datname) from pg_database where datname in ('trail_next', 'postgres', 'template1')), (select count(*) from pg_auth_members)";
     const before = await asSuperuser(state);
-    const again = await runRoles(containerId, passwords);
+    const again = await runRoles(server);
     expect(again.code, again.output).toBe(0);
     expect(await asSuperuser(state)).toBe(before);
     // and the passwords are still the ones of the run
@@ -132,23 +132,28 @@ const variablesInCompose = (given: typeof passwords) =>
   ]);
 
 describe("the shadow's compose file", () => {
-  test("no service but db and roles holds the superuser's password, the roles hold no urls, and app and migrate hold the three urls with the two roles", async () => {
+  test("no service but db and roles holds the superuser's password, the roles hold no urls, and app, migrate and setup hold the three urls with the two roles", async () => {
     const services = await composeServices(passwords);
-    expect(Object.keys(services).sort()).toEqual(['app', 'db', 'migrate', 'roles']);
+    const names = ['app', 'db', 'migrate', 'roles', 'setup'];
+    expect(Object.keys(services).sort()).toEqual(names);
     const holds = (service: string, text: string) =>
       JSON.stringify(services[service]).includes(text);
-    expect(
-      ['app', 'db', 'migrate', 'roles'].filter((name) => holds(name, passwords.superuser)),
-    ).toEqual(['db', 'roles']);
-    expect(
-      ['app', 'db', 'migrate', 'roles'].filter((name) => holds(name, passwords.owner)),
-    ).toEqual(['app', 'migrate', 'roles']);
-    expect(['app', 'db', 'migrate', 'roles'].filter((name) => holds(name, passwords.app))).toEqual([
+    expect(names.filter((name) => holds(name, passwords.superuser))).toEqual(['db', 'roles']);
+    expect(names.filter((name) => holds(name, passwords.owner))).toEqual([
       'app',
       'migrate',
       'roles',
+      'setup',
     ]);
-    for (const name of ['app', 'migrate']) {
+    expect(names.filter((name) => holds(name, passwords.app))).toEqual([
+      'app',
+      'migrate',
+      'roles',
+      'setup',
+    ]);
+    // the mirror key is in the one-shot that seals it into the backend, and nowhere else
+    expect(await holdersOfMirrorKey(passwords)).toEqual(['setup']);
+    for (const name of ['app', 'migrate', 'setup']) {
       const urls = Object.fromEntries(
         Object.entries(services[name]?.environment ?? {}).filter(([variable]) =>
           variable.endsWith('_URL'),
@@ -162,17 +167,20 @@ describe("the shadow's compose file", () => {
     );
   });
 
-  test("app, migrate and roles are hardened alike, and migrate does not take the image's health check", async () => {
+  test("app, migrate, setup and roles are hardened alike, and the one-shots do not take the image's health check", async () => {
     const services = await composeServices(passwords);
-    for (const name of ['app', 'migrate', 'roles']) {
+    for (const name of ['app', 'migrate', 'setup', 'roles']) {
       expect(services[name]).toMatchObject({
         readOnly: true,
         capDrop: ['ALL'],
         securityOpt: ['no-new-privileges:true'],
-        tmpfs: ['/tmp'],
+        // `roles` also has one where its image declares a volume, so it makes no nameless one
+        tmpfs: name === 'roles' ? ['/tmp', '/var/lib/postgresql'] : ['/tmp'],
       });
     }
     // a one-shot that has ended is never reported sick
-    expect(services.migrate?.healthcheck).toEqual({ disable: true });
+    for (const name of ['migrate', 'setup', 'roles']) {
+      expect(services[name]?.healthcheck).toEqual({ disable: true });
+    }
   });
 });

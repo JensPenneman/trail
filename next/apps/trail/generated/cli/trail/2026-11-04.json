@@ -2592,6 +2592,22 @@
       "flags": [
         {
           "kind": "string",
+          "name": "person-id",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.erasureCommand",
+      "route": "call tracks.erasureCommand",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
           "name": "after",
           "required": false
         }
@@ -2967,5 +2983,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-tfQh0vpQK08u_HTD-KjnYQtveMvi3U-IhTZFB08V2Sg"
+  "surface": "sha256-rsSJVULbetP4Q0w3vUjftCJDFZKkZdlXda1WLLxpNYE"
 }

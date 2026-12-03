@@ -1,29 +1,8 @@
 import { hasCounts, types } from './line-forms.ts';
+import { isRecord, membersOk, spec } from './member-form.ts';
 
-const spec = (members: string) =>
-  members.split(' ').map((member) => member.split(':') as [string, string]);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Whether `value` holds exactly the members `members` names and `besides`, each of its type. */
-function membersOk(
-  members: readonly (readonly [string, string])[],
-  value: unknown,
-  besides: string[],
-) {
-  if (!isRecord(value)) return false;
-  const expected = [...besides, ...members.map(([name]) => name)];
-  if (Object.keys(value).sort().join() !== expected.sort().join()) return false;
-  return members.every(([name, type]) => {
-    const member = value[name];
-    return (
-      (type.endsWith('?') && member === null) || shapes[type.replace('?', '')]?.(member) === true
-    );
-  });
-}
-
-const shapeOf = (members: string) => (value: unknown) => membersOk(spec(members), value, []);
+const shapeOf = (members: string) => (value: unknown) =>
+  membersOk(spec(members), value, [], shapes);
 const listOf = (members: string) => (value: unknown) =>
   Array.isArray(value) && value.every(shapeOf(members));
 const countsOf = (names: string) => (value: unknown) => hasCounts(value, names.split(' '));
@@ -49,7 +28,7 @@ const shapes: Record<string, (value: unknown) => boolean> = {
   state: (value) => ['live', 'removed', 'unknown'].includes(String(value)),
   mirrorLog: listOf('at:instant event:text count:integer'),
   sync: shapeOf(
-    'readAt:instant at:instant created:integer updated:integer unchanged:integer skippedRemoved:integer skippedErased:integer mismatched:integer pendingDevices:integer',
+    'readAt:instant at:instant created:integer updated:integer unchanged:integer skippedRemoved:integer skippedErased:integer mismatched:integer refused:integer pendingDevices:integer',
   ),
   duties: shapeOf('erasures:duty destructions:duty rangeDeletions:duty'),
   duty: shapeOf('waiting:integer oldestAgeS:integer?'),
@@ -128,4 +107,5 @@ export const isLineKind = (name: unknown): name is LineKind =>
   typeof name === 'string' && Object.hasOwn(lineForms, name);
 
 /** Whether a parsed line has the members and types of its kind. */
-export const lineOk = (kind: LineKind, line: unknown) => membersOk(lineForms[kind], line, ['line']);
+export const lineOk = (kind: LineKind, line: unknown) =>
+  membersOk(lineForms[kind], line, ['line'], shapes);

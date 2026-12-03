@@ -209,6 +209,7 @@
         "skippedRemoved": 0,
         "skippedErased": 0,
         "mismatched": 0,
+        "refused": 0,
         "pendingDevices": 0
       },
       "duties": {

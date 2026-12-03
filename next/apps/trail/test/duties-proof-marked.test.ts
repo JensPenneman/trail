@@ -1,7 +1,8 @@
+import { renderTypeId } from '@keelwerk/core';
 import { describe, expect, test } from 'vitest';
 import { inProcess } from '../duties/call.ts';
 import { deleteDeviceWire } from './support/deletion-message.ts';
-import { tenantEnv, useDutiesShadow } from './support/duties-kit.ts';
+import { useDutiesShadow } from './support/duties-kit.ts';
 import { exportParsed } from './support/export-edits.ts';
 import { imported, prove } from './support/prove-kit.ts';
 import { bodyOf } from './support/sign-message.ts';
@@ -80,7 +81,7 @@ describe('the proof on a marked shadow', () => {
     ['import counts', 'recordedCounts', { person: 99 }],
   ])('fails when the real tenant’s %s is not as it was', async (_name, member, changed) => {
     const { current } = await marked();
-    const real = tenantEnv(current).TRAIL_TENANT;
+    const real = renderTypeId('tnt', current.runtime.tenants.acme.id);
     const call = inProcess(current.runtime.invoker, current.runtime.app.registry, 'ops');
     let reads = 0;
     const run = await prove(current, {

@@ -2,11 +2,13 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Runtime, renderTypeId } from '@keelwerk/core';
+import type { Runtime } from '@keelwerk/core';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { runImport } from '../../ops/run-import.ts';
+import { runSetup } from '../../ops/run-setup.ts';
 import { edited } from '../support/export-edits.ts';
 import { exportLines, importNow } from '../support/import-export.ts';
+import { tenantDomain } from '../support/tenant-domain.ts';
 import { runProgram } from './ops-process.ts';
 import { psql } from './psql.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
@@ -23,24 +25,23 @@ async function* asLines(lines: readonly string[]) {
   yield* lines;
 }
 
-/** A database of its own, migrated as the `migrate` service does, with the app's process running on it and a backend and a tenant made as the runner of the deploy does. */
+/** A database of its own, migrated as the `migrate` service does and set up as `setup` does (a backend with a made-up mirror key, a tenant that holds the domain), with the app's process running on it. */
 async function deployed(name: string) {
   await psql(server.containerId, `create database ${name} owner trail_owner`);
   const variables = {
     ...variablesOf(server, name),
-    ...Object.fromEntries([['KEELWERK_LEDGER', join(ledgerDirectory, 'ledger.log')]]),
+    ...Object.fromEntries([
+      ['KEELWERK_LEDGER', join(ledgerDirectory, 'ledger.log')],
+      ['MIRROR_KEY', key],
+      ['MIRROR_KEY_ID', 'made-up-key'],
+      ['TRAIL_TENANT_DOMAIN', tenantDomain],
+    ]),
   };
   await applyMigrations(variables);
-  const app = await startReal(variables, 'all');
-  const backend = await app.control.createBackend({
-    name: 'trail',
-    app: 'trail',
-    placement: 'default',
-    config: { tracks: { mirrorKey: key, mirrorKeyId: 'made-up-key' } },
-  });
-  const tenant = await app.control.createTenant({ backendId: backend.id, name: 'acme' });
-  const tenantMarker = Object.fromEntries([['TRAIL_TENANT', renderTypeId('tnt', tenant.id)]]);
-  return { variables: { ...variables, ...tenantMarker }, app };
+  const printed: string[] = [];
+  expect(await runSetup(variables, (text) => printed.push(text))).toBe(0);
+  expect(printed).toEqual(['{"backends":1,"tenants":1}']);
+  return { variables, app: await startReal(variables, 'all') };
 }
 
 /** The ops program as the image runs it, in this process: its own runtime beside the app's, the real deployment file and the environment of the app. */
@@ -91,7 +92,7 @@ describe('the ops program on a real server, with the roles of the compose file, 
     }
   });
 
-  test('as a process of its own, as T28 runs it, the import and --mark each end with their exit code: 0 for what they did, 1 for a refusal', async () => {
+  test('as a process of its own, as T28 runs it, the import ends with exit code 0 for what it did and 1 for a refusal', async () => {
     const deployment = await deployed('import_process');
     const { variables } = deployment;
     try {
@@ -103,6 +104,16 @@ describe('the ops program on a real server, with the roles of the compose file, 
         code: 1,
         printed: [{ code: 'import_recorded' }],
       });
+    } finally {
+      await deployment.app.stop(1000);
+    }
+  });
+
+  test('as a process of its own, as T28 runs it, --mark ends with exit code 0 for what it did and 1 for a refusal', async () => {
+    const deployment = await deployed('import_mark_process');
+    const { variables } = deployment;
+    try {
+      expect((await ops(variables, [], exportLines)).code).toBe(0);
       expect(await runProgram(variables, ['--mark'], [])).toEqual({
         code: 0,
         printed: [{ seeded: true }],

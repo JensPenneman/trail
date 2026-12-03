@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { docker } from './docker.ts';
+import { labelArguments } from './lane.ts';
 import type { Passwords } from './roles.ts';
 
 /** The image and the initdb arguments of the database in the shadow's compose file, the one Dependabot keeps up to date. */
-function composeDatabase() {
+export function composeDatabase() {
   const compose = readFileSync(
     new URL('../../../../.launchway/compose.yaml', import.meta.url),
     'utf8',
@@ -19,9 +20,11 @@ function composeDatabase() {
   return { image, initdb };
 }
 
-/** A server of the tests as they reach it: its container, its loopback port and the passwords of its superuser and its two roles (made up). */
+/** A server of the tests as they reach it: its container, the process that owns it, its loopback port and the passwords of its superuser and its two roles (made up). */
 export interface PostgresServer {
   readonly containerId: string;
+  /** The id of the process whose end removes the container (by its label, see lane.ts). */
+  readonly owner: number;
   readonly port: number;
   readonly passwords: Passwords;
 }
@@ -37,6 +40,7 @@ export const stopServer = (containerId: string) => docker(['stop', containerId])
  * `deadlineMs`, the guard for hooks, ends it.
  */
 export async function startServer(
+  owner: number,
   deadlineMs: number,
   settings: readonly string[] = [],
 ): Promise<PostgresServer> {
@@ -47,7 +51,7 @@ export async function startServer(
     app: randomBytes(32).toString('hex'),
   };
   const containerId = await docker([
-    ...['run', '--detach', '--rm', '--label', 'trail-next-test=postgres'],
+    ...['run', '--detach', '--rm', ...labelArguments(owner)],
     ...['--env', `POSTGRES_PASSWORD=${passwords.superuser}`],
     ...['--env', `POSTGRES_INITDB_ARGS=${initdb}`],
     ...['--tmpfs', '/var/lib/postgresql:rw', '--publish', '127.0.0.1::5432', image, ...settings],
@@ -64,7 +68,7 @@ export async function startServer(
       }
     }
     const port = Number((await docker(['port', containerId, '5432'])).split(':').at(-1));
-    return { containerId, port, passwords };
+    return { containerId, owner, port, passwords };
   } catch (error) {
     await stopServer(containerId);
     throw error;
