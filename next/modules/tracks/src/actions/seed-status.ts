@@ -3,6 +3,7 @@ import { tracksBase } from '../base.ts';
 import { importCounts } from '../lib/import-counts.ts';
 import { seedImportId } from '../lib/seed-import-id.ts';
 import { seedStateId } from '../lib/seed-state-id.ts';
+import { syncStateId } from '../lib/sync-state-id.ts';
 import { syncSummary } from '../lib/sync-summary.ts';
 
 /**
@@ -41,6 +42,7 @@ export const seedStatus = defineQuery(tracksBase, {
       ranges,
       removals,
       requests,
+      sync,
     ] = yield* ctx.all([
       ctx.load.tracks.seedState.byId(seedStateId),
       ctx.load.tracks.seedImport.byId(seedImportId),
@@ -53,6 +55,7 @@ export const seedStatus = defineQuery(tracksBase, {
       ctx.load.tracks.rangeDeletion.count({}),
       ctx.load.tracks.deviceRemoval.count({}),
       ctx.load.tracks.erasureRequest.count({}),
+      ctx.load.tracks.syncState.byId(syncStateId),
     ]);
     return {
       seeded: seed !== undefined,
@@ -69,6 +72,22 @@ export const seedStatus = defineQuery(tracksBase, {
       rangeDeletions: ranges,
       removals,
       requests,
+      ...(sync === undefined
+        ? {}
+        : {
+            sync: {
+              readAt: sync.readAt,
+              at: sync.at,
+              created: sync.created,
+              updated: sync.updated,
+              unchanged: sync.unchanged,
+              skippedRemoved: sync.skippedRemoved,
+              skippedErased: sync.skippedErased,
+              mismatched: sync.mismatched,
+              refused: sync.refused,
+              pendingDevices: sync.createdDeviceIds.length,
+            },
+          }),
     };
   },
 });

@@ -9,7 +9,7 @@ import {
   type Send,
   type Stats,
 } from './batches.ts';
-import { formOk, kindOf } from './line-forms.ts';
+import { outOfOrder, readLine } from './line-forms.ts';
 import { Refusal } from './refusal.ts';
 
 type Line = Record<string, unknown>;
@@ -65,11 +65,13 @@ export interface ReadSummary {
  * (500 a call), deliveries (1,000 a call). Memory is one hour, the device map and one batch. Nothing
  * is written before `atState` has judged the `state` line, and at `end` the counts are checked
  * against what was read and what was placed in hour rows. A refusal names a kind of line and its number.
+ * `parse` reads a line's text (`JSON.parse` unless given).
  */
 export async function readExport(
   lines: AsyncIterable<string>,
   send: Send,
   atState: (state: Line) => Promise<void>,
+  parse?: (text: string) => unknown,
 ): Promise<ReadSummary> {
   const counts = Object.fromEntries(countedKinds.map((kind) => [kind, 0])) as Counts;
   const placed: Placed = { position: 0, visit: 0, trip: 0, event: 0 };
@@ -93,25 +95,9 @@ export async function readExport(
 
   for await (const text of lines) {
     number += 1;
-    let line: Line;
-    try {
-      line = JSON.parse(text) as Line;
-    } catch {
-      throw new Refusal('malformed', { kind: '?', number });
-    }
-    const kind = typeof line === 'object' && line !== null ? kindOf(line) : undefined;
-    if (kind === undefined) throw new Refusal('unknown_kind', { kind: '?', number });
-    const at = { kind, number };
-    if (!formOk(kind, line)) throw new Refusal('bad_form', at);
+    const { kind, line, at } = readLine(text, number, 'whole', parse);
     const order = rank[kind as keyof typeof rank];
-    if (
-      ended ||
-      (number === 1) !== (kind === 'state') ||
-      order < rankSoFar ||
-      (order === rankSoFar && (kind === 'state' || kind === 'end'))
-    ) {
-      throw new Refusal('out_of_order', at);
-    }
+    if (outOfOrder(number, kind, order, rankSoFar, ended)) throw new Refusal('out_of_order', at);
     rankSoFar = order;
     try {
       if (order !== 3) await hours.close();

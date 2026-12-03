@@ -43,6 +43,11 @@
       "@keelwerk/source": "./src/lib/record-text.ts",
       "types": "./dist/src/lib/record-text.d.ts",
       "default": "./dist/src/lib/record-text.js"
+    },
+    "./directory-limit": {
+      "@keelwerk/source": "./src/lib/directory-limit.ts",
+      "types": "./dist/src/lib/directory-limit.d.ts",
+      "default": "./dist/src/lib/directory-limit.js"
     }
   },
   "publishConfig": {
@@ -78,6 +83,10 @@
       "./record-text": {
         "types": "./dist/src/lib/record-text.d.ts",
         "default": "./dist/src/lib/record-text.js"
+      },
+      "./directory-limit": {
+        "types": "./dist/src/lib/directory-limit.d.ts",
+        "default": "./dist/src/lib/directory-limit.js"
       }
     }
   },

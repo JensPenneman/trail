@@ -26,6 +26,7 @@ type RowsRef =
   | 'tracks.rangeDeletion'
   | 'tracks.reject'
   | 'tracks.seedState'
+  | 'tracks.syncState'
   | 'tracks.trackHour';
 
 /** The pinned clock of the tests, two minutes after the vectors' time of sending. */

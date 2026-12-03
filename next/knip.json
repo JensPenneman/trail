@@ -11,7 +11,8 @@
         "ops/report.ts",
         "ops/import.ts",
         "ops/pass.ts",
-        "ops/proof.ts"
+        "ops/proof.ts",
+        "ops/sync.ts"
       ],
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },

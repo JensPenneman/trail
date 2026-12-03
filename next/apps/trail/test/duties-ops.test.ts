@@ -38,6 +38,7 @@ describe('the pass by hand (the ops program)', () => {
       code: 0,
       printed: [
         {
+          rechecked: 0,
           owed: { erasures: 1, destructions: 2, rangeDeletions: 2 },
           purges: 2,
           scans: 3,
@@ -53,6 +54,7 @@ describe('the pass by hand (the ops program)', () => {
       code: 0,
       printed: [
         {
+          rechecked: 0,
           owed: { erasures: 0, destructions: 0, rangeDeletions: 0 },
           purges: 0,
           scans: 0,

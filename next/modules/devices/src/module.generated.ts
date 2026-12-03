@@ -3,17 +3,20 @@ import { defineModule, type ModuleType } from '@keelwerk/core';
 import { importDevice } from './actions/import-device.ts';
 import { presetDelivered } from './actions/preset-delivered.ts';
 import { removeDevice } from './actions/remove-device.ts';
+import { updateDevice } from './actions/update-device.ts';
 import { devicesBase } from './base.ts';
-import { operator } from './policies/import-device/operator.ts';
+import { operator as importDeviceOperator } from './policies/import-device/operator.ts';
 import { system as presetDeliveredSystem } from './policies/preset-delivered/system.ts';
 import { system as removeDeviceSystem } from './policies/remove-device/system.ts';
+import { operator as updateDeviceOperator } from './policies/update-device/operator.ts';
 
 const devicesDef = defineModule(devicesBase, {
-  actions: { importDevice, presetDelivered, removeDevice },
+  actions: { importDevice, presetDelivered, removeDevice, updateDevice },
   policies: {
-    importDevice: { operator },
+    importDevice: { operator: importDeviceOperator },
     presetDelivered: { system: presetDeliveredSystem },
     removeDevice: { system: removeDeviceSystem },
+    updateDevice: { operator: updateDeviceOperator },
   },
   migrations: new URL('../migrations/', import.meta.url),
 });

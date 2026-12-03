@@ -18,7 +18,9 @@ function scripted(script: Record<string, Answer>) {
   const call: Call = async (action, input, options) => {
     const n = asked.filter((one) => one.action === action).length;
     asked.push({ action, input, options });
-    const answer = script[action];
+    const answer: Answer | undefined = { 'tracks.recheckRemovals': { rechecked: 0 }, ...script }[
+      action
+    ];
     return typeof answer === 'function' ? answer(input, n) : answer;
   };
   return {
@@ -40,16 +42,20 @@ const purging = (remaining: boolean) => ({ remaining });
 const listing = { 'tracks.erasuresDue': { requests: people } };
 
 describe('the pass of one tenant', () => {
-  test('with nothing waiting reads once and asks for nothing', async () => {
+  test('with nothing waiting looks at the sync list and reads once, and asks for nothing', async () => {
     const tenant = scripted({ 'tracks.mirrorDuties': nothing });
     expect(await passOfTenant(tenant.call, calm)).toEqual({
+      rechecked: 0,
       owed: { erasures: 0, destructions: 0, rangeDeletions: 0 },
       purges: 0,
       scans: 0,
       asked: 0,
       failed: [],
     });
-    expect(tenant.asked.map((one) => one.action)).toEqual(['tracks.mirrorDuties']);
+    expect(tenant.asked.map((one) => one.action)).toEqual([
+      'tracks.recheckRemovals',
+      'tracks.mirrorDuties',
+    ]);
   });
 
   test('asks each erasure under its request own command id with the reason subjectRequest, once the purge has ended and no removal waits', async () => {
@@ -178,6 +184,6 @@ describe('the pass of one tenant', () => {
     });
     const down = scripted({ 'tracks.mirrorDuties': refused('core.unavailable') });
     expect(await passOfTenant(down.call, calm)).toMatchObject({ failed: ['core.unavailable'] });
-    expect(down.asked).toHaveLength(1);
+    expect(down.asked).toHaveLength(2);
   });
 });

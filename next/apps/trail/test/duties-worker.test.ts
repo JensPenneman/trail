@@ -50,7 +50,7 @@ describe('the duties worker', () => {
     expect(calls.count('tracks.mirrorDuties')).toBe(3);
   });
 
-  test('reads three times and writes nothing when nothing waits, and skips a tick that falls in a pass', async () => {
+  test('reads the sync list and the duties and writes nothing when nothing waits, and skips a tick that falls in a pass', async () => {
     const current = await shadow();
     const calls = interceptDuties(current.runtime.invoker);
     await current.tick(1);
@@ -67,6 +67,7 @@ describe('the duties worker', () => {
     await current.duties.settled();
     expect(calls.seen.map((call) => call.action)).toEqual([
       'core.tenant.query',
+      'tracks.recheckRemovals',
       'tracks.mirrorDuties',
     ]);
     await idle();

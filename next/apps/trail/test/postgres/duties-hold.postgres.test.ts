@@ -74,7 +74,7 @@ test('a runtime that starts while an erasure is unfinished finds the tenant unav
     expect(await runPass(env, (text) => printed.push(text))).toBe(1);
     expect(await runProof(env, (text) => printed.push(text))).toBe(1);
     expect(printed).toEqual([
-      '{"purges":0,"scans":0,"asked":0,"failed":["core.unavailable"]}',
+      '{"rechecked":0,"purges":0,"scans":0,"asked":0,"failed":["core.unavailable","core.unavailable"]}',
       '{"proof":"fail","code":"core.unavailable"}',
     ]);
     await first.stop(1000);

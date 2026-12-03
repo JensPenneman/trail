@@ -74,7 +74,7 @@ export function tracksDuties(): DutiesWorker {
         const summary = await passOfTenant(here, run);
         if (summary.failed.length > 0)
           context.log.warn('a duties pass met a failure', { ...summary });
-        else if (summary.purges + summary.scans + summary.asked > 0) {
+        else if (summary.rechecked + summary.purges + summary.scans + summary.asked > 0) {
           context.log.info('a duties pass ended', { ...summary });
         }
       } catch (error) {

@@ -30,12 +30,12 @@ describe('--check-only', () => {
     expect(invoked).not.toHaveBeenCalled();
     await unchanged();
     const imported = await importInto(shadow, [], exportLines);
-    const { checkOnly, state, ...counted } = checked.printed[0] ?? {};
+    const { checkOnly, state, refused, nonShortestNumbers, ...counted } = checked.printed[0] ?? {};
     const { imported: done, ...same } = imported.printed[0] ?? {};
     expect([checkOnly, done]).toEqual([true, true]);
     expect(counted).toEqual(same);
     expect(counted).toMatchObject({ calls: 13, hourRows: 7, counts: { position: 9, outbox: 8 } });
-    expect(state).toBeDefined();
+    expect([state, refused, nonShortestNumbers]).toEqual([expect.anything(), {}, 0]);
   });
 
   test.each([

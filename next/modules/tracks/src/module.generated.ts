@@ -8,13 +8,16 @@ import { importDeliveries } from './actions/import-deliveries.ts';
 import { importHours } from './actions/import-hours.ts';
 import { importLogEntries } from './actions/import-log-entries.ts';
 import { importRejects } from './actions/import-rejects.ts';
+import { knownIds } from './actions/known-ids.ts';
 import { logCounts } from './actions/log-counts.ts';
 import { markSeeded } from './actions/mark-seeded.ts';
 import { mirrorApply } from './actions/mirror-apply.ts';
 import { mirrorDuties } from './actions/mirror-duties.ts';
 import { purgeRemoved } from './actions/purge-removed.ts';
+import { recheckRemovals } from './actions/recheck-removals.ts';
 import { recordImport } from './actions/record-import.ts';
 import { seedStatus } from './actions/seed-status.ts';
+import { syncDirectory } from './actions/sync-directory.ts';
 import { tracksBase } from './base.ts';
 import { operator as applyRangeDeletionsOperator } from './policies/apply-range-deletions/operator.ts';
 import { operator as compareDayOperator } from './policies/compare-day/operator.ts';
@@ -24,12 +27,15 @@ import { operator as importDeliveriesOperator } from './policies/import-deliveri
 import { operator as importHoursOperator } from './policies/import-hours/operator.ts';
 import { operator as importLogEntriesOperator } from './policies/import-log-entries/operator.ts';
 import { operator as importRejectsOperator } from './policies/import-rejects/operator.ts';
+import { operator as knownIdsOperator } from './policies/known-ids/operator.ts';
 import { operator as logCountsOperator } from './policies/log-counts/operator.ts';
 import { operator as markSeededOperator } from './policies/mark-seeded/operator.ts';
 import { operator as mirrorDutiesOperator } from './policies/mirror-duties/operator.ts';
 import { operator as purgeRemovedOperator } from './policies/purge-removed/operator.ts';
+import { operator as recheckRemovalsOperator } from './policies/recheck-removals/operator.ts';
 import { operator as recordImportOperator } from './policies/record-import/operator.ts';
 import { operator as seedStatusOperator } from './policies/seed-status/operator.ts';
+import { operator as syncDirectoryOperator } from './policies/sync-directory/operator.ts';
 
 const tracksDef = defineModule(tracksBase, {
   actions: {
@@ -41,13 +47,16 @@ const tracksDef = defineModule(tracksBase, {
     importHours,
     importLogEntries,
     importRejects,
+    knownIds,
     logCounts,
     markSeeded,
     mirrorApply,
     mirrorDuties,
     purgeRemoved,
+    recheckRemovals,
     recordImport,
     seedStatus,
+    syncDirectory,
   },
   policies: {
     applyRangeDeletions: { operator: applyRangeDeletionsOperator },
@@ -58,12 +67,15 @@ const tracksDef = defineModule(tracksBase, {
     importHours: { operator: importHoursOperator },
     importLogEntries: { operator: importLogEntriesOperator },
     importRejects: { operator: importRejectsOperator },
+    knownIds: { operator: knownIdsOperator },
     logCounts: { operator: logCountsOperator },
     markSeeded: { operator: markSeededOperator },
     mirrorDuties: { operator: mirrorDutiesOperator },
     purgeRemoved: { operator: purgeRemovedOperator },
+    recheckRemovals: { operator: recheckRemovalsOperator },
     recordImport: { operator: recordImportOperator },
     seedStatus: { operator: seedStatusOperator },
+    syncDirectory: { operator: syncDirectoryOperator },
   },
   migrations: new URL('../migrations/', import.meta.url),
 });

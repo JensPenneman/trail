@@ -62,7 +62,7 @@ describe('the proof', () => {
     expect(await counts(current)).toMatchObject({ persons: 2, devices: 3 });
   });
 
-  test('refuses before it writes anything unless the import is recorded and the shadow is not yet seeded, and a new proof is the next of its name', async () => {
+  test('refuses before it writes anything unless the import is recorded, and a new proof is the next of its name', async () => {
     const plain = await shadow();
     const refused = await prove(plain);
     expect(refused).toMatchObject({ code: 1, printed: [{ proof: 'fail', code: 'not_recorded' }] });
@@ -71,8 +71,6 @@ describe('the proof', () => {
     const first = await prove(current);
     expect(first.printed).toMatchObject([{ proof: 'pass', backend: 'proof-1' }]);
     expect((await prove(current)).printed).toMatchObject([{ proof: 'pass', backend: 'proof-2' }]);
-    await current.markSeeded();
-    expect((await prove(current)).printed).toEqual([{ proof: 'fail', code: 'already_seeded' }]);
     expect(await first.backends()).toBe(3);
   });
 
