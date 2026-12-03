@@ -476,7 +476,7 @@ error, it is a `none` the window records as `outside_regions`.
 | Europe | not measured; extrapolated from France about 5 h on 4 vCPU, 8–16 GB of heap and 140 GB of temporary files, so not on a GitHub runner | about an hour, bandwidth-bound, 13 GB; not measured |
 | Styles | the current ones: OpenFreeMap's `liberty` and `dark` work unchanged with their source pointed at Trail — and the same style serves the OpenFreeMap fallback | `@protomaps/basemaps` (BSD-3) flavours `light` and `dark`: a different look, a second style set for the fallback, the heat and track layer placement tests redone |
 | Attribution | `© OpenMapTiles © OpenStreetMap contributors` | `© Protomaps © OpenStreetMap contributors` |
-| Build-time downloads | Geofabrik, Natural Earth, OSM water polygons and lake centrelines (1.45 GB: 434 MB, 932 MB, 81 MB; fetched once a month into the Actions cache, restored in 10–15 s) | the planet build (served by Protomaps) |
+| Build-time downloads | Geofabrik, Natural Earth, OSM water polygons and lake centrelines (1.45 GB: 434 MB, 932 MB, 81 MB; downloaded once a month; the last two, with Natural Earth, from dated copies in the map data package, §4.1) | the planet build (served by Protomaps) |
 
 Decision: Planetiler and the OpenMapTiles schema. Keeping one style set for
 the self-hosted tiles and the fallback is what makes the fallback a flag
@@ -742,40 +742,87 @@ from §3.1–3.5:
 
 ### 4.1 Where things are built
 
-A workflow `.github/workflows/mapdata.yml`, monthly (the 1st at 04:00 UTC)
+A workflow `.github/workflows/mapdata.yml`, monthly (the 4th at 02:23 UTC)
 and on dispatch with a region input, one job per region of a matrix read
 from `scripts/mapdata/regions.json` (`monaco`, `luxembourg`, `belgium`,
 `netherlands`, `germany`, `france`, `world`; `benelux` needs the
 `osmium merge` of task 2; the node's regions must be in it or come from a
-hand build). Since task 2 it runs on the 1st of every month and on
+hand build). Since task 2 it runs on the 4th of every month and on
 dispatch (`region`: names or `all`; `extract`: a dated Geofabrik extract),
 and on Monaco in pull requests that change the pipeline; each region's
 build hands its artefact to the publishing job as an artefact of the run
-(7 days). Each build job, on `ubuntu-24.04` (named rather than
-`ubuntu-latest`, so that the `osmium` package the manifests record changes
-on purpose):
+(7 days). Each region is a chain in `.github/workflows/mapdata-region.yml`,
+which `mapdata.yml` calls once for each region. Since 28 October 2026 GitHub
+runs standard Linux runners on AWS as well as on Azure, and Geofabrik refuses
+the AWS ones (11 of 12 `ubuntu-24.04` jobs on 3 December: the connection is
+refused within a second and stays refused), so the extract is fetched by up
+to four jobs on `ubuntu-24.04-arm` (every one of 20 such jobs on 3 December ran
+on Azure and was answered), each running only when the one before ended with
+its connection refused, each on a fresh runner with its own address, and
+handed to the build job as an artefact of the run (1 day). The chain is
+bounded by the file itself: four jobs, no loop, no re-run. The build job, on
+`ubuntu-24.04` (named rather than `ubuntu-latest`, so that the `osmium`
+package the manifests record changes on purpose), never talks to Geofabrik.
 
-1. downloads the region's PBF and `.poly` (`curl`, HTTPS, no redirect
-   followed), checks the `.md5`, and reads the extract's timestamp with
-   `osmium fileinfo -e`, whose UTC day is the build id (`yyyymmdd`; an
+1. `scripts/mapdata/fetch.sh`, in a fetch job, downloads the region's PBF and
+   `.poly` (`curl`, HTTPS, no redirect followed by curl), checks the `.md5`,
+   and records in `extract.json` the file's address, its MD5 from Geofabrik,
+   its SHA-256 and size, and the polygon's SHA-256. `build.sh` checks the
+   file's name, MD5 and SHA-256 and the polygon's SHA-256 against that record
+   before anything reads a byte (and `download-artifact` has checked the
+   hand-over's own digest), then reads the extract's timestamp
+   with `osmium fileinfo -e`, whose UTC day is the build id (`yyyymmdd`; an
    extract without a timestamp is refused). It takes the dated file of the
    newest extract (`belgium-261027.osm.pbf`), whose `.md5` cannot change
-   during the download: `-latest` redirects to it on `download.geofabrik.de`.
-   Germany and Europe Geofabrik sends to one mirror instead,
-   `ftp5.gwdg.de` (pinned in the script), which serves their `-latest` file
-   only and no checksum: the script downloads that file from the mirror and
-   checks it against the `.md5` of the dated file on Geofabrik with the same
-   size and `Last-Modified` (the mirror's copy of it; the last four days are
-   tried), and once more when the mirror rolled over to the next day during
-   the download. `--extract yymmdd` takes a dated file from Geofabrik
-   instead;
+   during the download. Geofabrik keeps each region in a directory of its own
+   (`europe/belgium/belgium-latest.osm.pbf`) and redirects the flat names it
+   had (`europe/belgium-latest.osm.pbf`) there; the script asks the flat
+   `-latest` name and follows at most three redirects itself
+   (`scripts/mapdata/geofabrik.sh`), each of which must lead to the region's
+   `-latest` or dated file on `download.geofabrik.de`, in either layout, or
+   to the region's `-latest` file on one of the two mirrors below; anything
+   else stops the build with the answer it received. Geofabrik writes most of
+   those redirects with the scheme `http`; the script never makes a request
+   over `http`: a redirect to one of those hosts and forms with the scheme
+   `http` is followed over `https` at the same host and path, the same form
+   on any other host or path is refused, and when the address over `https`
+   does not lead to the file the run stops with a message that names what
+   Geofabrik sent. A request is tried
+   again three times, ten seconds apart, with its reason in the log, only
+   when the host could not be resolved, the connection timed out or was lost,
+   or the answer was a 5xx; any other failure, a certificate failure
+   included, and any other answer stops the run at once with status 1. A
+   download that loses its connection (curl 18, a partial file, or 56, a
+   failure while receiving) is tried again in the same way, continuing
+   where the file stopped when the server allows it and from the start when
+   not, and the checksums afterwards judge the bytes. A
+   refused connection (curl exit 7: refused, or no route) to Geofabrik or a
+   mirror, on any request of the script, ends it at once with status 3 and is
+   not tried again from that runner: the next fetch job is the remedy, and the
+   fourth refusal fails the region's run (the others publish, and the servers
+   keep that region's previous build). `-latest` redirects to the
+   dated file on `download.geofabrik.de`. Germany and Europe Geofabrik sends
+   to a mirror instead, `ftp.gwdg.de` or `ftp5.gwdg.de` (pinned in the
+   script), which serves their `-latest` file only and no checksum: the
+   script downloads that file from the mirror and checks it against the
+   `.md5` of the dated file on Geofabrik with the same size and
+   `Last-Modified` (the mirror's copy of it; the last four days are tried),
+   and once more when the mirror rolled over to the next day during the
+   download. `--extract yymmdd` takes a dated file from Geofabrik instead (the
+   directory layout first, then the flat one); an offline test
+   (`scripts/mapdata-geofabrik.test.mjs`) covers every form accepted and
+   refused (`scripts/mapdata-fetch.test.mjs` covers `fetch.sh` and the check
+   `build.sh` makes);
 2. runs the `osmium` steps of §2.2 (Ubuntu's `osmium-tool` package);
 3. runs Planetiler 0.10.2's release jar (its SHA-256 pinned in `build.sh`)
    on the runner image's Temurin 21 with `--osm_path` and the paths of its
-   three sources, which `build.sh` fetches into a monthly Actions cache
-   itself: Natural Earth's package and the lake centrelines' release asset
-   pinned by SHA-256, the water polygons (regenerated upstream every day)
-   recorded in the manifest only; Planetiler downloads nothing;
+   three sources, which `build.sh` fetches itself, each checked against a
+   SHA-256 pinned in `build.sh`: Natural Earth's package and the water
+   polygons from the dated copies below, by their tags, and the lake
+   centrelines' release asset; a copy whose content is not the pin stops the
+   build (`scripts/mapdata-build-sources.test.mjs`). There is no cache of
+   the sources: it never hit, since GitHub removes entries unused for seven
+   days. Planetiler downloads nothing;
 4. writes `manifest.json` (the build id, and the size and SHA-256 of every
    file and of every chunk of a file over 1 GiB, cut by `chunks.sh`) and
    `SHA256SUMS`; the publishing job pushes the artefact (§4.2) with
@@ -802,19 +849,26 @@ the last step; a copy that fails a check stays in the package as an untagged
 version, which no tag, run or retention reaches, and the next run starts as if
 it had not been pushed. A tag is never moved, and nothing is pushed while the
 newest copy is of the file's day or later. The run prints each copy's tag and
-SHA-256, which the build pins. The job has `packages: write` only for this,
-and `retain.sh` refuses the two names as regions, so no publication of a
-region or retention touches a copy. The monthly build does not use the
-copies yet.
+SHA-256, which the build pins (`natural-earth-20220514` and
+`water-polygons-20261203` as of 3 December 2026). The job has
+`packages: write` only for this, and `retain.sh` refuses the two names as
+regions, so no publication of a region or retention touches a copy. The
+monthly build takes both from the package, by anonymous pull, and talks to no
+host but Geofabrik's and GitHub's; the coastline is as old as its copy, and a
+new copy and a new pin go in by a pull request, about every quarter.
 
 One build of a region runs at a time, and one publication of a region (a
 `concurrency` group each, which cancels nothing in progress: one runs, the
 next waits, and a third run of the same region cancels the waiting one). The
 publishing lives in a job of its own that never runs for
 `pull_request` (dispatch and the schedule only), and only that job gets
-`packages: write`, `id-token: write` and `attestations: write`; the build
-jobs keep the read-only token, so a pull request, a fork's included, can
-build a region but never publish one. A run on `main` (the schedule's, or a
+`packages: write`, `id-token: write` and `attestations: write`; the fetch and
+build jobs keep the read-only token, so a pull request, a fork's included,
+can build a region but never publish one. A dispatch with
+`simulate-refusals` from 1 to 4 makes that many fetch attempts of every region
+end as refused without a connection, to prove the chain and its final
+failure; it publishes nothing, and a scheduled or pull request run ignores
+the input. A run on `main` (the schedule's, or a
 dispatch) publishes every region it built; a dispatch on another branch
 publishes only the test region (`"fixture": true` in `regions.json`:
 Monaco) and builds the others without publishing them, since `<region>` is
@@ -1046,18 +1100,20 @@ windows processed meanwhile.
   tell GitHub that this node is interested in Belgium. This is worth
   stating in §12 and in `docs/transport.md` where the Overpass caveat is
   today.
-- **Supply chain.** Geofabrik is reached by the workflow only, over HTTPS
-  with the host pinned, the `.md5` checked (an integrity check, not a
-  signature: Geofabrik signs nothing). What the workflow produces is
+- **Supply chain.** Geofabrik is reached by the workflow's fetch jobs only,
+  over HTTPS with the host pinned, the `.md5` checked (an integrity check,
+  not a signature: Geofabrik signs nothing); the build job re-checks the
+  bytes against that `.md5` and against the SHA-256 the fetch job recorded
+  before it reads them (§4.1). What the workflow produces is
   attested; the node pulls by tag, verifies every blob's SHA-256 against the
   manifest and the manifest's digest, follows one known redirect, and
   refuses anything else. The build-time downloads are pinned by URL and
-  SHA-256 in the repository where the file is fixed: the Planetiler jar,
-  Natural Earth's package and the lake centrelines' release asset
-  (`scripts/mapdata/build.sh`, which checks them before Planetiler runs),
-  and the fonts and sprites (`scripts/map-assets.json`, task 4). The OSM
-  water polygons are regenerated upstream every day, so their URL is fixed
-  and their SHA-256 is recorded in each manifest, not pinned. The GPL tool
+  SHA-256 in the repository: the Planetiler jar, the lake centrelines'
+  release asset, and the dated copies of Natural Earth's package and of the
+  OSM water polygons in the map data package, which upstream regenerates every
+  day (`scripts/mapdata/build.sh`, which checks them before Planetiler runs),
+  and the fonts and sprites (`scripts/map-assets.json`, task 4). A copy
+  whose bytes are not its pin stops the build. The GPL tool
   runs at build time as a process; nothing of it is linked or shipped.
 - **Parsing untrusted bytes.** The loader and the tile router treat the
   files as data: bounded line length (1 MB), bounded nodes per way (10 000,

@@ -947,7 +947,7 @@ Trail keeps the roads, railways and stops of the regions in
 `MAP_DATA_REGIONS` (Belgium by default) on the server itself, so that map
 matching inside them needs no Overpass and tells no one where anyone was
 (docs/design/self-hosted-maps.md). The Map data workflow builds every region
-on the 1st of the month from Geofabrik's extract of OpenStreetMap and
+on the 4th of the month from Geofabrik's extract of OpenStreetMap and
 publishes it to `ghcr.io/jenspenneman/trail-mapdata`, a public package, so
 the server pulls it anonymously. The app pulls each region's newest build
 into the volume `trail-map`, checks every file against its SHA-256 and hands
@@ -1011,8 +1011,8 @@ The server itself checks only that every byte is what the registry's
 manifest says (integrity), not who built it: this command is the only check
 of a build's origin for now.
 
-**The workflow.** Actions › Map data. It runs on the 1st of every month at
-04:00 UTC; `gh workflow run mapdata.yml -f region=belgium` builds and
+**The workflow.** Actions › Map data. It runs on the 4th of every month at
+02:23 UTC; `gh workflow run mapdata.yml -f region=belgium` builds and
 publishes now (from `main`; from another branch it publishes Monaco only, the
 test region, and builds the others without publishing them). One build and
 one publication of a region run at a time: a second run waits, a third
@@ -1020,6 +1020,22 @@ cancels the waiting one. Each run keeps the newest three builds of a region
 in the package. Should its last step warn
 that old builds could not be deleted, the package's settings (Manage Actions
 access) must give the repository the Admin role.
+
+Geofabrik refuses connections from GitHub's runners on AWS, so each region
+first fetches its extract on an Arm runner (`ubuntu-24.04-arm`), up to four
+times, each time on a fresh runner and only when the attempt before was
+refused (curl exit 7). The run's summary has one line per attempt: the region,
+the attempt, the runner's system (Linux ARM64), its cloud and region when it
+can be read, the outcome (`fetched`, `refused` or `failed`), the time and the
+last line of fetch.sh's output. A region refused four times fails the run, which GitHub mails to the
+owner; the other regions publish, and the server keeps that region's previous
+build, which it warns about only after 90 days. Do not start the run again for
+a refused region before the cause is known: a failure other than a refusal
+(a checksum, a changed layout) ends the chain at once and a fresh runner does
+not remedy it. To see the chain work without a connection or a publication,
+`gh workflow run mapdata.yml -f region=monaco -f simulate-refusals=2` makes the
+first two attempts refused and the third real, and `-f simulate-refusals=4`
+ends red; neither publishes anything, from any branch.
 
 **The copies of the sources.** Actions › Map data sources (`gh workflow run
 mapdata-sources.yml`, from `main`; it has no schedule and no input) keeps a
@@ -1034,7 +1050,9 @@ tag and gets its tag only after its checks have passed, so a tagged copy is
 never replaced and a run that fails leaves no tag: its pushed copy stays as
 an untagged version that nothing uses (the owner may delete it under Packages ›
 trail-mapdata › the version), and the next run pushes the file again. The
-monthly build does not use the copies yet.
+monthly build takes both from the package, by the tags and SHA-256 pinned in
+`scripts/mapdata/build.sh`; a new copy goes into use by a pull request that
+changes the two pins, whose own Map data run builds Monaco with it.
 
 **A region built by hand** (Europe, which no runner can build, or a server
 without a route out): `scripts/mapdata/build.sh <region>` on a machine with

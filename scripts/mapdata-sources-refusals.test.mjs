@@ -140,12 +140,23 @@ test("a call that gets no answer is named, and the run ends with 1 and without a
 });
 
 test("an answer that is not understood is named, and the run ends with 1 and without a stack trace", () => {
+  const layer = `{"digest":"sha256:${sha256(waterZip)}","size":${Buffer.byteLength(waterZip)}}`;
   for (const [name, options, error] of /** @type {[string, Case, string][]} */ ([
     ["a token that is not JSON", { token: "<html>" }, "the token answer of ghcr.io is not JSON"],
     [
       "a manifest that is not JSON",
       { manifest: "<html>" },
       `the manifest of ${repository}@${pushedDigest} is not JSON`,
+    ],
+    [
+      "a manifest of two layers",
+      { layer: `${layer},${layer}` },
+      `the manifest of ${repository}@${pushedDigest} does not hold one layer`,
+    ],
+    [
+      "a manifest whose layer is nothing",
+      { layer: "null" },
+      `the manifest of ${repository}@${pushedDigest} does not hold one layer`,
     ],
   ])) {
     const result = run(options);
@@ -170,9 +181,7 @@ test("a tag that cannot be set is named, leaves no tag and prints no pin", () =>
 });
 
 test("a push that the registry does not show as it was, or that readers cannot pull, gets no tag", () => {
-  const layer = `{"digest":"sha256:${sha256(waterZip)}","size":${Buffer.byteLength(waterZip)}}`;
   const cases = /** @type {[string, Case, RegExp][]} */ ([
-    ["two layers", { layer: `${layer},${layer}` }, /the manifest of .* does not hold one layer/],
     [
       "another layer",
       { layer: `{"digest":"sha256:${"e".repeat(64)}","size":1}` },

@@ -4084,22 +4084,28 @@ minute).
 The weekly run only rebuilds the image: no tests run on a schedule.
 
 **Map data** (`.github/workflows/mapdata.yml`,
-`docs/design/self-hosted-maps.md` §4): on the 1st of every month (04:00 UTC)
+`docs/design/self-hosted-maps.md` §4): on the 4th of every month (02:23 UTC)
 for every region of `scripts/mapdata/regions.json`, on dispatch for the
 regions named (`region`, or `all`; `extract` takes Geofabrik's extract of a
 given day), and on Monaco for pull requests that change it or
-`scripts/mapdata/`. Job `build`, one per region and one build of a region at
-a time, runs `scripts/mapdata/build.sh` on `ubuntu-24.04` with Ubuntu's
+`scripts/mapdata/`. Each region is a chain of `mapdata-region.yml`, one
+build of a region at a time. Geofabrik refuses GitHub's runners on AWS, so
+`scripts/mapdata/fetch.sh` downloads the extract (checked against the `.md5`
+of the dated file on Geofabrik, which for Germany's and Europe's mirror is
+the dated file of the same size and time) on up to four `ubuntu-24.04-arm`
+jobs, each starting only when the one before ended with a refused connection
+and each on a fresh runner (any other failure ends the chain at once); the
+extract goes on as an artefact (1 day). Job `build` runs
+`scripts/mapdata/build.sh --fetched` on `ubuntu-24.04` with Ubuntu's
 osmium-tool and Planetiler 0.10.2 (its jar pinned by SHA-256) on the runner
-image's Temurin 21. The script takes the extract from Geofabrik (Germany's
-and Europe's from the one mirror Geofabrik sends them to, checked against
-the `.md5` of the dated file on Geofabrik with the same size and time),
-fetches Planetiler's sources into a monthly Actions cache (Natural Earth and
-the lake centrelines pinned by SHA-256, the daily water polygons recorded
-only), and writes the manifest with the build id and the SHA-256 of every
-file and chunk; the job hands the artefact on as an artefact of the run (7
-days) and may take 4 hours. Job `publish`, the only one with `packages`,
-`id-token` and `attestations: write`, one per region at a time and never for
+image's Temurin 21. It talks to no host but GitHub's: it checks the extract
+again (MD5 and SHA-256), takes Natural Earth and the water polygons from
+their pinned copies in the map data package and the lake centrelines pinned
+by SHA-256, has no cache, and writes the manifest with the build id and the
+SHA-256 of every file and chunk; the job hands the artefact on as an artefact
+of the run (7 days) and may take 4 hours. A hand-started run can simulate
+refusals (`simulate-refusals`); it publishes nothing. Job `publish`, the
+only one with `packages`, `id-token` and `attestations: write`, one per region at a time and never for
 a pull request, pushes it with ORAS 1.3.6 (its archive pinned by SHA-256)
 through `scripts/mapdata/publish.sh`, which checks the layers against the
 manifest before the push and the registry's manifest and tags after it,
