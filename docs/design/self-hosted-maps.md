@@ -785,6 +785,28 @@ on purpose):
 5. the publishing job deletes the region's builds beyond the newest three,
    with their attestations (`scripts/mapdata/retain.sh`).
 
+Two of the build's sources are fixed files on hosts the runners have not
+always reached: the OSM water polygons (osmdata.openstreetmap.de, a new file
+every day) and Natural Earth (naciscdn.org, unchanged since May 2022). A
+second workflow, Map data sources, started by hand about every quarter (it
+has no schedule and no input), keeps a dated copy of each in the same public
+package, one layer exactly as the host serves it, under the tags
+`water-polygons-<yyyymmdd>` and `natural-earth-<yyyymmdd>`, the day of the
+file's `Last-Modified`
+(`scripts/mapdata/pin-source.sh`). Before the push the file must be a sound
+zip with the members the build reads, and Natural Earth's SHA-256 must be the
+one `build.sh` pins. The file is pushed without a tag and checked by its
+digest: the registry's manifest must hold that one layer, and a pull of the
+blob without a login must give the same SHA-256. Only then is the tag set, as
+the last step; a copy that fails a check stays in the package as an untagged
+version, which no tag, run or retention reaches, and the next run starts as if
+it had not been pushed. A tag is never moved, and nothing is pushed while the
+newest copy is of the file's day or later. The run prints each copy's tag and
+SHA-256, which the build pins. The job has `packages: write` only for this,
+and `retain.sh` refuses the two names as regions, so no publication of a
+region or retention touches a copy. The monthly build does not use the
+copies yet.
+
 One build of a region runs at a time, and one publication of a region (a
 `concurrency` group each, which cancels nothing in progress: one runs, the
 next waits, and a third run of the same region cancels the waiting one). The

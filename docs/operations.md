@@ -1021,6 +1021,21 @@ in the package. Should its last step warn
 that old builds could not be deleted, the package's settings (Manage Actions
 access) must give the repository the Admin role.
 
+**The copies of the sources.** Actions › Map data sources (`gh workflow run
+mapdata-sources.yml`, from `main`; it has no schedule and no input) keeps a
+dated copy of the OSM water polygons and of Natural Earth in the same package,
+as `water-polygons-<yyyymmdd>` and `natural-earth-<yyyymmdd>`, so that the
+monthly build can depend on GitHub alone. Run it by hand about every quarter,
+not during a month away: the coastline is as old as its copy. A source whose
+newest copy is of the file's day or later is reported as unchanged. Each job
+prints and summarises the copy's tag and SHA-256 (`water-polygons-20261203
+sha256:<hex> <bytes> bytes`), which the build pins. A copy is pushed without a
+tag and gets its tag only after its checks have passed, so a tagged copy is
+never replaced and a run that fails leaves no tag: its pushed copy stays as
+an untagged version that nothing uses (the owner may delete it under Packages ›
+trail-mapdata › the version), and the next run pushes the file again. The
+monthly build does not use the copies yet.
+
 **A region built by hand** (Europe, which no runner can build, or a server
 without a route out): `scripts/mapdata/build.sh <region>` on a machine with
 osmium-tool, Java 21 and the disk, then copy the directory to the server and
