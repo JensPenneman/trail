@@ -21,6 +21,10 @@ DO $$ BEGIN RAISE EXCEPTION 'unknown mode'; END $$;
 \endif
 
 SET TIME ZONE 'UTC';
+-- The hourly directory export ends at 2 minutes; the whole export keeps the role's 30 minutes.
+\if :directory
+SET transaction_timeout = '2min';
+\endif
 BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
 -- The first statement takes the snapshot; clock_timestamp() runs after it.

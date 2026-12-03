@@ -4,7 +4,11 @@ import { inject } from "vitest";
 import { type Run, run } from "./run";
 
 const text = (name: string) => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
-const scripts = { export: text("export.sql"), role: text("p2-role.sql") };
+const scripts = {
+  export: text("export.sql"),
+  role: text("p2-role.sql"),
+  compare: text("compare.sql"),
+};
 
 /** psql in the run's server (or in `container`), as `user` on database `database`, fed `input`. */
 export function psql(
@@ -76,4 +80,18 @@ export function roleScript(
   };
   const args = Object.entries(variables).flatMap(([name, value]) => ["-v", `${name}=${value}`]);
   return psql(["-1", "-v", "ON_ERROR_STOP=1", ...args, "-f", "-"], scripts.role, { container });
+}
+
+/** compare.sql under the role with the given psql variables: its lines parsed, or the run when it failed. */
+export async function compareLines(
+  variables: Record<string, string> = {},
+  user: string = roleName,
+): Promise<Record<string, unknown>[]> {
+  const args = Object.entries(variables).flatMap(([name, value]) => ["-v", `${name}=${value}`]);
+  const result = await psql([...args, "-f", "-"], scripts.compare, { user });
+  if (result.code !== 0) throw new Error(`compare.sql: ${result.stderr}`);
+  return result.stdout
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
 }
