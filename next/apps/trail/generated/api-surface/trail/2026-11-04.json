@@ -11078,6 +11078,232 @@
       "input": {
         "access": "read-write",
         "fields": {
+          "day": {
+            "access": "read-write",
+            "kind": "date",
+            "optional": false,
+            "tag": 2
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "since": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-aPI0oxvC89TfOTfZUbcyllynW7yzKindkVQWplVih54",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "compareDay",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "ahead": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": false,
+            "tag": 2
+          },
+          "kinds": {
+            "access": "read-write",
+            "fields": {
+              "events": {
+                "access": "read-write",
+                "fields": {
+                  "n": {
+                    "access": "read-write",
+                    "kind": "integer",
+                    "optional": false,
+                    "tag": 1,
+                    "wide": false
+                  },
+                  "sha": {
+                    "access": "read-write",
+                    "kind": "string",
+                    "optional": false,
+                    "tag": 2
+                  }
+                },
+                "kind": "shape",
+                "optional": false,
+                "tag": 4
+              },
+              "positions": {
+                "access": "read-write",
+                "fields": {
+                  "n": {
+                    "access": "read-write",
+                    "kind": "integer",
+                    "optional": false,
+                    "tag": 1,
+                    "wide": false
+                  },
+                  "sha": {
+                    "access": "read-write",
+                    "kind": "string",
+                    "optional": false,
+                    "tag": 2
+                  }
+                },
+                "kind": "shape",
+                "optional": false,
+                "tag": 1
+              },
+              "trips": {
+                "access": "read-write",
+                "fields": {
+                  "n": {
+                    "access": "read-write",
+                    "kind": "integer",
+                    "optional": false,
+                    "tag": 1,
+                    "wide": false
+                  },
+                  "sha": {
+                    "access": "read-write",
+                    "kind": "string",
+                    "optional": false,
+                    "tag": 2
+                  }
+                },
+                "kind": "shape",
+                "optional": false,
+                "tag": 3
+              },
+              "visits": {
+                "access": "read-write",
+                "fields": {
+                  "n": {
+                    "access": "read-write",
+                    "kind": "integer",
+                    "optional": false,
+                    "tag": 1,
+                    "wide": false
+                  },
+                  "sha": {
+                    "access": "read-write",
+                    "kind": "string",
+                    "optional": false,
+                    "tag": 2
+                  }
+                },
+                "kind": "shape",
+                "optional": false,
+                "tag": 2
+              }
+            },
+            "kind": "shape",
+            "optional": false,
+            "tag": 3
+          },
+          "state": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 1,
+            "values": [
+              "live",
+              "removed",
+              "unknown"
+            ]
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-a-7w0Um0vAF2iyat_JQ1yPkO1vBlHKKFKGgmR0HrTZw",
+      "ref": "tracks.compareDay",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "inputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "compareDevices",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "devices": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "personTag": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 2
+                },
+                "removalWaiting": {
+                  "access": "read-write",
+                  "kind": "boolean",
+                  "optional": false,
+                  "tag": 3
+                },
+                "tag": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-41d-3QUyYpRGzhWDB6MSAbFQowFRMzvCK2uGrEIM1io",
+      "ref": "tracks.compareDevices",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
           "after": {
             "access": "read-write",
             "kind": "string",
@@ -11339,6 +11565,129 @@
       },
       "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
       "ref": "tracks.importRejects",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "sourceLogIds": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "kind": "integer",
+              "optional": false,
+              "wide": true
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-0W0P9st7ORvE9Gzeixk9SIBjPpyIiqtKjhDOD0UUz1Q",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "logCounts",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "entries": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "counts": {
+                  "access": "read-write",
+                  "fields": {
+                    "duplicates": {
+                      "access": "read-write",
+                      "kind": "integer",
+                      "optional": false,
+                      "tag": 3,
+                      "wide": false
+                    },
+                    "events": {
+                      "access": "read-write",
+                      "kind": "integer",
+                      "optional": false,
+                      "tag": 6,
+                      "wide": false
+                    },
+                    "locations": {
+                      "access": "read-write",
+                      "kind": "integer",
+                      "optional": false,
+                      "tag": 2,
+                      "wide": false
+                    },
+                    "records": {
+                      "access": "read-write",
+                      "kind": "integer",
+                      "optional": false,
+                      "tag": 1,
+                      "wide": false
+                    },
+                    "rejected": {
+                      "access": "read-write",
+                      "kind": "integer",
+                      "optional": false,
+                      "tag": 7,
+                      "wide": false
+                    },
+                    "trips": {
+                      "access": "read-write",
+                      "kind": "integer",
+                      "optional": false,
+                      "tag": 5,
+                      "wide": false
+                    },
+                    "visits": {
+                      "access": "read-write",
+                      "kind": "integer",
+                      "optional": false,
+                      "tag": 4,
+                      "wide": false
+                    }
+                  },
+                  "kind": "shape",
+                  "optional": true,
+                  "tag": 2
+                },
+                "sourceLogId": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 1,
+                  "wide": false
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-vGCdaKl_1I7KwuyAwI6LLNrwR_dAJr08xkSIO7OihMQ",
+      "ref": "tracks.logCounts",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -15088,7 +15437,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-hqzNu0Mwyj_C-UJuqHchkm-CpjPYXOjs3zjxKNhzw5g",
+  "hash": "sha256-JgGJlvQbYcjQCog_9Zpizb-HSo-ZbDNe2mUahiGJdRg",
   "modules": [
     {
       "id": "core",

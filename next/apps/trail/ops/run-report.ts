@@ -1,0 +1,168 @@
+import { deviceTag } from '@trail-next/module-tracks/device-tag';
+import { codeOf } from '../duties/call.ts';
+import { openOnDemand } from './open-on-demand.ts';
+import type { Invoke } from './operator.ts';
+import { Refusal } from './refusal.ts';
+import { isLineKind, lineOk } from './report-forms.ts';
+
+type Line = Record<string, unknown>;
+
+/** The ids one `tracks.logCounts` call takes. */
+const logBatch = 168;
+const countedKinds = ['device', 'pending', 'erasure', 'day', 'ingest', 'gap', 'lost'] as const;
+
+/** What the shadow needs of production's lines: the snapshot's time, the device-days and the log ids. */
+interface Stream {
+  snapshotAt: string;
+  days: { deviceId: string; day: string }[];
+  logIds: Set<number>;
+}
+
+const iso = (instant: unknown) =>
+  Temporal.Instant.from(String(instant)).toString({ fractionalSecondDigits: 3 });
+
+/**
+ * Echoes production's lines as they come, each one checked (a known kind of `p.*`, its members and
+ * types, `p.head` first, nothing after `p.end`, and `p.end`'s counts equal to the lines met); a
+ * stream that does not end with `p.end` is refused. Throws a refusal with a code, never a value.
+ */
+async function readStream(input: AsyncIterable<string>, print: (text: string) => void) {
+  const stream: Stream = { snapshotAt: '', days: [], logIds: new Set() };
+  const met = Object.fromEntries(countedKinds.map((kind) => [kind, 0]));
+  let number = 0;
+  let ended = false;
+  for await (const text of input) {
+    print(text);
+    number += 1;
+    if (ended) throw new Refusal('after_end');
+    let line: Line;
+    try {
+      line = JSON.parse(text) as Line;
+    } catch {
+      throw new Refusal('line_json');
+    }
+    const kind = line?.line;
+    if (!isLineKind(kind) || !kind.startsWith('p.')) throw new Refusal('line_unknown');
+    if (!lineOk(kind, line)) throw new Refusal('line_form');
+    if ((number === 1) !== (kind === 'p.head')) throw new Refusal('line_order');
+    if (kind === 'p.head') stream.snapshotAt = String(line.snapshotAt);
+    if (kind === 'p.day')
+      stream.days.push({ deviceId: String(line.deviceId), day: String(line.day) });
+    if (kind === 'p.ingest' || kind === 'p.lost') {
+      if (line.logId !== null) stream.logIds.add(Number(line.logId));
+    }
+    const name = kind.slice(2);
+    if (name in met) met[name] = (met[name] ?? 0) + 1;
+    if (kind === 'p.end') {
+      ended = true;
+      const counts = line.counts as Record<string, number>;
+      if (countedKinds.some((name) => counts[name] !== met[name])) throw new Refusal('end_counts');
+    }
+  }
+  if (!ended) throw new Refusal('no_end');
+  return stream;
+}
+
+type Duties = Record<string, number | Temporal.Instant | undefined>;
+
+/** The duties the shadow still owes, each as a count and the age in whole seconds of the oldest. */
+function dutiesOf(owed: Duties, now: Temporal.Instant) {
+  const duty = (name: string) => {
+    const oldest = owed[`${name}OldestAt`];
+    return {
+      waiting: Number(owed[`${name}Waiting`]),
+      oldestAgeS:
+        oldest === undefined
+          ? null
+          : Math.max(
+              0,
+              Math.floor(
+                (now.epochMilliseconds - Temporal.Instant.from(String(oldest)).epochMilliseconds) /
+                  1000,
+              ),
+            ),
+    };
+  };
+  return {
+    erasures: duty('erasures'),
+    destructions: duty('destructions'),
+    rangeDeletions: duty('rangeDeletions'),
+  };
+}
+
+/** The lines the shadow answers with: its state, its devices, each device-day, the log counts. */
+async function answers(invoke: Invoke, stream: Stream, now: Temporal.Instant): Promise<Line[]> {
+  const status = (await invoke('tracks.seedStatus', {})) as {
+    seeded: boolean;
+    seededSnapshotAt?: Temporal.Instant;
+    sync?: Record<string, unknown>;
+  };
+  const owed = (await invoke('tracks.mirrorDuties', {})) as Duties;
+  const { devices } = (await invoke('tracks.compareDevices', {})) as { devices: unknown[] };
+  const lines: Line[] = [
+    {
+      line: 's.head',
+      seeded: status.seeded,
+      snapshotAt: status.seededSnapshotAt === undefined ? null : iso(status.seededSnapshotAt),
+      sync:
+        status.sync === undefined
+          ? null
+          : { ...status.sync, readAt: iso(status.sync.readAt), at: iso(status.sync.at) },
+      duties: dutiesOf(owed, now),
+    },
+    { line: 's.devices', devices },
+  ];
+  const since = Temporal.Instant.from(stream.snapshotAt);
+  for (const { deviceId, day } of stream.days) {
+    const answer = (await invoke('tracks.compareDay', {
+      deviceId,
+      day: Temporal.PlainDate.from(day),
+      since,
+    })) as { state: string; ahead: boolean; kinds: Line };
+    const { state, ahead, kinds } = answer;
+    lines.push({ line: 's.day', tag: deviceTag(deviceId), day, state, ahead, ...kinds });
+  }
+  const ids = [...stream.logIds].sort((a, b) => a - b);
+  for (let from = 0; from < ids.length; from += logBatch) {
+    const { entries } = (await invoke('tracks.logCounts', {
+      sourceLogIds: ids.slice(from, from + logBatch).map(BigInt),
+    })) as { entries: { sourceLogId: number; counts?: Line }[] };
+    lines.push({
+      line: 's.log',
+      entries: entries.map(({ sourceLogId, counts }) => ({ sourceLogId, counts: counts ?? null })),
+    });
+  }
+  const logs = lines.filter((line) => line.line === 's.log').length;
+  lines.push({ line: 's.end', counts: { day: stream.days.length, log: logs } });
+  return lines;
+}
+
+/**
+ * Mode `report` of the shadow's ops program (the comparer's hourly run reaches it by `docker exec`):
+ * reads production's lines from standard input, echoes each unchanged, and once `p.end` has come
+ * appends the shadow's lines (`s.*`, report-forms.ts): its state, its devices, what it holds of
+ * each device-day production names (counts and digests, never a device id: a line is named by the
+ * device's tag and the day) and the counts of the log entries production names. A stream the form
+ * refuses, or an answer the shadow refuses, ends in one `s.error { code }` and exit 1.
+ */
+export async function runReport(
+  input: AsyncIterable<string>,
+  print: (text: string) => void,
+  env: Readonly<Record<string, string | undefined>>,
+  deps: { now?: () => Temporal.Instant; open?: typeof openOnDemand } = {},
+): Promise<number> {
+  let operator: Awaited<ReturnType<typeof openOnDemand>> | undefined;
+  try {
+    const stream = await readStream(input, print);
+    operator = await (deps.open ?? openOnDemand)(env);
+    const lines = await answers(operator.invoke, stream, (deps.now ?? Temporal.Now.instant)());
+    for (const line of lines) print(JSON.stringify(line));
+    return 0;
+  } catch (error) {
+    const code = error instanceof Refusal ? error.code : (codeOf(error) ?? 'failed');
+    print(JSON.stringify({ line: 's.error', code }));
+    return 1;
+  } finally {
+    await operator?.stop();
+  }
+}

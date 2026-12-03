@@ -23,6 +23,26 @@
       "@keelwerk/source": "./src/lib/message-mac.ts",
       "types": "./dist/src/lib/message-mac.d.ts",
       "default": "./dist/src/lib/message-mac.js"
+    },
+    "./device-tag": {
+      "@keelwerk/source": "./src/lib/device-tag.ts",
+      "types": "./dist/src/lib/device-tag.d.ts",
+      "default": "./dist/src/lib/device-tag.js"
+    },
+    "./person-tag": {
+      "@keelwerk/source": "./src/lib/person-tag.ts",
+      "types": "./dist/src/lib/person-tag.d.ts",
+      "default": "./dist/src/lib/person-tag.js"
+    },
+    "./digest-of": {
+      "@keelwerk/source": "./src/lib/digest-of.ts",
+      "types": "./dist/src/lib/digest-of.d.ts",
+      "default": "./dist/src/lib/digest-of.js"
+    },
+    "./record-text": {
+      "@keelwerk/source": "./src/lib/record-text.ts",
+      "types": "./dist/src/lib/record-text.d.ts",
+      "default": "./dist/src/lib/record-text.js"
     }
   },
   "publishConfig": {
@@ -42,6 +62,22 @@
       "./message-mac": {
         "types": "./dist/src/lib/message-mac.d.ts",
         "default": "./dist/src/lib/message-mac.js"
+      },
+      "./device-tag": {
+        "types": "./dist/src/lib/device-tag.d.ts",
+        "default": "./dist/src/lib/device-tag.js"
+      },
+      "./person-tag": {
+        "types": "./dist/src/lib/person-tag.d.ts",
+        "default": "./dist/src/lib/person-tag.js"
+      },
+      "./digest-of": {
+        "types": "./dist/src/lib/digest-of.d.ts",
+        "default": "./dist/src/lib/digest-of.js"
+      },
+      "./record-text": {
+        "types": "./dist/src/lib/record-text.d.ts",
+        "default": "./dist/src/lib/record-text.js"
       }
     }
   },
