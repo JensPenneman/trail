@@ -8,6 +8,7 @@ import { logEntry } from './entities/log-entry.ts';
 import { mirrorDelivery } from './entities/mirror-delivery.ts';
 import { rangeDeletion } from './entities/range-deletion.ts';
 import { reject } from './entities/reject.ts';
+import { seedImport } from './entities/seed-import.ts';
 import { seedState } from './entities/seed-state.ts';
 import { trackHour } from './entities/track-hour.ts';
 
@@ -23,6 +24,7 @@ const tracksBaseDef = defineModuleBase({
     mirrorDelivery,
     rangeDeletion,
     reject,
+    seedImport,
     seedState,
     trackHour,
   },

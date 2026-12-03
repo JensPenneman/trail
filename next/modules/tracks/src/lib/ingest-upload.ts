@@ -12,6 +12,7 @@ import { answerText } from './overland/answer-text.ts';
 import { readUpload } from './overland/read-upload.ts';
 import { pendingDeletions } from './pending-deletions.ts';
 import { randomRowId } from './random-row-id.ts';
+import { sortKeys } from './sort-keys.ts';
 import { visibleContent } from './visible-content.ts';
 
 /** How many hour rows one load asks for: far below the framework's cut of 1,000 rows. */
@@ -111,7 +112,7 @@ export function* ingestUpload(
         id: yield* randomRowId(ctx),
         ...owner,
         reason,
-        record: JSON.stringify(record),
+        record: JSON.stringify(sortKeys(record)),
         receivedAt: message.receivedAt,
       }),
     );

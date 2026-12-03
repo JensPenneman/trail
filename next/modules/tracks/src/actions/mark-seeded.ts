@@ -4,11 +4,11 @@ import { seedStateId } from '../lib/seed-state-id.ts';
 
 /** Records that the shadow holds the seed of production (the seed's last step, run by an operator); a second call changes nothing. */
 export const markSeeded = defineCommand(tracksBase, {
-  input: shape({ dumpAt: field.instant() }),
+  input: shape({ snapshotAt: field.instant() }),
   execution: 'sync',
   principal: 'operator',
   *decide(input, ctx) {
     if (yield* ctx.load.tracks.seedState.exists({ id: seedStateId })) return [];
-    return [ctx.write.tracks.seedState.create({ id: seedStateId, dumpAt: input.dumpAt })];
+    return [ctx.write.tracks.seedState.create({ id: seedStateId, snapshotAt: input.snapshotAt })];
   },
 });

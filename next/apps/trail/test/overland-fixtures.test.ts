@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { largestUpload, mostRecordsUpload } from './support/large-uploads.ts';
 import { receiptFor } from './support/mirror-checks.ts';
 import { uploadFixtures } from './support/overland-fixtures.ts';
+import { withSortedFreeMembers } from './support/sorted-free-members.ts';
 import { startShadow } from './support/start-shadow.ts';
 import {
   deviceIdOf,
@@ -74,7 +75,10 @@ describe("production's own reader, database and answers, run on made-up uploads 
         // A large upload is held against the digest of what production's reader made of it, a small one record for record.
         if (typeof expected === 'string')
           expect(sha256Of(String(hours[hour])), hour).toBe(expected);
-        else expect(hours[hour], hour).toBe(JSON.stringify(expected));
+        else
+          expect(hours[hour], hour).toBe(
+            JSON.stringify(withSortedFreeMembers(expected as Record<string, unknown>)),
+          );
       }
     });
   });

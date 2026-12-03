@@ -8,7 +8,11 @@
 # public address. The database volume is created once by hand, `docker volume create
 # trail-next-db`, and listed as trusted by the app's settings.
 #
-# Variables, set in the app's settings: POSTGRES_PASSWORD and KEELWERK_MASTER_KEY.
+# Variables, set in the app's settings: POSTGRES_PASSWORD (the cluster's superuser, held by `db` and
+# `roles` only), TRAIL_OWNER_PASSWORD and TRAIL_APP_PASSWORD (the two roles `roles` creates; 64 hex
+# characters each, they sit inside urls) and KEELWERK_MASTER_KEY. The order of a deploy: `db`, then
+# `roles` (the one-shot that creates the database and its two roles), then `migrate` (the one-shot that
+# applies the migration files as the owner), then `app`.
 
 name: trail-next
 
@@ -18,12 +22,23 @@ x-logging: &logging
     max-size: 10m
     max-file: "5"
 
+# the image of `app` and `migrate`
+x-image: &image
+  build:
+    context: ..
+    dockerfile: Dockerfile
+  image: trail-next-local:${LAUNCHWAY_COMMIT_SHA_SHORT:-dev}
+
+# The three database addresses of a process of keelwerk: the application role runs every unit and
+# owns nothing; every start also provisions the control namespace, which only the owner may do.
+x-database-urls: &database-urls
+  KEELWERK_OWNER_URL: postgres://trail_owner:${TRAIL_OWNER_PASSWORD:?set TRAIL_OWNER_PASSWORD}@db:5432/trail_next
+  KEELWERK_CONTROL_URL: postgres://trail_app:${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}@db:5432/trail_next
+  KEELWERK_DATA_URL: postgres://trail_app:${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}@db:5432/trail_next
+
 services:
   app:
-    build:
-      context: ..
-      dockerfile: Dockerfile
-    image: trail-next-local:${LAUNCHWAY_COMMIT_SHA_SHORT:-dev}
+    <<: *image
     restart: unless-stopped
     init: true
     # keelwerk's own limit to stop: it drains first
@@ -31,9 +46,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
-      KEELWERK_CONTROL_URL: postgres://trail:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/trail
-      KEELWERK_DATA_URL: postgres://trail:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/trail
+      <<: *database-urls
       KEELWERK_MASTER_KEY: ${KEELWERK_MASTER_KEY:?set KEELWERK_MASTER_KEY}
     # the database only; Launchway adds the proxy network
     networks: [backend]
@@ -52,12 +68,34 @@ services:
     memswap_limit: 768m
     logging: *logging
 
+  # applies the migration files of the modules as the owner, then ends
+  migrate:
+    <<: *image
+    restart: "no"
+    init: true
+    depends_on:
+      roles:
+        condition: service_completed_successfully
+    environment:
+      <<: *database-urls
+    command: ["./node_modules/.bin/keelwerk", "db", "apply", "--config", ".launchway/deployment.ts"]
+    # a finished one-shot is never sick: the image's health check does not apply to it
+    healthcheck:
+      disable: true
+    networks: [backend]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
   db:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: trail
-      POSTGRES_DB: trail
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       # libc-independent collation, as in production Trail's database
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8
@@ -74,11 +112,68 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U trail -d trail"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 10s
       timeout: 5s
       start_period: 30s
       retries: 5
+    logging: *logging
+
+  # Creates the database and its two roles, then ends (the cluster's superuser, from the environment
+  # only). The passwords are read by psql from its own environment (\getenv), so they stand on no
+  # command line and in no Cmd of the container; statement logging is off for the session, and an
+  # error shows no statement (VERBOSITY terse), so no log of the server or of this container holds
+  # one. `trail_owner` owns the database and applies the schema, `trail_app` owns nothing and runs
+  # every unit of work: neither is a superuser or may bypass row-level security. The script makes
+  # the same state again whenever it runs; it fails if `trail_app` owns a database, a schema or a table.
+  roles:
+    image: postgres:18-alpine
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      TRAIL_OWNER_PASSWORD: ${TRAIL_OWNER_PASSWORD:?set TRAIL_OWNER_PASSWORD}
+      TRAIL_APP_PASSWORD: ${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
+        \set VERBOSITY terse
+        SET log_statement = none;
+        SET log_min_error_statement = panic;
+        \getenv owner_password TRAIL_OWNER_PASSWORD
+        \getenv app_password TRAIL_APP_PASSWORD
+        SELECT 'CREATE ROLE trail_owner LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION'
+          WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'trail_owner') \gexec
+        SELECT 'CREATE ROLE trail_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION'
+          WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'trail_app') \gexec
+        ALTER ROLE trail_owner PASSWORD :'owner_password';
+        ALTER ROLE trail_app PASSWORD :'app_password';
+        SELECT 'CREATE DATABASE trail_next OWNER trail_owner'
+          WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'trail_next') \gexec
+        REVOKE ALL ON DATABASE trail_next FROM PUBLIC;
+        REVOKE ALL ON DATABASE postgres FROM PUBLIC;
+        REVOKE ALL ON DATABASE template1 FROM PUBLIC;
+        GRANT CONNECT ON DATABASE trail_next TO trail_app;
+        \c trail_next
+        SELECT (CASE WHEN count(*) = 0 THEN '0' ELSE 'trail_app owns a database, a schema or a relation' END)::int
+          FROM (
+            SELECT 1 FROM pg_database WHERE datdba = 'trail_app'::regrole
+            UNION ALL SELECT 1 FROM pg_namespace WHERE nspowner = 'trail_app'::regrole
+            UNION ALL SELECT 1 FROM pg_class WHERE relowner = 'trail_app'::regrole
+          ) AS owned;
+        SQL
+    networks: [backend]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
 
 networks:

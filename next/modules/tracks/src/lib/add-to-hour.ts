@@ -1,11 +1,7 @@
+import { byKey } from './by-key.ts';
 import type { ByList, HourContent, Stored } from './hour-content.ts';
 import { hourLists } from './hour-lists.ts';
 import { keyOf } from './key-of.ts';
-
-const byKey = (a: Stored, b: Stored): number => {
-  const [x, y] = [keyOf(a), keyOf(b)];
-  return Number(x > y) - Number(x < y);
-};
 
 /**
  * An hour's content with the records of an upload added: a record whose key is already stored is

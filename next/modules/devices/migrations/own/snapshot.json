@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "devices.device": {
+      "events": {},
+      "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "app": {
+          "codec": null,
+          "column": "app",
+          "constraints": {
+            "values": ["overland", "owntracks", "traccar", "osmand", "gpslogger"]
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "enum",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "pendingPreset": {
+          "codec": null,
+          "column": "pending_preset",
+          "constraints": {
+            "values": ["balanced", "balanced-plus", "high-resolution", "battery-saver"]
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "enum",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 3,
+          "unique": false
+        },
+        "personId": {
+          "codec": null,
+          "column": "person_id",
+          "constraints": {},
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "ref",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": {
+            "entity": "people.person",
+            "foreignKey": true
+          },
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 1,
+          "unique": false
+        }
+      },
+      "history": "chain",
+      "mergeState": false,
+      "renames": []
+    }
+  },
+  "format": "keelwerk.snapshot/1",
+  "tables": [
+    {
+      "columns": [
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "tenant_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "created_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "updated_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "archived_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": 1,
+          "field": null,
+          "kind": "integer",
+          "name": "version",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hlc",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hash",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "kw_erased_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "personId",
+          "kind": "ref",
+          "name": "person_id",
+          "nullable": false
+        },
+        {
+          "constraints": {
+            "values": ["overland", "owntracks", "traccar", "osmand", "gpslogger"]
+          },
+          "default": null,
+          "field": "app",
+          "kind": "enum",
+          "name": "app",
+          "nullable": false
+        },
+        {
+          "constraints": {
+            "values": ["balanced", "balanced-plus", "high-resolution", "battery-saver"]
+          },
+          "default": null,
+          "field": "pendingPreset",
+          "kind": "enum",
+          "name": "pending_preset",
+          "nullable": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": ["tenant_id", "person_id"],
+          "name": "devices__device__person_id_fk",
+          "references": {
+            "columns": ["tenant_id", "id"],
+            "table": "people__person"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "columns": ["tenant_id", "person_id"],
+          "method": "btree",
+          "name": "devices__device__person_id_ix",
+          "unique": false,
+          "where": null
+        }
+      ],
+      "name": "devices__device",
+      "primaryKey": ["tenant_id", "id"],
+      "scoped": "tenant"
+    }
+  ],
+  "track": "devices",
+  "version": 1
+}

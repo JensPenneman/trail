@@ -1,0 +1,107 @@
+import { env } from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { docker, dockerLogs } from './docker.ts';
+
+const composeFile = fileURLToPath(new URL('../../../../.launchway/compose.yaml', import.meta.url));
+
+interface Service {
+  readonly image: string;
+  readonly entrypoint: readonly string[];
+  readonly command: readonly string[];
+  readonly environment: Readonly<Record<string, string>>;
+  readonly readOnly: boolean;
+  readonly capDrop: readonly string[];
+  readonly securityOpt: readonly string[];
+  readonly tmpfs: readonly string[];
+  readonly healthcheck?: { readonly disable?: boolean };
+}
+
+/** The names `docker compose config` prints for what `Service` calls readOnly, capDrop and securityOpt. */
+type Names = { readonly [Field in 'read_only']?: boolean } & {
+  readonly [Field in 'cap_drop' | 'security_opt']?: readonly string[];
+};
+
+/** The environment a compose file of the shadow needs to be read: the variables of its settings. */
+const composeEnv = (passwords: Passwords): NodeJS.ProcessEnv =>
+  Object.fromEntries([
+    ...Object.entries(env),
+    ['POSTGRES_PASSWORD', passwords.superuser],
+    ['TRAIL_OWNER_PASSWORD', passwords.owner],
+    ['TRAIL_APP_PASSWORD', passwords.app],
+    ['KEELWERK_MASTER_KEY', 'made-up-master-key'],
+  ]);
+
+/** The passwords of a server of the tests (made up for the run): its superuser, `trail_owner` and `trail_app`. */
+export interface Passwords {
+  readonly superuser: string;
+  readonly owner: string;
+  readonly app: string;
+}
+
+/** The services of the shadow's compose file as `docker compose config` reads them. */
+export async function composeServices(passwords: Passwords) {
+  const config = await docker(
+    ['compose', '-f', composeFile, 'config', '--format', 'json'],
+    composeEnv(passwords),
+  );
+  const { services } = JSON.parse(config) as {
+    services: Record<string, Omit<Service, 'readOnly' | 'capDrop' | 'securityOpt'> & Names>;
+  };
+  return Object.fromEntries(
+    Object.entries(services).map(([name, service]) => [
+      name,
+      {
+        ...service,
+        readOnly: service.read_only === true,
+        capDrop: service.cap_drop ?? [],
+        securityOpt: service.security_opt ?? [],
+        tmpfs: service.tmpfs ?? [],
+      },
+    ]),
+  );
+}
+
+/**
+ * Runs the `roles` service of the shadow's compose file as the file defines it (its image, entrypoint,
+ * command, environment and hardening: read-only root, dropped capabilities, security options, tmpfs)
+ * against the server of `containerId`, in that container's network, where its host `db` is the
+ * loopback address. The passwords reach the container through its environment
+ * only (the docker command line names the variables, not their values). Answers the exit code, what
+ * the container printed, and the command and entrypoint it was created with; the container is removed.
+ */
+export async function runRoles(containerId: string, passwords: Passwords) {
+  const roles = (await composeServices(passwords)).roles;
+  if (roles === undefined) throw new Error("The shadow's compose file has no roles service.");
+  const environment = Object.fromEntries([
+    ...Object.entries(roles.environment),
+    ['PGHOST', '127.0.0.1'],
+  ]);
+  const created = await docker(
+    [
+      ...['create', '--network', `container:${containerId}`],
+      ...(roles.readOnly ? ['--read-only'] : []),
+      ...roles.capDrop.flatMap((capability) => ['--cap-drop', capability]),
+      ...roles.securityOpt.flatMap((option) => ['--security-opt', option]),
+      ...roles.tmpfs.flatMap((path) => ['--tmpfs', path]),
+      ...Object.keys(environment).flatMap((name) => ['--env', name]),
+      ...['--entrypoint', roles.entrypoint[0] ?? ''],
+      roles.image,
+      ...roles.entrypoint.slice(1),
+      ...roles.command,
+    ],
+    { ...env, ...environment },
+  );
+  try {
+    await docker(['start', created]);
+    const code = Number(await docker(['wait', created]));
+    const output = await dockerLogs(created);
+    const inspect = (path: string) => docker(['inspect', '--format', `{{json ${path}}}`, created]);
+    const cmd = [
+      ...(JSON.parse(await inspect('.Config.Entrypoint')) as string[]),
+      ...(JSON.parse(await inspect('.Config.Cmd')) as string[]),
+    ];
+    return { code, output, cmd };
+  } finally {
+    await docker(['rm', '--force', created]);
+  }
+}

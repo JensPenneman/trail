@@ -133,7 +133,7 @@ export async function startShadow(
       }),
     markSeeded: () =>
       operator.invoke('tracks.markSeeded', {
-        dumpAt: Temporal.Instant.from('2026-11-30T11:00:00Z'),
+        snapshotAt: Temporal.Instant.from('2026-11-30T11:00:00Z'),
       }),
   };
 }

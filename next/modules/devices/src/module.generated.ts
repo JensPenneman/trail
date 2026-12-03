@@ -15,6 +15,7 @@ const devicesDef = defineModule(devicesBase, {
     presetDelivered: { system: presetDeliveredSystem },
     removeDevice: { system: removeDeviceSystem },
   },
+  migrations: new URL('../migrations/', import.meta.url),
 });
 
 export interface Devices extends ModuleType<typeof devicesDef> {}

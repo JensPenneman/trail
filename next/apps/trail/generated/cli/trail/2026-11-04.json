@@ -2555,8 +2555,92 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "text",
+          "name": "rows",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.importDeliveries",
+      "route": "call tracks.importDeliveries",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "text",
+          "name": "hours",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.importHours",
+      "route": "call tracks.importHours",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "text",
+          "name": "rows",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.importLogEntries",
+      "route": "call tracks.importLogEntries",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "text",
+          "name": "rows",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.importRejects",
+      "route": "call tracks.importRejects",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "instant",
-          "name": "dump-at",
+          "name": "snapshot-at",
           "required": true
         }
       ],
@@ -2671,6 +2755,77 @@
       "ref": "tracks.purgeRemoved",
       "route": "call tracks.purgeRemoved",
       "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "instant",
+          "name": "snapshot-at",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.person",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.device",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.position",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.visit",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.trip",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.event",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.reject",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.log",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "counts.outbox",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.recordImport",
+      "route": "call tracks.recordImport",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.seedStatus",
+      "route": "call tracks.seedStatus",
+      "scope": "tenant"
     }
   ],
   "commonFlags": [
@@ -2692,5 +2847,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-V8hOG3lhl_zcyPA-m_q6Wy4c_hwjQcDnma1Pc4eS6lg"
+  "surface": "sha256-DR9v-iL9KNGpifIksFhRX_eK_zEDWxsJlAR8Pl9xhGo"
 }

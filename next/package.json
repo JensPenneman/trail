@@ -14,7 +14,8 @@
     "build": "keelwerk build",
     "generate": "keelwerk generate",
     "signatures": "pnpm audit signatures",
-    "check": "biome ci . && knip && tsc -b && vitest run && keelwerk generate --check && pnpm signatures"
+    "check": "biome ci . && knip && tsc -b && vitest run && keelwerk generate --check && pnpm migrations && pnpm signatures",
+    "migrations": "keelwerk db check && test \"$(keelwerk db plan --output json)\" = \"[]\""
   },
   "dependencies": {
     "@keelwerk/adapter-postgres": "0.3.0",
