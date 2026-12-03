@@ -20,3 +20,11 @@ allowBuilds:
   cpu-features: false
   protobufjs: false
   ssh2: false
+
+# glob and minimatch have open advisories in the chain @keelwerk/testing > testcontainers > archiver >
+# archiver-utils > glob > minimatch, and no release of testcontainers is free of them. The patched
+# releases keep the calls the chain makes; keelwerk carries the same pair. Drop both lines when
+# testcontainers no longer reaches the vulnerable versions.
+overrides:
+  "glob@>=9.0.0 <14.0.2": 14.0.6
+  "minimatch@<11.0.1": 11.0.9
