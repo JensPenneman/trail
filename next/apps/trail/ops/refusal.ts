@@ -11,9 +11,3 @@ export class Refusal extends Error {
     this.lineNumber = at?.number;
   }
 }
-
-/** The code of an error of the shadow (a refused command), if it has one: never its text. */
-export const codeOf = (error: unknown): string | undefined =>
-  typeof (error as { code?: unknown }).code === 'string'
-    ? (error as { code: string }).code
-    : undefined;

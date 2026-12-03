@@ -9,13 +9,22 @@ import type { PostgresServer } from './server.ts';
 const nextDir = fileURLToPath(new URL('../../../../', import.meta.url));
 const run = promisify(execFile);
 
-/** The deployment file's definition for these variables (the file is read where it lies, not compiled with the tests). */
-async function deploymentFor(variables: Record<string, string | undefined>) {
+/** The deployment file's definition for these variables (the file is read where it lies, not compiled with the tests), without the infrastructure entries named in `without`. */
+export async function deploymentFor(
+  variables: Record<string, string | undefined>,
+  without: readonly string[],
+) {
   const file = new URL('../../../../.launchway/deployment.ts', import.meta.url);
   const { deploymentOf } = (await import(file.href)) as {
     deploymentOf: (given: typeof variables) => DeploymentDefinition;
   };
-  return deploymentOf(variables);
+  const deployment = deploymentOf(variables);
+  return {
+    ...deployment,
+    infrastructure: deployment.infrastructure.filter(
+      (entry) => !without.includes((entry as { id: string }).id),
+    ),
+  };
 }
 
 /** The variables of a process of the shadow on `database` of the server, as its compose file gives them (the three urls, the master key), with the passwords of the roles. */
@@ -47,10 +56,15 @@ export async function applyMigrations(variables: Record<string, string>) {
   );
 }
 
-/** Starts a process of the shadow as `keelwerk start` does (`all`) or as the ops program does (`serve`), with no listener. */
+/** Starts a process of the shadow as `keelwerk start` does (`all`) or as the ops program does (`serve`), with no listener; `without` names infrastructure entries to leave out (the erasure worker, for an erasure that stays unfinished). */
 export async function startReal(
   variables: Record<string, string | undefined>,
   role: 'all' | 'serve' = 'all',
+  without: readonly string[] = [],
 ): Promise<Runtime> {
-  return startRuntime(await deploymentFor(variables), { role, listen: false, env: variables });
+  return startRuntime(await deploymentFor(variables, without), {
+    role,
+    listen: false,
+    env: variables,
+  });
 }

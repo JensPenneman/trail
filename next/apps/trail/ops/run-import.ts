@@ -1,6 +1,7 @@
+import { codeOf } from '../duties/call.ts';
 import { type Invoke, openOperator } from './operator.ts';
 import { type ReadSummary, readExport } from './read-export.ts';
-import { codeOf, Refusal } from './refusal.ts';
+import { Refusal } from './refusal.ts';
 import { stateChecks } from './state-checks.ts';
 
 interface Status {

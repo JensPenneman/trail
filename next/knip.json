@@ -5,7 +5,13 @@
       "entry": [".launchway/deployment.ts", ".launchway/launchway.ts"]
     },
     "apps/trail": {
-      "entry": ["src/**/*.test-d.ts", "src/keelwerk.generated.ts", "ops/import.ts"],
+      "entry": [
+        "src/**/*.test-d.ts",
+        "src/keelwerk.generated.ts",
+        "ops/import.ts",
+        "ops/pass.ts",
+        "ops/proof.ts"
+      ],
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "modules/devices": {

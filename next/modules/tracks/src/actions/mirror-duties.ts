@@ -1,6 +1,7 @@
 import { defineQuery, field, type Id, shape } from '@keelwerk/core';
 import { tracksBase } from '../base.ts';
 import { allPages } from '../lib/all-pages.ts';
+import { liveRequests } from '../lib/live-requests.ts';
 import { pageSize } from '../lib/page-size.ts';
 
 const oldestFirst = [{ field: 'createdAt', direction: 'asc' }] as const;
@@ -31,16 +32,7 @@ export const mirrorDuties = defineQuery(tracksBase, {
         limit: pageSize,
       }),
     );
-    const live = new Set<string>();
-    for (let from = 0; from < requests.length; from += pageSize) {
-      const ids = requests.slice(from, from + pageSize).map((row) => row.id as string);
-      const persons = yield* ctx.load.people.person.many({
-        where: { id: { in: ids as Id<'people.person'>[] } },
-        limit: pageSize,
-      });
-      for (const person of persons) live.add(person.id);
-    }
-    const erasures = requests.filter((row) => live.has(row.id));
+    const erasures = yield* liveRequests(ctx, requests);
     const [removed, removedFirst, deleted, deletedFirst] = yield* ctx.all([
       ctx.load.tracks.deviceRemoval.count({ purged: false }),
       ctx.load.tracks.deviceRemoval.many({

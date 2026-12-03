@@ -1,0 +1,151 @@
+import { randomBytes } from 'node:crypto';
+import { parseTypeId } from '@keelwerk/core';
+import { type CallWith, codeOf, enterTenant, inTenant } from '../duties/call.ts';
+import { startOperator } from './operator.ts';
+import { importMadeUp, madeUpIds, proofKeyId, proofMessages } from './proof-data.ts';
+import { type Post, postToApp } from './proof-post.ts';
+import { numbersOf, type Progress, reached, stages } from './proof-stages.ts';
+import { Refusal } from './refusal.ts';
+
+type Status = Record<string, number | boolean | undefined>;
+interface Row {
+  readonly id: string;
+  readonly name: string;
+  readonly placement?: string;
+  readonly backendId?: string;
+}
+interface Deps {
+  start?: typeof startOperator;
+  post?: Post;
+  wait?: () => Promise<void>;
+  now?: () => Temporal.Instant;
+}
+type Made = Awaited<ReturnType<typeof makeTenant>>;
+
+/** A check a minute and 30 minutes at most for a stage: three ticks of the pass (one every 10 minutes). */
+const waits = 30;
+const aMinute = () => new Promise<void>((resolve) => setTimeout(resolve, 60 * 1000));
+
+/** The proof's own backend (at the real tenant's placement, a random key sealed into it) and its tenant, under a made-up host name. */
+async function makeTenant(call: CallWith, realId: string) {
+  const query = (action: string, input: object) =>
+    call(action, input, {}) as Promise<{ items: Row[] }>;
+  const tenants = (await query('core.tenant.query', {})).items;
+  const backends = (await query('core.backend.query', { includeArchived: true })).items;
+  const realBackend = tenants.find((tenant) => tenant.id === realId)?.backendId;
+  const placement = backends.find((backend) => backend.id === realBackend)?.placement;
+  if (placement === undefined) throw new Refusal('no_tenant');
+  const name = `proof-${backends.filter((backend) => backend.name.startsWith('proof-')).length + 1}`;
+  const host = `${name}-${randomBytes(4).toString('hex')}`;
+  const key = randomBytes(32);
+  const config = { tracks: { mirrorKey: key.toString('base64'), mirrorKeyId: proofKeyId } };
+  const backend = (await call(
+    'core.backend.create',
+    { name, app: 'trail', placement, config },
+    {},
+  )) as { id: string };
+  const tenant = (await call(
+    'core.tenant.create',
+    { backendId: backend.id, name: 'proof', domains: [host] },
+    {},
+  )) as { id: string };
+  return { id: tenant.id, host, key, name };
+}
+
+/** What happens in the proof's tenant: the made-up import, the seed mark, then each duty alone: its messages posted, its counts waited for. */
+async function actIn(
+  call: CallWith,
+  made: Made,
+  env: Record<string, string | undefined>,
+  deps: Deps,
+  progress: Progress,
+) {
+  const now = deps.now ?? Temporal.Now.instant;
+  const here = (action: string, input: unknown) => call(action, input, inTenant(made.id));
+  const ids = madeUpIds();
+  await enterTenant(call, made.id, 'proof');
+  await importMadeUp(here, ids);
+  await here('tracks.markSeeded', { snapshotAt: now() });
+  const post = deps.post ?? postToApp(Number(env.PORT ?? 3000));
+  for (const stage of stages) {
+    progress.stage = stage.name;
+    const started = now().epochMilliseconds;
+    for (const message of stage.messages(proofMessages(made.key, ids, now()))) {
+      const answer = (await post(message, { host: made.host, tenantId: made.id })) as {
+        outcome?: string;
+      };
+      if (answer.outcome !== 'applied') throw new Refusal('not_applied');
+    }
+    for (let check = 0; ; check += 1) {
+      progress.counts = numbersOf(
+        (await here('tracks.seedStatus', {})) as object,
+        (await here('tracks.mirrorDuties', {})) as object,
+      );
+      if (reached(stage, progress.counts)) break;
+      if (check === waits) throw new Refusal('not_finished');
+      await (deps.wait ?? aMinute)();
+    }
+    const seconds = Math.round((now().epochMilliseconds - started) / 1000);
+    progress.done.push({ stage: stage.name, seconds, counts: progress.counts });
+  }
+}
+
+/**
+ * The proof of the pass, on the deployed shadow, after a complete import and before the shadow is
+ * marked as seeded (it refuses otherwise). In a backend, tenant and key of its own (never the real
+ * key) it imports a made-up person with two devices and one hour row, marks that tenant seeded and
+ * posts the messages of production to the app's own listener, one duty after the other: an upload
+ * (with a canary Wi-Fi name) and the deletion of a range, then the deletion of a device, then the
+ * erasure of the person. After each it waits, without acting, until the counts show that duty
+ * carried out by the app's worker, for three ticks of the pass at most; else it fails and names the
+ * stage. It archives its tenant either way and never tries again. The real tenant's counts must
+ * come out as they went in. Prints one line of numbers (the counts and the seconds each stage
+ * took), and exits 1 unless it passes.
+ */
+export async function runProof(
+  env: Record<string, string | undefined>,
+  print: (text: string) => void,
+  deps: Deps = {},
+): Promise<number> {
+  let operator: Awaited<ReturnType<typeof startOperator>> | undefined;
+  try {
+    operator = await (deps.start ?? startOperator)(env);
+    const { call } = operator;
+    const realId = parseTypeId(env.TRAIL_TENANT ?? '', 'tnt');
+    if (realId === undefined) throw new Refusal('no_tenant');
+    await enterTenant(call, realId, 'proof');
+    const real = () => call('tracks.seedStatus', {}, inTenant(realId)) as Promise<Status>;
+    const before = await real();
+    if (before.seeded === true) throw new Refusal('already_seeded');
+    if (before.recordedAt === undefined) throw new Refusal('not_recorded');
+    const made = await makeTenant(call, realId);
+    const progress: Progress = { counts: {}, done: [] };
+    let code: string | undefined;
+    try {
+      await actIn(call, made, env, deps, progress);
+    } catch (error) {
+      code = codeOf(error) ?? 'failed';
+    } finally {
+      await call('core.tenant.archive', { id: made.id }, {});
+    }
+    const realUnchanged = JSON.stringify(await real()) === JSON.stringify(before);
+    const pass = code === undefined && realUnchanged;
+    print(
+      JSON.stringify({
+        proof: pass ? 'pass' : 'fail',
+        backend: made.name,
+        code,
+        stage: code === undefined ? undefined : progress.stage,
+        realUnchanged,
+        counts: progress.counts,
+        stages: progress.done,
+      }),
+    );
+    return pass ? 0 : 1;
+  } catch (error) {
+    print(JSON.stringify({ proof: 'fail', code: codeOf(error) ?? 'failed' }));
+    return 1;
+  } finally {
+    await operator?.stop();
+  }
+}

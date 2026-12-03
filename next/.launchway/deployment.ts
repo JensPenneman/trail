@@ -4,6 +4,7 @@ import { ledgerFile } from '@keelwerk/core/ledger';
 import { schemaPlanner } from '@keelwerk/data';
 import { erasure } from '@keelwerk/events';
 import { httpHost } from '@keelwerk/transport-http';
+import { tracksDuties } from '../apps/trail/duties/tracks-duties.ts';
 import { trail } from '../apps/trail/src/app.ts';
 
 /**
@@ -33,6 +34,8 @@ export const deploymentOf = (variables: Readonly<Record<string, string | undefin
       ledgerFile({ path: variables.KEELWERK_LEDGER ?? '/var/lib/keelwerk/ledger/ledger.log' }),
       // Runs the erasures of personal data (`core.eraseSubject`); without it none ever finishes.
       erasure(),
+      // Carries out production's deletions and erasure requests every 10 minutes, with nobody present.
+      tracksDuties(),
     ],
     control: { adapter: 'postgres', url: env('KEELWERK_CONTROL_URL') },
     placements: {
