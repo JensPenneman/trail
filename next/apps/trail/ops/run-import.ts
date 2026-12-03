@@ -1,4 +1,5 @@
 import { codeOf } from '../duties/call.ts';
+import { checkOnly } from './check-only.ts';
 import { type Invoke, openOperator } from './operator.ts';
 import { type ReadSummary, readExport } from './read-export.ts';
 import { Refusal } from './refusal.ts';
@@ -62,23 +63,7 @@ export async function runImport(
   const now = deps.now ?? Temporal.Now.instant;
   let operator: Awaited<ReturnType<typeof openOperator>> | undefined;
   try {
-    if (argv.includes('--check-only')) {
-      let state: Record<string, string> = {};
-      const summary = await readExport(
-        input,
-        async () => {},
-        async (line) => {
-          state = Object.fromEntries(
-            Object.entries(stateChecks(line, now())).map(([name, ok]) => [
-              name,
-              ok ? 'passed' : 'failed',
-            ]),
-          );
-        },
-      );
-      print(JSON.stringify({ checkOnly: true, state, ...summary }));
-      return 0;
-    }
+    if (argv.includes('--check-only')) return await checkOnly(input, print, now);
     operator = await (deps.open ?? openOperator)(env);
     const { invoke } = operator;
     const status = async () => (await invoke('tracks.seedStatus', {})) as Status;

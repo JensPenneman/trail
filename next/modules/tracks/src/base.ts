@@ -10,6 +10,7 @@ import { rangeDeletion } from './entities/range-deletion.ts';
 import { reject } from './entities/reject.ts';
 import { seedImport } from './entities/seed-import.ts';
 import { seedState } from './entities/seed-state.ts';
+import { syncState } from './entities/sync-state.ts';
 import { trackHour } from './entities/track-hour.ts';
 
 const tracksBaseDef = defineModuleBase({
@@ -26,6 +27,7 @@ const tracksBaseDef = defineModuleBase({
     reject,
     seedImport,
     seedState,
+    syncState,
     trackHour,
   },
 });

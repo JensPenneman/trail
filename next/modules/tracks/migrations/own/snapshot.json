@@ -706,6 +706,212 @@
       "mergeState": false,
       "renames": []
     },
+    "tracks.syncState": {
+      "events": {},
+      "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "at": {
+          "codec": null,
+          "column": "at",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "instant",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "created": {
+          "codec": null,
+          "column": "created",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 3,
+          "unique": false
+        },
+        "createdDeviceIds": {
+          "codec": null,
+          "column": "created_device_ids",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": {
+            "codec": null,
+            "column": "",
+            "constraints": {},
+            "hidden": false,
+            "indexed": false,
+            "inner": null,
+            "kind": "string",
+            "maskable": false,
+            "merge": "lww",
+            "optional": false,
+            "personal": false,
+            "ref": null,
+            "sealed": false,
+            "stateOnly": false,
+            "tag": 10,
+            "unique": false
+          },
+          "kind": "list",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 10,
+          "unique": false
+        },
+        "mismatched": {
+          "codec": null,
+          "column": "mismatched",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 8,
+          "unique": false
+        },
+        "readAt": {
+          "codec": null,
+          "column": "read_at",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "instant",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 1,
+          "unique": false
+        },
+        "refused": {
+          "codec": null,
+          "column": "refused",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 9,
+          "unique": false
+        },
+        "skippedErased": {
+          "codec": null,
+          "column": "skipped_erased",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 7,
+          "unique": false
+        },
+        "skippedRemoved": {
+          "codec": null,
+          "column": "skipped_removed",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 6,
+          "unique": false
+        },
+        "unchanged": {
+          "codec": null,
+          "column": "unchanged",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 5,
+          "unique": false
+        },
+        "updated": {
+          "codec": null,
+          "column": "updated",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 4,
+          "unique": false
+        }
+      },
+      "history": "state",
+      "mergeState": false,
+      "renames": []
+    },
     "tracks.trackHour": {
       "events": {},
       "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1876,6 +2082,167 @@
         {
           "constraints": {},
           "default": null,
+          "field": "readAt",
+          "kind": "instant",
+          "name": "read_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "at",
+          "kind": "instant",
+          "name": "at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "created",
+          "kind": "integer",
+          "name": "created",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "updated",
+          "kind": "integer",
+          "name": "updated",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "unchanged",
+          "kind": "integer",
+          "name": "unchanged",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "skippedRemoved",
+          "kind": "integer",
+          "name": "skipped_removed",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "skippedErased",
+          "kind": "integer",
+          "name": "skipped_erased",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "mismatched",
+          "kind": "integer",
+          "name": "mismatched",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "refused",
+          "kind": "integer",
+          "name": "refused",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "createdDeviceIds",
+          "kind": "list",
+          "name": "created_device_ids",
+          "nullable": false
+        }
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "name": "tracks__sync_state",
+      "primaryKey": ["tenant_id", "id"],
+      "scoped": "tenant"
+    },
+    {
+      "columns": [
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "tenant_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "created_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "updated_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "archived_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": 1,
+          "field": null,
+          "kind": "integer",
+          "name": "version",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hlc",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hash",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "kw_erased_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
           "field": "personId",
           "kind": "ref",
           "name": "person_id",
@@ -1966,5 +2333,5 @@
     }
   ],
   "track": "tracks",
-  "version": 1
+  "version": 2
 }

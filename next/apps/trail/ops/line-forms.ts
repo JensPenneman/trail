@@ -1,3 +1,5 @@
+import { Refusal } from './refusal.ts';
+
 /**
  * The form of the whole export's lines, exactly the comparer's note (6.1): for each kind its members
  * and their types, `?` where a member may be null. A line holds these members and no other.
@@ -32,7 +34,49 @@ const counted = {
   end: ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log', 'outbox'],
 } as const;
 
+/** The two exports: the whole one (the import) and the directory one (the sync: people and devices only). */
+const exports = {
+  whole: { form, counted },
+  directory: {
+    form: {
+      state: spec('snapshotAt:instant'),
+      person: form.person,
+      device: form.device,
+      end: form.end,
+    },
+    counted: { end: ['person', 'device'] },
+  },
+} as const;
+type Export = keyof typeof exports;
+
 const isInteger = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
+
+/** The kind a parsed line names, if it is one of the export's. */
+function kindOf(line: Record<string, unknown>, which: Export = 'whole'): string | undefined {
+  const kind = line.line;
+  return typeof kind === 'string' && Object.hasOwn(exports[which].form, kind) ? kind : undefined;
+}
+
+/** Whether the members of a line are exactly those of its kind, each of its type. */
+function formOk(kind: string, line: Record<string, unknown>, which: Export = 'whole'): boolean {
+  const members: readonly (readonly [string, string])[] =
+    exports[which].form[kind as keyof (typeof exports)[Export]['form']];
+  if (
+    Object.keys(line).sort().join() !== ['line', ...members.map(([name]) => name)].sort().join()
+  ) {
+    return false;
+  }
+  const countNames: readonly string[] | undefined =
+    exports[which].counted[kind as keyof (typeof exports)[Export]['counted']];
+  return (
+    members.every(([name, type]) => {
+      const nullable = type.endsWith('?');
+      const value = line[name];
+      return (nullable && value === null) || types[type.replace('?', '')]?.(value) === true;
+    }) &&
+    (countNames === undefined || hasCounts(line.counts, countNames))
+  );
+}
 
 export const types: Record<string, (value: unknown) => boolean> = {
   // Version 4 or 7, the ones keelwerk takes as row ids
@@ -59,26 +103,48 @@ export const hasCounts = (counts: unknown, names: readonly string[]) =>
   Object.keys(counts).sort().join() === [...names].sort().join() &&
   Object.values(counts).every(isInteger);
 
-/** The kind a parsed line names, if it is one of the export's; and whether its members are exactly those of the kind, each of its type. */
-export function kindOf(line: Record<string, unknown>): string | undefined {
-  const kind = line.line;
-  return typeof kind === 'string' && Object.hasOwn(form, kind) ? kind : undefined;
+/**
+ * Reads one line of an export: its text parsed (by `parse`), its kind one of the export's and its
+ * members exactly those of the kind, each of its type. A refusal names the kind of line and its
+ * number, never a value.
+ */
+export function readLine(
+  text: string,
+  number: number,
+  which: Export = 'whole',
+  parse: (text: string) => unknown = JSON.parse,
+) {
+  let parsed: unknown;
+  try {
+    parsed = parse(text);
+  } catch {
+    throw new Refusal('malformed', { kind: '?', number });
+  }
+  const line =
+    typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
+  const kind = kindOf(line, which);
+  if (kind === undefined) throw new Refusal('unknown_kind', { kind: '?', number });
+  const at = { kind, number };
+  if (!formOk(kind, line, which)) throw new Refusal('bad_form', at);
+  return { kind, line, at };
 }
 
-export function formOk(kind: string, line: Record<string, unknown>): boolean {
-  const members = form[kind as keyof typeof form];
-  if (
-    Object.keys(line).sort().join() !== ['line', ...members.map(([name]) => name)].sort().join()
-  ) {
-    return false;
-  }
-  const countNames = counted[kind as keyof typeof counted];
-  return (
-    members.every(([name, type]) => {
-      const nullable = type.endsWith('?');
-      const value = line[name];
-      return (nullable && value === null) || types[type.replace('?', '')]?.(value) === true;
-    }) &&
-    (countNames === undefined || hasCounts(line.counts, countNames))
-  );
-}
+/** Whether a line of the order `order` breaks the order of the export: it comes after `end`, a `state` is not the first line, or the kind is earlier than the one before (a second `state` or `end` too). */
+export const outOfOrder = (
+  number: number,
+  kind: string,
+  order: number,
+  before: number,
+  ended: boolean,
+) =>
+  ended ||
+  (number === 1) !== (kind === 'state') ||
+  order < before ||
+  (order === before && (kind === 'state' || kind === 'end'));
+
+/** The members that hold JSON the shadow stores as it is read (every other number of a line is a plain column). */
+export const storedJson = new Set(
+  Object.values(form).flatMap((members) =>
+    members.filter(([, type]) => type.startsWith('json')).map(([name]) => name),
+  ),
+);

@@ -11579,6 +11579,58 @@
       "input": {
         "access": "read-write",
         "fields": {
+          "ids": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "kind": "string",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-AUwo7lasJJaZhvm0d76rTXALhvBRzbOOMGaY4bbu_qc",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "knownIds",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "known": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-Pp6Gp3qNQfxP4plWtSDbDjjySHPtWH-NLrlhQRGDGDA",
+      "ref": "tracks.knownIds",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
           "sourceLogIds": {
             "access": "read-write",
             "item": {
@@ -12027,6 +12079,45 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "inputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "recheckRemovals",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "rechecked": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-GF4giWEUJ2BDOKke52v2Pf6ElUbX8PKlLM8mlnQ5Q7k",
+      "ref": "tracks.recheckRemovals",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "errors": [
         "tracks.already_seeded",
         "tracks.import_recorded"
@@ -12337,7 +12428,7 @@
                 "access": "read-write",
                 "kind": "integer",
                 "optional": false,
-                "tag": 9,
+                "tag": 10,
                 "wide": false
               },
               "readAt": {
@@ -12345,6 +12436,13 @@
                 "kind": "instant",
                 "optional": false,
                 "tag": 1
+              },
+              "refused": {
+                "access": "read-write",
+                "kind": "integer",
+                "optional": false,
+                "tag": 9,
+                "wide": false
               },
               "skippedErased": {
                 "access": "read-write",
@@ -12383,8 +12481,190 @@
         "kind": "shape",
         "optional": false
       },
-      "outputHash": "sha256-F4YmNnX2Yz1oXajyAeVv9ek4oBjkxhhsgLhiwLBY6_s",
+      "outputHash": "sha256-fhhOSJ_LeCONY6RSUW-AB2DBeuoWgn2KLc7BpFj7mqk",
       "ref": "tracks.seedStatus",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
+        "tracks.not_seeded",
+        "tracks.recheck_pending",
+        "tracks.stale_export",
+        "tracks.too_many"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "devices": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "app": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 3
+                },
+                "deviceId": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                },
+                "pendingPreset": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": true,
+                  "tag": 4
+                },
+                "personId": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 2
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 3
+          },
+          "persons": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "personId": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                },
+                "timeZone": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 2
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 2
+          },
+          "snapshotAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-EPqDXqpm4Gikj_8xoAw8OTEdE3ZgStdcekJvE8ayl5g",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "syncDirectory",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "created": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          },
+          "mismatched": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 6,
+            "wide": false
+          },
+          "refusals": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "code": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                },
+                "lines": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 2,
+                  "wide": false
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 8
+          },
+          "refused": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 7,
+            "wide": false
+          },
+          "skippedErased": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 5,
+            "wide": false
+          },
+          "skippedRemoved": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 4,
+            "wide": false
+          },
+          "unchanged": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 3,
+            "wide": false
+          },
+          "updated": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 2,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-9lqu2uZPn9vHrWX4e4vFUcVXupTRrs0yNP8tedc0lJY",
+      "ref": "tracks.syncDirectory",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -14543,6 +14823,134 @@
           "kind": "instant",
           "optional": true
         },
+        "at": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "tag": 2
+        },
+        "created": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 3,
+          "wide": false
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "createdDeviceIds": {
+          "access": "read-write",
+          "item": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false
+          },
+          "kind": "list",
+          "optional": false,
+          "tag": 10
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "sns",
+          "target": "tracks.syncState"
+        },
+        "mismatched": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 8,
+          "wide": false
+        },
+        "readAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "tag": 1
+        },
+        "refused": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 9,
+          "wide": false
+        },
+        "skippedErased": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 7,
+          "wide": false
+        },
+        "skippedRemoved": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 6,
+          "wide": false
+        },
+        "unchanged": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 5,
+          "wide": false
+        },
+        "updated": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 4,
+          "wide": false
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "tracks",
+      "name": "syncState",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "sns",
+      "ref": "tracks.syncState",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
         "content": {
           "access": "read-write",
           "kind": "text",
@@ -15048,6 +15456,30 @@
       "kind": "unauthenticated",
       "message": "The mirror message is not authentic.",
       "retryable": false
+    },
+    {
+      "code": "tracks.not_seeded",
+      "kind": "conflict",
+      "message": "The shadow does not hold the seed of production yet.",
+      "retryable": false
+    },
+    {
+      "code": "tracks.recheck_pending",
+      "kind": "conflict",
+      "message": "Devices the last sync created still wait for their second look.",
+      "retryable": false
+    },
+    {
+      "code": "tracks.stale_export",
+      "kind": "conflict",
+      "message": "The export is older than the seed or than the last export the sync read.",
+      "retryable": false
+    },
+    {
+      "code": "tracks.too_many",
+      "kind": "validation",
+      "message": "The export holds more people or devices than one sync takes.",
+      "retryable": false
     }
   ],
   "events": [
@@ -15437,7 +15869,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-JgGJlvQbYcjQCog_9Zpizb-HSo-ZbDNe2mUahiGJdRg",
+  "hash": "sha256-tfQh0vpQK08u_HTD-KjnYQtveMvi3U-IhTZFB08V2Sg",
   "modules": [
     {
       "id": "core",

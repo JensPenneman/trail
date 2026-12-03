@@ -59,10 +59,11 @@ async function actIn(
   env: Record<string, string | undefined>,
   deps: Deps,
   progress: Progress,
+  ids: ReturnType<typeof madeUpIds>,
+  sent: string[],
 ) {
   const now = deps.now ?? Temporal.Now.instant;
   const here = (action: string, input: unknown) => call(action, input, inTenant(made.id));
-  const ids = madeUpIds();
   await enterTenant(call, made.id, 'proof');
   await importMadeUp(here, ids);
   await here('tracks.markSeeded', { snapshotAt: now() });
@@ -71,6 +72,7 @@ async function actIn(
     progress.stage = stage.name;
     const started = now().epochMilliseconds;
     for (const message of stage.messages(proofMessages(made.key, ids, now()))) {
+      sent.push((JSON.parse(message) as { outboxId: string }).outboxId);
       const answer = (await post(message, { host: made.host, tenantId: made.id })) as {
         outcome?: string;
       };
@@ -90,16 +92,40 @@ async function actIn(
   }
 }
 
+/** Whether the real tenant is as it was: its whole status on a shadow not yet marked; on a marked one, which takes deliveries all the while, the seed's row and the import's record, and none of the proof's ids loads. */
+async function realKept(
+  call: CallWith,
+  realId: string,
+  before: Status,
+  after: Status,
+  ids: string[],
+) {
+  if (before.seeded !== true) return JSON.stringify(after) === JSON.stringify(before);
+  const seed = (status: Status) =>
+    JSON.stringify([
+      status.seeded,
+      status.seededSnapshotAt,
+      status.recordedAt,
+      status.recordedCounts,
+    ]);
+  const { known } = (await call('tracks.knownIds', { ids }, inTenant(realId))) as {
+    known: number;
+  };
+  return seed(after) === seed(before) && known === 0;
+}
+
 /**
- * The proof of the pass, on the deployed shadow, after a complete import and before the shadow is
- * marked as seeded (it refuses otherwise). In a backend, tenant and key of its own (never the real
+ * The proof of the pass, on the deployed shadow, after a complete import (it refuses otherwise),
+ * before the shadow is marked as seeded or after it. On a marked shadow it starts only when the real
+ * tenant has no duty waiting, and the real tenant, which goes on taking deliveries, must keep its
+ * seed row and its import record, and none of the proof's ids may load in it. In a backend, tenant and key of its own (never the real
  * key) it imports a made-up person with two devices and one hour row, marks that tenant seeded and
  * posts the messages of production to the app's own listener, one duty after the other: an upload
  * (with a canary Wi-Fi name) and the deletion of a range, then the deletion of a device, then the
  * erasure of the person. After each it waits, without acting, until the counts show that duty
  * carried out by the app's worker, for three ticks of the pass at most; else it fails and names the
  * stage. It archives its tenant either way and never tries again. The real tenant's counts must
- * come out as they went in. Prints one line of numbers (the counts and the seconds each stage
+ * come out as they went in (on a shadow not yet marked: whole). Prints one line of numbers (the counts and the seconds each stage
  * took), and exits 1 unless it passes.
  */
 export async function runProof(
@@ -116,19 +142,28 @@ export async function runProof(
     await enterTenant(call, realId, 'proof');
     const real = () => call('tracks.seedStatus', {}, inTenant(realId)) as Promise<Status>;
     const before = await real();
-    if (before.seeded === true) throw new Refusal('already_seeded');
     if (before.recordedAt === undefined) throw new Refusal('not_recorded');
+    if (before.seeded === true) {
+      const owed = (await call('tracks.mirrorDuties', {}, inTenant(realId))) as Status;
+      const waiting = ['erasuresWaiting', 'destructionsWaiting', 'rangeDeletionsWaiting'];
+      if (waiting.some((name) => owed[name] !== 0)) throw new Refusal('duties_waiting');
+    }
     const made = await makeTenant(call, realId);
     const progress: Progress = { counts: {}, done: [] };
+    const ids = madeUpIds();
+    const sent: string[] = [];
     let code: string | undefined;
     try {
-      await actIn(call, made, env, deps, progress);
+      await actIn(call, made, env, deps, progress, ids, sent);
     } catch (error) {
       code = codeOf(error) ?? 'failed';
     } finally {
       await call('core.tenant.archive', { id: made.id }, {});
     }
-    const realUnchanged = JSON.stringify(await real()) === JSON.stringify(before);
+    const realUnchanged = await realKept(call, realId, before, await real(), [
+      ...Object.values(ids),
+      ...sent,
+    ]);
     const pass = code === undefined && realUnchanged;
     print(
       JSON.stringify({

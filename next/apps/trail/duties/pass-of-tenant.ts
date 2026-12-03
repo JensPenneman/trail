@@ -19,6 +19,7 @@ interface Due {
 
 /** What a pass did, as counts and failure codes only: no id, no value. */
 export interface PassSummary {
+  rechecked: number;
   owed?: { erasures: number; destructions: number; rangeDeletions: number };
   purges: number;
   scans: number;
@@ -28,7 +29,8 @@ export interface PassSummary {
 
 /**
  * One pass of the duties of a tenant, as the in-process operator (the worker's, or a hand run's):
- * what production's deletions still owe is read; the rows of removed devices are purged, the
+ * the devices a sync left for a second look are looked at first (its failure ends nothing else),
+ * so that a removal it unpurges is purged in this pass; what production's deletions still owe is read; the rows of removed devices are purged, the
  * deletions of range carried out, and, only when no removal waits for its purge any more, the
  * erasures asked, each under its request's own command id. A duty that has nothing waiting makes no
  * call. A duty ends at its first failure, at a call that gets nowhere, or when it has spent its
@@ -36,7 +38,7 @@ export interface PassSummary {
  * is idempotent. Never throws.
  */
 export async function passOfTenant(call: Call, run: Run): Promise<PassSummary> {
-  const summary: PassSummary = { purges: 0, scans: 0, asked: 0, failed: [] };
+  const summary: PassSummary = { rechecked: 0, purges: 0, scans: 0, asked: 0, failed: [] };
   const read = () => call('tracks.mirrorDuties', {}) as Promise<Owed>;
   /** Runs a duty: its failure ends it only, its code kept; answers whether it ran to its end. */
   const duty = async (work: () => Promise<boolean>) => {
@@ -99,6 +101,11 @@ export async function passOfTenant(call: Call, run: Run): Promise<PassSummary> {
       over,
     );
   };
+  await duty(async () => {
+    const answer = (await call('tracks.recheckRemovals', {})) as { rechecked: number };
+    summary.rechecked = answer.rechecked;
+    return true;
+  });
   let owed: Owed;
   try {
     owed = await read();
