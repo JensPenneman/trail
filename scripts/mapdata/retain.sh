@@ -7,7 +7,9 @@
 # attestation is the version tagged sha256-<hex of the build's digest>).
 # --also deletes a build a rebuild left untagged (publish.sh's `previous`),
 # if no tag but an attestation's names it any more. A version that carries
-# another region's tag is never touched.
+# another region's tag is never touched, and neither is a pinned copy of a
+# source, tagged water-polygons-<yyyymmdd> or natural-earth-<yyyymmdd>
+# (pin-source.sh): no region is named like one.
 #
 # .github/workflows/mapdata.yml runs it after publishing, with the job's
 # token (packages: write; the repository needs the Admin role in the
@@ -49,6 +51,7 @@ while (($# > 0)); do
 done
 case $region in
   '' | *[!a-z0-9-]* | -*) die "--region takes a region: '$region'" ;;
+  water-polygons | natural-earth) die "$region is a pinned source of the build (pin-source.sh), not a region: its copies are never deleted here" ;;
 esac
 case $keep in
   '' | *[!0-9]* | 0) die "--keep takes a number of builds, 1 or more: '$keep'" ;;
