@@ -164,8 +164,8 @@ describe("the shadow's compose file, which Launchway deploys with trusted mounts
       'predump does not run the script in the mode before-migration',
     ],
     [
-      'a capability more on a dump',
-      changed('predump', member('cap_add', ['DAC_READ_SEARCH', 'CHOWN'])),
+      'a capability on a dump',
+      changed('predump', member('cap_add', ['CHOWN'])),
       'predump adds the capabilities',
     ],
     [

@@ -14,7 +14,7 @@ const marker = 'made-up-marker-row';
 let image = '';
 let count = 0;
 
-/** A pair of fresh volumes for a case: the dumps' and the ledger's, the ledger holding one made-up file. */
+/** A pair of fresh volumes for a case: the dumps' and the ledger's, the ledger holding one made-up file owned as the app owns its own (user 1000, mode 644: no capability is added to read it). */
 async function fresh(withLedger = true) {
   count += 1;
   const volumes = {
@@ -22,7 +22,12 @@ async function fresh(withLedger = true) {
     ledger: await makeVolume(owner, `dumps-ledger-${owner}-${count}`),
   };
   if (withLedger) {
-    await inVolume(image, volumes.ledger, 'echo made-up-ledger > /v/ledger.log', true);
+    await inVolume(
+      image,
+      volumes.ledger,
+      'echo made-up-ledger > /v/ledger.log && chown 1000:1000 /v/ledger.log && chmod 644 /v/ledger.log',
+      true,
+    );
   }
   return volumes;
 }
