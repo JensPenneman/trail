@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { bracedTokens, readSettings, withoutTrailingSlashes } from '../src/read-settings.ts';
+import { bracedTokens } from '../src/braced-tokens.ts';
+import { readSettings } from '../src/read-settings.ts';
 import { SettingsError } from '../src/settings-error.ts';
+import { withoutTrailingSlashes } from '../src/without-trailing-slashes.ts';
+import { variablesOf } from './support/start-api.ts';
 
 describe('bracedTokens', () => {
   test.each([
@@ -57,7 +60,7 @@ describe('withoutTrailingSlashes', () => {
 });
 
 describe('readSettings: the ingest addresses and the imagery template', () => {
-  const base = { PUBLIC_URL: 'https://trail.example.test' };
+  const base = variablesOf(['PUBLIC_URL', 'https://trail.example.test']);
 
   test('the ingest address is the public one, or the setting without its trailing slashes', () => {
     expect(readSettings(base).ingestUrls).toEqual({
@@ -65,21 +68,28 @@ describe('readSettings: the ingest addresses and the imagery template', () => {
       owntracks: 'https://trail.example.test/api/owntracks',
       osmand: 'https://trail.example.test/api/osmand',
     });
-    for (const given of ['https://phones.test', 'https://phones.test/', 'https://phones.test////']) {
-      expect(readSettings({ ...base, INGEST_BASE_URL: given }).ingestUrls.osmand).toBe(
-        'https://phones.test/api/osmand',
-      );
+    for (const given of [
+      'https://phones.test',
+      'https://phones.test/',
+      'https://phones.test////',
+    ]) {
+      expect(
+        readSettings({ ...base, ...variablesOf(['INGEST_BASE_URL', given]) }).ingestUrls.osmand,
+      ).toBe('https://phones.test/api/osmand');
     }
     expect(
-      readSettings({ ...base, INGEST_BASE_URL: 'https://phones.test/in//' }).ingestUrls.overland,
+      readSettings({ ...base, ...variablesOf(['INGEST_BASE_URL', 'https://phones.test/in//']) })
+        .ingestUrls.overland,
     ).toBe('https://phones.test/in/api/overland');
   });
 
   const satellite = (url: string) =>
     readSettings({
       ...base,
-      MAP_STYLE_SATELLITE: url,
-      MAP_STYLE_SATELLITE_ATTRIBUTION: 'Imagery by Example',
+      ...variablesOf(
+        ['MAP_STYLE_SATELLITE', url],
+        ['MAP_STYLE_SATELLITE_ATTRIBUTION', 'Imagery by Example'],
+      ),
     });
 
   test('a template with {z}, {x} and {y} is taken, in any order', () => {

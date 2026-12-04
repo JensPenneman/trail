@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { bracedTokens } from './braced-tokens.ts';
 import { normaliseOrigin } from './normalise-origin.ts';
 import { SettingsError } from './settings-error.ts';
+import { withoutTrailingSlashes } from './without-trailing-slashes.ts';
 
 type SatelliteStyle =
   | { readonly kind: 'style'; readonly url: string }
@@ -30,26 +32,6 @@ const commaList = z.string().transform((value) =>
 
 /** What MapLibre fills in for a tile: a template with anything else would reach the server as it is. */
 const placeholders = ['{z}', '{x}', '{y}'];
-
-/** The `{…}` tokens of a text, each from a `{` to the next `}`: one pass, every character read once. */
-export function bracedTokens(text: string): string[] {
-  const tokens: string[] = [];
-  let open = text.indexOf('{');
-  while (open !== -1) {
-    const close = text.indexOf('}', open + 1);
-    if (close === -1) break;
-    tokens.push(text.slice(open, close + 1));
-    open = text.indexOf('{', close + 1);
-  }
-  return tokens;
-}
-
-/** The text without the slashes at its end: one pass back from the end. */
-export function withoutTrailingSlashes(text: string): string {
-  let end = text.length;
-  while (end > 0 && text[end - 1] === '/') end -= 1;
-  return text.slice(0, end);
-}
 
 /** The imagery setting: a style address, or the template of raster tiles with the provider's credit; or why it cannot be used. */
 function satelliteOf(
