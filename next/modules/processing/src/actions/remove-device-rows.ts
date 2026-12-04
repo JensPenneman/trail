@@ -15,7 +15,7 @@ const epoch = Temporal.Instant.fromEpochMilliseconds(0);
  */
 export const removeDeviceRows = defineCommand(processingBase, {
   input: shape({ deviceId: field.ref(devices, 'device') }),
-  execution: 'sync',
+  execution: 'either',
   principal: 'system',
   internal: true,
   *decide(input, ctx) {

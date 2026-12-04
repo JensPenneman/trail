@@ -67,12 +67,12 @@ export const requeueDeviceDays = defineCommand(tracksBase, {
         limit: 200,
       }),
     );
-    const marked = yield* markedDates(ctx, deviceId);
+    const { dates: marked, since } = yield* markedDates(ctx, deviceId);
     for (const stat of stats) days.add(stat.date);
     const fresh = [...days].filter((day) => day !== '' && !marked.has(day)).sort();
     return {
       events: yield* markDays(ctx, { personId: device.personId, deviceId }, fresh),
-      effects: [armDays(deviceId, ctx.clock.now())],
+      effects: [armDays(deviceId, ctx.clock.now(), since)],
     };
   },
 });

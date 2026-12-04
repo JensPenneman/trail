@@ -1,7 +1,6 @@
 import { trackDistance } from '@trail-next/pipeline/tracks/distance-accumulator';
 import { afterEach, expect, test } from 'vitest';
-import { hourText } from '../src/lib/hour-text.ts';
-import { ids, startDays, stored } from './support/start-days.ts';
+import { hourRows, ids, startDays, stored } from './support/start-days.ts';
 
 const stops: (() => Promise<void>)[] = [];
 afterEach(async () => {
@@ -92,6 +91,24 @@ test('an upload marks its days at once and the refresh runs a second or more lat
   expect(await world.rows('tracks.dayMark')).toEqual([]);
 });
 
+test('uploads that never pause leave a day stale for a minute at most', async () => {
+  const { runtime, upload, rows } = await startDays(stops);
+  const start = runtime.clock.now();
+  const at = (seconds: number) => start.add({ milliseconds: seconds * 1000 });
+  // One upload in the last second of each ten-second slot: each moves the refresh on by a slot.
+  for (let step = 0; step <= 6; step += 1) {
+    const seconds = 9.5 + step * 10;
+    await runtime.advanceTo(at(seconds));
+    await upload([stored(at(seconds).toString(), step * 50)], at(seconds).toString());
+    // The refresh is due at 69.5 s: until then every upload has moved it on.
+    if (seconds < 69) expect(await rows('tracks.dayStat')).toEqual([]);
+  }
+  // The first upload not yet counted came at 9.5 s: a minute and a second on, the refresh has run.
+  await runtime.advanceTo(at(70.5));
+  await runtime.drainJobs();
+  expect(await rows('tracks.dayStat')).toHaveLength(1);
+});
+
 test('a refresh takes the newest days first, a few to a unit, and arms itself while marks are left', async () => {
   const world = await startDays(stops);
   const fiveDays = ['01', '02', '03', '04', '05'].map((day) =>
@@ -114,22 +131,6 @@ test('a refresh takes the newest days first, a few to a unit, and arms itself wh
     marksLeft: 0,
   });
 });
-
-/** Hour rows of one position each for every hour from `start`, as the import writes them. */
-const hourRows = (start: string, count: number) =>
-  Array.from({ length: count }, (_, index) => {
-    const at = Temporal.Instant.from(start).add({ hours: index, minutes: 30 });
-    return {
-      hour: at.toString().slice(0, 13),
-      content: hourText({
-        positions: [stored(at.toString({ fractionalSecondDigits: 3 }), index * 50)],
-        visits: [],
-        trips: [],
-        events: [],
-      }),
-      positions: 1,
-    };
-  });
 
 test('requeueDays marks the days that have positions once, and a repeat changes nothing', async () => {
   const world = await startDays(stops);

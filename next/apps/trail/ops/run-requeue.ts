@@ -6,9 +6,15 @@ import type { Streams } from './run-setup.ts';
 
 /** The steps, in order: the processed rows of every hour of the history, then the day figures. */
 const steps = ['processing.requeueAll', 'tracks.requeueDays'];
-/** How long `--wait` pauses between two reads of the queue: a little more than the passes' own interval (3 seconds). */
+/**
+ * How long `--wait` pauses between two reads of the queue: a little more than the passes' own
+ * interval (3 seconds).
+ */
 const pauseMs = 5000;
-/** How many reads in a row must find the queue empty before `--wait` ends: the chains that fill it are jobs, which a read may see between two of their pages. */
+/**
+ * How many reads in a row must find the queue empty before `--wait` ends: the chains that fill it
+ * are jobs, which a read may see between two of their pages.
+ */
 const emptyReads = 3;
 
 interface Status {
@@ -20,9 +26,10 @@ interface Status {
 /**
  * The requeue (an ops program, which the operator runs after an import or a change to the
  * processing): `[processing.requeueAll] [tracks.requeueDays]` names the steps (both, in that order,
- * when none is named), each called once as the operator; `--wait` then reads the queue (the processing's dirty ranges and the tracks' live day marks) every
- * {@link pauseMs} until both have been empty {@link emptyReads} times in a row, so that the program
- * ends only when nothing is left to process. The queue is worked by the running app (this program's
+ * when none is named), each called once as the operator; `--wait` then reads the queue (the
+ * processing's dirty ranges and the tracks' live day marks) every {@link pauseMs} until both have
+ * been empty {@link emptyReads} times in a row, so that the program ends only when nothing is left
+ * to process. The queue is worked by the running app (this program's
  * own process only serves: with the app stopped a wait never ends; Ctrl-C ends it, and what is
  * queued stays queued). Safe to repeat: a day that is queued already is not queued twice, and a
  * run on a history that is processed queues the same work again and changes no row. Prints one

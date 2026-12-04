@@ -56,3 +56,13 @@ test('requeueAll queues every day with points once, leaves nothing unprocessed a
   await drainBoth();
   expect(await world.stored()).toEqual(done);
 });
+
+test('a device of more hours than the framework nests levels is requeued page after page', async () => {
+  const world = await deviceWorld(stops, { workers: true });
+  // 300 hours are 13 pages of 24: more than the 8 levels a chain that nests gets through.
+  await world.send(madeUpHours('2026-12-01T00:00:00.000Z', 300, 300));
+  await world.call('processing.requeueAll', {});
+  await world.runtime.drainJobs();
+  // 12 days and a half: 13 days, each queued once.
+  expect(await world.rows('processing.dirtyRange')).toHaveLength(13);
+});

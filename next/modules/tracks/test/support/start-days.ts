@@ -3,6 +3,7 @@ import { auth } from '@keelwerk/module-auth';
 import { createLocalClient, startTestRuntime, testOperator } from '@keelwerk/testing';
 import { devices } from '@trail-next/module-devices';
 import { people } from '@trail-next/module-people';
+import { hourText } from '../../src/lib/hour-text.ts';
 import { tracks } from '../../src/module.generated.ts';
 
 const app = defineApp({ id: 'days', modules: [auth, tracks, people, devices] as const });
@@ -26,6 +27,22 @@ export const stored = (recordedAt: string, east: number, accuracy: number | null
   horizontalAccuracy: accuracy,
 });
 
+/** Hour rows of one position each for every hour from `start`, as the import writes them. */
+export const hourRows = (start: string, count: number) =>
+  Array.from({ length: count }, (_, index) => {
+    const at = Temporal.Instant.from(start).add({ hours: index, minutes: 30 });
+    return {
+      hour: at.toString().slice(0, 13),
+      content: hourText({
+        positions: [stored(at.toString({ fractionalSecondDigits: 3 }), index * 50)],
+        visits: [],
+        trips: [],
+        events: [],
+      }),
+      positions: 1,
+    };
+  });
+
 /** The wire form of an upload of such positions (Overland's GeoJSON features). */
 export const payloadOf = (positions: readonly ReturnType<typeof stored>[]) =>
   JSON.stringify({
@@ -42,9 +59,9 @@ export const payloadOf = (positions: readonly ReturnType<typeof stored>[]) =>
 /** A runtime with one tenant, one person and one device, the operator's calls and a reader of the rows of an entity. */
 export async function startDays(
   stops: (() => Promise<void>)[],
-  options: { timeZone?: string } = {},
+  options: { timeZone?: string; served?: Parameters<typeof startTestRuntime>[0] } = {},
 ) {
-  const runtime = await startTestRuntime(app, {
+  const runtime = await startTestRuntime(options.served ?? app, {
     adapter: 'pglite',
     clock: { now: () => startOfTests },
     operators: true,
@@ -65,7 +82,7 @@ export async function startDays(
     tenantId: runtime.tenants.acme.id,
   };
   const rows = (
-    ref: 'tracks.dayStat' | 'tracks.dayMark' | 'tracks.trackHour',
+    ref: 'tracks.dayStat' | 'tracks.dayMark' | 'tracks.trackHour' | 'tracks.logEntry',
     includeArchived = false,
   ) => {
     const descriptor = runtime.app.registry.entities.get(ref)?.descriptor;

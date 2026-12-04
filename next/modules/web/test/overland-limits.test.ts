@@ -96,7 +96,9 @@ describe('the limit per device', () => {
     expect((await phone(api, other.credentials.accessToken, { body: empty })).status).toBe(200);
     // The probe is no upload: it is not counted.
     expect((await phone(api, mine.credentials.accessToken, { method: 'GET' })).status).toBe(200);
-    api.now.at = api.now.at.add({ minutes: 1 });
+    // The uploads armed the days' refresh of the device: moving time through the runtime runs it now,
+    // between the steps, instead of in the background while the next upload is made.
+    await api.runtime.advanceTo(api.now.at.add({ minutes: 1 }));
     expect((await phone(api, mine.credentials.accessToken, { body: empty })).status).toBe(200);
   });
 });
