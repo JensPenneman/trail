@@ -225,6 +225,25 @@ describe('what the import refuses', () => {
     await old.db.close();
   });
 
+  test('check-only reads a file after its digest is judged, starts no runtime and writes nothing', async () => {
+    const { old, path } = await exported();
+    expect(await importInto(undefined, ['--check-only', '--file', path], [])).toMatchObject({
+      code: 0,
+      printed: [{ checkOnly: true, counts: { person: 2, device: 3 } }],
+    });
+    const text = await readFile(path, 'utf8');
+    await writeFile(path, text.replace('"lat"', '"lat "'));
+    expect(await importInto(undefined, ['--check-only', '--file', path], [])).toEqual({
+      code: 1,
+      printed: [{ code: 'checksum_differs' }],
+    });
+    expect(await importInto(undefined, ['--file'], [])).toEqual({
+      code: 1,
+      printed: [{ code: 'no_file' }],
+    });
+    await old.db.close();
+  });
+
   test('a target that already holds the import: refused at its first line, nothing changes', async () => {
     const { old, path } = await exported();
     const shadow = await started();
