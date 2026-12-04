@@ -1,7 +1,7 @@
 import { defineRule } from '@keelwerk/core';
+import { bySession } from '@trail-next/module-people/by-session';
 import { rotateDeviceToken } from '../../actions/rotate-device-token.ts';
 import { devicesBase } from '../../base.ts';
-import { bySession } from '../../lib/by-session.ts';
 
 export const sessionOnly = defineRule(devicesBase, rotateDeviceToken, {
   effect: 'deny',

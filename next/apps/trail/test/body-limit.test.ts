@@ -48,8 +48,12 @@ afterAll(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-/** The status the host's real listener answers to a POST of `size` bytes that no route reads as a request. */
-const statusOf = (size: number) =>
+/**
+ * The status the host's real listener answers to a POST of `size` bytes that no route reads as a
+ * request. With `declaredOnly` only the headers are sent (the size is declared, no body follows), so
+ * the host's refusal cannot race a body that is still being written.
+ */
+const statusOf = (size: number, declaredOnly = false) =>
   new Promise<number>((resolve, reject) => {
     const sent = request(
       {
@@ -57,19 +61,22 @@ const statusOf = (size: number) =>
         port: runtime.port,
         path: '/_keelwerk/v1/invoke',
         method: 'POST',
-        headers: { host: domain, 'content-type': 'application/json' },
+        headers: { host: domain, 'content-type': 'application/json', 'content-length': size },
       },
       (response) => {
         response.resume();
         response.on('end', () => resolve(response.statusCode ?? 0));
+        // The refusal on a declared size comes before any body: the client stops there.
+        if (declaredOnly) response.on('end', () => sent.destroy());
       },
     );
     sent.on('error', reject);
-    sent.end(Buffer.alloc(size, 'x'));
+    if (declaredOnly) sent.flushHeaders();
+    else sent.end(Buffer.alloc(size, 'x'));
   });
 
 test('a body of 5 MiB and a byte is refused by the host as too large', async () => {
-  expect(await statusOf(limit + 1)).toBe(413);
+  expect(await statusOf(limit + 1, true)).toBe(413);
 });
 
 test('a body of 5 MiB less a byte is read as any body is: it gets the answer a small one gets', async () => {

@@ -7,7 +7,6 @@ import { getDevice } from './actions/get-device.ts';
 import { importDevice } from './actions/import-device.ts';
 import { listDevices } from './actions/list-devices.ts';
 import { presetDelivered } from './actions/preset-delivered.ts';
-import { removeDevice } from './actions/remove-device.ts';
 import { rotateDeviceToken } from './actions/rotate-device-token.ts';
 import { updateDevice } from './actions/update-device.ts';
 import { devicesBase } from './base.ts';
@@ -19,8 +18,7 @@ import { signedIn as deleteDeviceSignedIn } from './policies/delete-device/signe
 import { signedIn as getDeviceSignedIn } from './policies/get-device/signed-in.ts';
 import { operator as importDeviceOperator } from './policies/import-device/operator.ts';
 import { signedIn as listDevicesSignedIn } from './policies/list-devices/signed-in.ts';
-import { system as presetDeliveredSystem } from './policies/preset-delivered/system.ts';
-import { system as removeDeviceSystem } from './policies/remove-device/system.ts';
+import { system } from './policies/preset-delivered/system.ts';
 import { sessionOnly as rotateDeviceTokenSessionOnly } from './policies/rotate-device-token/session-only.ts';
 import { signedIn as rotateDeviceTokenSignedIn } from './policies/rotate-device-token/signed-in.ts';
 import { operator as updateDeviceOperator } from './policies/update-device/operator.ts';
@@ -34,7 +32,6 @@ const devicesDef = defineModule(devicesBase, {
     importDevice,
     listDevices,
     presetDelivered,
-    removeDevice,
     rotateDeviceToken,
     updateDevice,
   },
@@ -45,8 +42,7 @@ const devicesDef = defineModule(devicesBase, {
     getDevice: { signedIn: getDeviceSignedIn },
     importDevice: { operator: importDeviceOperator },
     listDevices: { signedIn: listDevicesSignedIn },
-    presetDelivered: { system: presetDeliveredSystem },
-    removeDevice: { system: removeDeviceSystem },
+    presetDelivered: { system },
     rotateDeviceToken: {
       sessionOnly: rotateDeviceTokenSessionOnly,
       signedIn: rotateDeviceTokenSignedIn,

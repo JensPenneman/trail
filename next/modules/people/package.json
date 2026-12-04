@@ -13,6 +13,11 @@
       "@keelwerk/source": "./src/lib/preference-choices.ts",
       "types": "./dist/src/lib/preference-choices.d.ts",
       "default": "./dist/src/lib/preference-choices.js"
+    },
+    "./by-session": {
+      "@keelwerk/source": "./src/lib/by-session.ts",
+      "types": "./dist/src/lib/by-session.d.ts",
+      "default": "./dist/src/lib/by-session.js"
     }
   },
   "publishConfig": {
@@ -24,6 +29,10 @@
       "./preference-choices": {
         "types": "./dist/src/lib/preference-choices.d.ts",
         "default": "./dist/src/lib/preference-choices.js"
+      },
+      "./by-session": {
+        "types": "./dist/src/lib/by-session.d.ts",
+        "default": "./dist/src/lib/by-session.js"
       }
     }
   },

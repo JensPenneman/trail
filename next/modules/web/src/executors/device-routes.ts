@@ -1,4 +1,4 @@
-import type { Clock, Invoker } from '@keelwerk/core';
+import type { Clock } from '@keelwerk/core';
 import { ApiError } from '../api-error.ts';
 import { deviceCredentials } from '../device-credentials.ts';
 import { deviceRequests } from '../device-requests.ts';
@@ -6,10 +6,10 @@ import { type DeviceRecord, deviceSummary } from '../device-summary.ts';
 import { plainIds } from '../plain-ids.ts';
 import type { WebSettings } from '../read-settings.ts';
 import type { Route, Routes } from '../route-types.ts';
-import { parseWith } from '../validation-error.ts';
+import { parseBody } from '../routes/parse-body.ts';
+import { signedOut } from '../routes/signed-out.ts';
 import { defaultDeviceKey } from './default-device-key.ts';
 import { newDeviceToken } from './new-device-token.ts';
-import { runAsUser } from './run-as-user.ts';
 
 type Call = Parameters<Route>[0];
 interface Counted {
@@ -31,13 +31,15 @@ const idOf = (call: Call): string => {
  * it. Deleting and rotating are refused to a principal that is no session by the rules of the actions.
  */
 export function deviceRoutes(deps: {
-  readonly invoker: Invoker;
   readonly settings: WebSettings;
   readonly clock: Clock;
 }): Routes {
-  const { invoker, settings, clock } = deps;
-  const run = <O>(call: Call, action: string, input: unknown) =>
-    runAsUser<O>(invoker, call, action, input);
+  const { settings, clock } = deps;
+  /** An action as the signed-in person; a request with no signed-in person is 401 before the action is called. */
+  const run = async <O>(call: Call, action: string, input: unknown): Promise<O> => {
+    if (call.ctx.session.principal.kind !== 'user') throw signedOut;
+    return (await call.invoke(action, input)) as O;
+  };
 
   /** The summaries of records: their counts of today (since local midnight in the person's zone) and of the last 24 hours. */
   const summaries = async (
@@ -83,7 +85,7 @@ export function deviceRoutes(deps: {
   };
 
   const create: Route = async (call) => {
-    const request = parseWith(deviceRequests.create, call.body);
+    const request = parseBody(deviceRequests.create, call.body);
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const deviceKey = request.deviceKey ?? defaultDeviceKey(request.name);
       const token = newDeviceToken();
@@ -128,7 +130,7 @@ export function deviceRoutes(deps: {
 
   const patch: Route = async (call) => {
     const deviceId = idOf(call);
-    const changes = parseWith(deviceRequests.update, call.body);
+    const changes = parseBody(deviceRequests.update, call.body);
     await run(call, 'devices.changeDevice', {
       deviceId,
       ...(changes.name === undefined ? {} : { name: changes.name }),
@@ -148,7 +150,7 @@ export function deviceRoutes(deps: {
 
   const rotate: Route = async (call) => {
     const deviceId = idOf(call);
-    const request = parseWith(deviceRequests.rotate, call.body ?? {});
+    const request = parseBody(deviceRequests.rotate, call.body ?? {});
     const token = newDeviceToken();
     await run(call, 'devices.rotateDeviceToken', {
       deviceId,
@@ -171,7 +173,7 @@ export function deviceRoutes(deps: {
 
   const ingestLog: Route = async (call) => {
     const deviceId = idOf(call);
-    const { limit } = parseWith(
+    const { limit } = parseBody(
       deviceRequests.ingestLog,
       Object.fromEntries(new URL(call.request.url).searchParams),
     );

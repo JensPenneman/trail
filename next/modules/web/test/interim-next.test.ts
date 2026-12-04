@@ -4,8 +4,10 @@ import { interimScript } from '../src/interim/interim-script.ts';
 
 const nextFor = (query: string): unknown =>
   runInNewContext(`${interimScript}\nnextOf();`, {
-    URL,
-    URLSearchParams,
+    ...Object.fromEntries([
+      ['URL', URL],
+      ['URLSearchParams', URLSearchParams],
+    ]),
     document: { getElementById: () => null },
     location: { origin: 'https://trail.test', search: query },
   });
