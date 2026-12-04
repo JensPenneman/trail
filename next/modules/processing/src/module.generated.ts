@@ -12,6 +12,7 @@ import { operator as passOperator } from './policies/pass/operator.ts';
 import { system } from './policies/remove-device-rows/system.ts';
 import { operator as statusOperator } from './policies/status/operator.ts';
 import { deviceRemoved } from './reactions/device-removed.ts';
+import { uploaded } from './reactions/uploaded.ts';
 
 const processingDef = defineModule(processingBase, {
   actions: { importModeOverrides, markDirty, pass, removeDeviceRows, status },
@@ -22,7 +23,7 @@ const processingDef = defineModule(processingBase, {
     removeDeviceRows: { system },
     status: { operator: statusOperator },
   },
-  reactions: { deviceRemoved },
+  reactions: { deviceRemoved, uploaded },
   migrations: new URL('../migrations/', import.meta.url),
 });
 
