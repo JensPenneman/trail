@@ -15082,12 +15082,21 @@
             "optional": true,
             "tag": 2,
             "wide": false
+          },
+          "maxPoints": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 60000,
+            "min": 1,
+            "optional": true,
+            "tag": 3,
+            "wide": false
           }
         },
         "kind": "shape",
         "optional": false
       },
-      "inputHash": "sha256-tSHfrpYavAI83d3wnmhPD17ec2g65WCUH15plk7PmDA",
+      "inputHash": "sha256-0YPnegl3D7IqhipkSra6adQfAhO942N-DqcS8NnIbkk",
       "instance": false,
       "kind": "command",
       "module": "processing",
@@ -15145,6 +15154,108 @@
       },
       "outputHash": "sha256-Ra7V4X0MugHTmfQ7T6LQEAtIeafp90ZLonR74zvVcz0",
       "ref": "processing.pass",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceIds": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "kind": "ref",
+              "optional": false,
+              "prefix": "dev",
+              "target": "devices.device"
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-8SOszzPd91fPGzVgOkj4NBnRHy1viV6cqC1cj-DLjhw",
+      "instance": false,
+      "kind": "query",
+      "module": "processing",
+      "mount": "module",
+      "name": "pending",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "devices": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "deviceId": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                },
+                "pending": {
+                  "access": "read-write",
+                  "kind": "boolean",
+                  "optional": false,
+                  "tag": 2
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-AQSShvpaUPMkPjlC2vflemsut4WJUj7NHtPZjjitJSU",
+      "ref": "processing.pending",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "inputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "instance": false,
+      "kind": "command",
+      "module": "processing",
+      "mount": "module",
+      "name": "requeueAll",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "processing.requeueAll",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -19901,7 +20012,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-miDrHG_tFzWM3XX981vAOWA4tEAWBg-48r4-1Fzw1Q4",
+  "hash": "sha256-E2ipqS2fHtD72Odunn-PLQlJlFMa41QIYpmm8_Q1WEk",
   "modules": [
     {
       "id": "auth",

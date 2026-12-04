@@ -13,6 +13,8 @@ export const pass = defineCommand(processingBase, {
     deviceId: field.ref(devices, 'device'),
     /** The most dirty rows the pass takes (an operator may ask for fewer than 1,000). */
     limit: field.integer({ min: 1, max: 1000 }).optional(),
+    /** The most points a window holds (60,000 and no more); an operator may ask for fewer. */
+    maxPoints: field.integer({ min: 1, max: 60_000 }).optional(),
   }),
   output: shape({
     dirtyRows: field.integer(),
@@ -29,6 +31,7 @@ export const pass = defineCommand(processingBase, {
       ctx,
       input.deviceId as Id<'devices.device'>,
       input.limit,
+      input.maxPoints,
     );
     return { events, effects, result: counts };
   },
