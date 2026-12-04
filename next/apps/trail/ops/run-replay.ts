@@ -191,7 +191,7 @@ export async function runReplay(
             : (codeOf(error) ?? (error instanceof RangeError ? 'bad_since' : 'failed')),
       }),
     );
-    return 1;
+    return error instanceof Refusal && error.code === 'not_a_terminal' ? 2 : 1;
   } finally {
     await operator?.stop();
   }
