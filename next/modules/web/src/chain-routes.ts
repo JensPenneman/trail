@@ -1,4 +1,7 @@
+import type { Clock, Invoker } from '@keelwerk/core';
 import { ApiError } from './api-error.ts';
+import { deviceRoutes } from './executors/device-routes.ts';
+import type { WebSettings } from './read-settings.ts';
 import type { Route, Routes } from './route-types.ts';
 
 /** Paths of production Trail whose unit has not landed: they answer 503 `unavailable`, not 404. A `:name` segment is any one segment. */
@@ -18,6 +21,7 @@ const later = [
   'GET /api/v1/devices',
   'GET /api/v1/devices/:id',
   'PATCH /api/v1/devices/:id',
+  'POST /api/v1/devices/:id/mode',
   'GET /api/v1/devices/:id/location',
   'GET /api/v1/locations',
   'GET /api/v1/visits',
@@ -49,4 +53,12 @@ const notYet: Route = () => {
 };
 
 /** The routes behind the chain (budget, origin rules, body limits); every unit that lands adds its lines. */
-export const chainRoutes = (): Routes => new Map<string, Route>(later.map((key) => [key, notYet]));
+export const chainRoutes = (deps: {
+  readonly invoker: Invoker;
+  readonly settings: WebSettings;
+  readonly clock: Clock;
+}): Routes =>
+  new Map<string, Route>([
+    ...later.map((key): [string, Route] => [key, notYet]),
+    ...deviceRoutes(deps),
+  ]);

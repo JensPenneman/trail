@@ -28,6 +28,7 @@ export function mountWeb(ctx: MountContext<unknown>, variables: Variables, perMi
         settings: readSettings(variables),
         clock: ctx.clock,
         log: ctx.log,
+        invoker: ctx.invoker,
         perMinute,
         ready: async () => {
           try {

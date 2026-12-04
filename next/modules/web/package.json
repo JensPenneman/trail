@@ -28,6 +28,9 @@
   "devDependencies": {
     "@keelwerk/testing": "0.3.0",
     "@keelwerk/transport-http": "0.3.0",
+    "@trail-next/module-devices": "workspace:*",
+    "@trail-next/module-people": "workspace:*",
+    "@trail-next/module-tracks": "workspace:*",
     "@trail/contracts": "link:../../../packages/contracts",
     "vitest": "5.1.2"
   }

@@ -3,10 +3,11 @@ import { startTestRuntime } from '@keelwerk/testing';
 import { httpHost } from '@keelwerk/transport-http';
 import { createWeb } from '../../src/web.ts';
 
+/** The time of the tests' clock: it stands still unless `at` is set. */
+const startOfTests = Temporal.Instant.from('2026-12-04T12:00:00Z');
+
 /** The public address of the made-up deployment of these tests. */
 export const publicUrl = 'https://trail.test';
-/** The time of the tests' clock: it stands still unless `at` is set. */
-export const startOfTests = Temporal.Instant.from('2026-12-04T12:00:00Z');
 
 /** An environment of the given variables. */
 export const variablesOf = (...pairs: [name: string, value: string][]) => Object.fromEntries(pairs);

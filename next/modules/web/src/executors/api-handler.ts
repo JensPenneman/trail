@@ -1,4 +1,4 @@
-import type { Clock, HttpContext, HttpHandler, Logger } from '@keelwerk/core';
+import type { Clock, HttpContext, HttpHandler, Invoker, Logger } from '@keelwerk/core';
 import { addressLimit } from '../address-limit.ts';
 import { ApiError } from '../api-error.ts';
 import { chainRoutes } from '../chain-routes.ts';
@@ -20,6 +20,8 @@ export interface ApiOptions {
   /** The runtime's clock; absent: the system clock. */
   readonly clock: Clock | undefined;
   readonly log: Logger;
+  /** The kernel's entry point, which the routes call the actions of the modules through. */
+  readonly invoker: Invoker;
   /** Whether the stores answer. */
   readonly ready: () => Promise<boolean>;
   /** The requests a client may make in a minute: 600, as production Trail has it (a test lowers it). */
@@ -50,7 +52,11 @@ export function apiHandler(options: ApiOptions): HttpHandler {
   };
   const limitApi = budget();
   const open = openRoutes({ settings, ready: options.ready, limitHealth: budget() });
-  const chained = chainRoutes();
+  const chained = chainRoutes({
+    invoker: options.invoker,
+    settings,
+    clock: options.clock ?? systemClock,
+  });
 
   return async (request, ctx) => {
     const path = `/api${ctx.path === '/' ? '' : ctx.path.replace(/\/$/, '')}`;

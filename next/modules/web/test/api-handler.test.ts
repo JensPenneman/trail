@@ -1,4 +1,4 @@
-import type { Clock, HttpContext, Logger } from '@keelwerk/core';
+import type { Clock, HttpContext, Invoker, Logger } from '@keelwerk/core';
 import { apiErrorSchema } from '@trail/contracts/errors';
 import { healthSchema } from '@trail/contracts/health';
 import { expect, test } from 'vitest';
@@ -24,8 +24,10 @@ const context = (path: string) =>
     requestId: 'request-1',
     carrier: { connection: { remote: { address: '192.0.2.1' } } },
   }) as unknown as HttpContext;
+/** The routes these tests reach call no action. */
+const invoker = {} as unknown as Invoker;
 const handlerOf = (ready: () => Promise<boolean>) =>
-  apiHandler({ settings: readSettings(variables), clock, log, ready, perMinute: 600 });
+  apiHandler({ settings: readSettings(variables), clock, log, invoker, ready, perMinute: 600 });
 
 test('the stores not answering is a 503 whose body says the database is down, and the liveness stays up', async () => {
   const handler = handlerOf(() => Promise.resolve(false));

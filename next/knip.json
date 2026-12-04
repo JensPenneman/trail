@@ -27,7 +27,7 @@
       "project": ["src/**/*.ts"]
     },
     "modules/web": {
-      "project": ["src/**/*.ts"]
+      "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/pipeline": {
       "project": ["src/**/*.ts", "test/**/*.ts"]
