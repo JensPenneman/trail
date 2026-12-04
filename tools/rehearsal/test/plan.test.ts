@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type Counts, countsOf } from "../counts.ts";
+import { type Counts, countsOf, readCounts } from "../counts.ts";
 import { allLines, logLines, positionLines, tripLines, visitLines } from "../lines.ts";
 import { digestOf, freeSecondsOf, type Plan, planOf, secondsOf, share } from "../plan.ts";
 import { counts } from "./support/standin.ts";
@@ -8,8 +8,9 @@ import { counts } from "./support/standin.ts";
 const pinned = new URL("./plan-digest.txt", import.meta.url);
 const plan = planOf(counts);
 const count = (lines: Iterable<string>) => [...lines].length;
+const smoke = readCounts(new URL("../counts.smoke.json", import.meta.url).pathname);
 
-/** Three invented count sets: the tests' own, and two others in other zones, of other sizes and seeds. */
+/** Four invented count sets: the tests' own, two others in other zones, of other sizes and seeds, and the runbook's smoke counts. */
 const sets: [string, Counts][] = [
   ["the small set", counts],
   [
@@ -43,6 +44,7 @@ const sets: [string, Counts][] = [
       timeZone: "Australia/Sydney",
     },
   ],
+  ["the smoke counts of the runbook", smoke],
 ];
 
 describe.each(sets)("the plan of %s", (_name, given) => {
@@ -77,6 +79,13 @@ describe.each(sets)("the plan of %s", (_name, given) => {
     expect(free.length).toBe(3_600 - given.largestHour.positions);
     expect(free.length).toBeGreaterThanOrEqual(200);
     expect(free.filter((second) => secondsOf(planned, day, hour).includes(second))).toEqual([]);
+  });
+});
+
+describe("the smoke counts", () => {
+  it("give every kind of record a few lines", () => {
+    for (const kind of [smoke.positions, smoke.visits, smoke.trips, smoke.log])
+      expect(kind).toBeGreaterThanOrEqual(3);
   });
 });
 
