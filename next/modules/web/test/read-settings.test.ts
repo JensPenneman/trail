@@ -118,3 +118,50 @@ describe('readSettings: the ingest addresses and the imagery template', () => {
     });
   });
 });
+
+describe('the map addresses that reach the content security policy', () => {
+  test.each(['MAP_STYLE_LIGHT', 'MAP_STYLE_DARK', 'MAP_STYLE_SATELLITE'])(
+    '%s with a policy separator in its host is refused',
+    (name) => {
+      expect(() =>
+        readSettings(
+          variablesOf(
+            ['PUBLIC_URL', 'https://trail.test'],
+            [name, 'https://a;script-src.test/style.json'],
+          ),
+        ),
+      ).toThrow(new RegExp(name));
+    },
+  );
+});
+
+describe('MAP_CONNECT_SRC', () => {
+  const connect = (value: string | undefined) =>
+    readSettings(
+      variablesOf(
+        ['PUBLIC_URL', 'https://trail.test'],
+        ...(value === undefined ? [] : [['MAP_CONNECT_SRC', value] as [string, string]]),
+      ),
+    ).mapConnect;
+
+  test('unset or empty: none named (OpenFreeMap by default); a list is trimmed, in order', () => {
+    expect(connect(undefined)).toBeUndefined();
+    expect(connect('  ')).toBeUndefined();
+    expect(connect('https://a.test, wss://b.test:8443 ,')).toEqual([
+      'https://a.test',
+      'wss://b.test:8443',
+    ]);
+  });
+
+  test.each([
+    'https://a.test/path',
+    'https://a.test/',
+    'a.test',
+    'ftp://a.test',
+    "https://a.test'; script-src *",
+    'https://a.test https://b.test',
+    'https://a.test;',
+  ])('%j is refused, naming the variable', (value) => {
+    expect(() => connect(value)).toThrow(/MAP_CONNECT_SRC/);
+  });
+});

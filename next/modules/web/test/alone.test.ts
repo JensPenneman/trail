@@ -4,20 +4,44 @@ import { httpHost } from '@keelwerk/transport-http';
 import { expect, test } from 'vitest';
 import { createWeb } from '../src/web.ts';
 
-test('web mounts on the host: the API answers unavailable without settings, and no other path is a route', async () => {
-  const app = defineApp({ id: 'alone', modules: [createWeb({})] as const });
+/** The web module alone on a host: the answer of a path with the given settings. */
+async function answersOf(variables: Record<string, string>, paths: string[], method = 'GET') {
+  const app = defineApp({ id: 'alone', modules: [createWeb(variables)] as const });
   expect(app.registry.problems.filter((problem) => problem.severity === 'error')).toEqual([]);
   const runtime = await startTestRuntime(app, { host: httpHost() });
   try {
     const headers = { 'x-tenant': runtime.tenants.acme.id };
-    const send = (path: string, init: RequestInit = {}) =>
-      runtime.fetch(new Request(`http://web.test${path}`, { ...init, headers }));
-    expect((await send('/api/config')).status).toBe(503);
-    for (const path of ['/other/v1/apply', '/other', '/_other']) {
-      const answer = await send(path, { method: 'POST', body: '{}' });
-      expect([answer.status, await answer.text()], path).toEqual([404, 'Not found.']);
-    }
+    return await Promise.all(
+      paths.map(async (path) => {
+        const answer = await runtime.fetch(
+          new Request(`http://web.test${path}`, {
+            method,
+            headers,
+            ...(method === 'POST' ? { body: '{}' } : {}),
+          }),
+        );
+        return [path, answer.status, await answer.text()] as const;
+      }),
+    );
   } finally {
     await runtime.stop();
   }
+}
+
+test('without settings the API and the pages answer unavailable', async () => {
+  const answers = await answersOf({}, ['/api/config', '/', '/sign-in.html', '/other']);
+  expect(answers.map(([, status]) => status)).toEqual([503, 503, 503, 503]);
+});
+
+test('with them, no other path is a route: a text 404', async () => {
+  const answers = await answersOf(
+    Object.fromEntries([['PUBLIC_URL', 'https://trail.test']]),
+    ['/other/v1/apply', '/other', '/_other'],
+    'POST',
+  );
+  expect(answers.map(([, status, text]) => [status, text])).toEqual([
+    [404, 'Not found.'],
+    [404, 'Not found.'],
+    [404, 'Not found.'],
+  ]);
 });

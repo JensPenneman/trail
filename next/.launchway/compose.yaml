@@ -21,9 +21,11 @@ name: launchway-trail-next
 
 x-logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "5" } }
 
-# the image of `app`, `migrate` and `setup`
+# the image of `app`, `migrate` and `setup`; its context is the repository's root, because the
+# dashboard it serves is built from sources that lie beside next/ (next/Dockerfile.dockerignore
+# lets in only what the build needs)
 x-image: &image
-  build: { context: .., dockerfile: Dockerfile }
+  build: { context: ../.., dockerfile: next/Dockerfile }
   image: trail-next-local:${LAUNCHWAY_COMMIT_SHA_SHORT:-dev}
 
 # What the web module of `app` reads (production Trail's names). The public address, which decides the

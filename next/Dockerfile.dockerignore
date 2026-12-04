@@ -1,0 +1,23 @@
+# Build context of the new Trail's image: the repository root. Only what the two parts of the build
+# need goes in (next/, and the dashboard's sources with their manifests and the lockfile beside it);
+# installed modules and build output are recreated inside the build; secrets never reach a layer.
+# This file, named after the Dockerfile, is the one BuildKit reads; the root's .dockerignore is not.
+*
+!next
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.base.json
+!vitest.shared.ts
+!scripts/serviceWorker.mjs
+!apps/api/package.json
+!apps/web
+!packages/contracts
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.DS_Store
+**/.env
+**/.env.*
+next/.keelwerk
+apps/web/tests

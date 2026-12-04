@@ -18,7 +18,7 @@ says which of them a deployment sets. "Read by" names the unit of the new Trail 
 - APP_VERSION, GIT_SHA, BUILD_TIME: read by `web` (U01a). The build that `/api/config` and the health answers
   report. The unit's text lists them under neither heading; they are carried because the contract has the
   fields.
-- MAP_CONNECT_SRC: read by `web` (U01b). The map's origins in the content security policy.
+- MAP_CONNECT_SRC: read by `web` (U01b). The map's outside origins in the content security policy (origins only, no path); unset: OpenFreeMap's.
 - DEFAULT_TIMEZONE: read by `people` (U05).
 - MCP_ALLOWED_ORIGINS: read by `web` (U21a).
 - DATA_ACCESS_RETENTION_DAYS: read by `access` (U17a).
@@ -43,7 +43,8 @@ says which of them a deployment sets. "Read by" names the unit of the new Trail 
 - DATABASE_URL: the deployment's `KEELWERK_*_URL` variables take its place.
 - NODE_ENV, LOG_LEVEL, LOAD_TEST, LAUNCHWAY_ENVIRONMENT: runtime, the image and the host decide.
 - PORT, HOST: runtime; the deployment reads `PORT` and `KEELWERK_HOST`.
-- WEB_DIST_DIR: runtime; the image holds the dashboard at one place (U01b).
+- WEB_DIST_DIR: read by `web` (U01b). The directory of the dashboard's build, listed once at the start; the image sets it (`/app/web`), a
+  program without it serves no dashboard. A directory without `index.html` stops the start.
 
 ## Names of the old deployment file (`deploy/compose.yaml`)
 
