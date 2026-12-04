@@ -87,7 +87,7 @@ const adaId = '01900000-0000-7000-8000-000000000001';
 const bobId = '01900000-0000-7000-8000-000000000002';
 
 /** The device routes on the real modules: people, devices and tracks with the web module, on one in-memory database, signed in by header. */
-export async function startDevices() {
+export async function startDevices(live?: NonNullable<Parameters<typeof httpHost>[0]>['live']) {
   const now = { at: startOfTests };
   const lines: LoggedLine[] = [];
   const runtime = await startTestRuntime(withSessions(app), {
@@ -96,7 +96,7 @@ export async function startDevices() {
     workers: true,
     clock: { now: () => now.at },
     // The body limit of the deployment (5 MiB): the phone's uploads are taken up to it.
-    host: httpHost({ maxBodyBytes: 5 * 1024 * 1024 }),
+    host: httpHost({ maxBodyBytes: 5 * 1024 * 1024, ...(live === undefined ? {} : { live }) }),
     logger: recordingLogger(lines),
   });
   const operator = createLocalClient(runtime, { principal: testOperator(), tenant: 'acme' });
@@ -140,7 +140,13 @@ export async function startDevices() {
   const send = (
     method: string,
     path: string,
-    options: { as?: string; token?: string; body?: unknown; from?: string } = {},
+    options: {
+      as?: string;
+      token?: string;
+      body?: unknown;
+      from?: string;
+      headers?: Record<string, string>;
+    } = {},
   ) =>
     runtime.fetch(
       new Request(`http://api.test${path}`, {
@@ -148,6 +154,7 @@ export async function startDevices() {
         headers: {
           'x-tenant': runtime.tenants.acme.id,
           origin: publicUrl,
+          ...options.headers,
           ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
           ...(options.as === undefined
             ? {}

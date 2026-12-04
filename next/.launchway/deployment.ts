@@ -26,6 +26,8 @@ export const deploymentOf = (variables: Readonly<Record<string, string | undefin
       httpHost({
         // The largest body a request may carry: 5 MiB.
         maxBodyBytes: 5 * 1024 * 1024,
+        // The open event streams of the dashboard: ten for one person (a few tabs), 5,000 in the process.
+        live: { maxStreamsPerPrincipal: 10, maxStreams: 5000 },
         // The edge's network: only a peer in it may name the client address (X-Forwarded-For).
         trustedProxies: trustedProxiesOf(variables),
         listen: {
