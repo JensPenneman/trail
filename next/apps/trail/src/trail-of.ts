@@ -10,7 +10,10 @@ import { modules } from './modules.ts';
  * and the operator are the only ways in; every check lives in the action a route calls. The
  * service principals of the modules themselves (`core.module`: the timers and reactions) are no
  * caller at an endpoint and the rule leaves them out: a call with no transport counts as one, so
- * no timer would ever run. `perMinute` is the budget of a client address for the API (600 unless
+ * no timer would ever run. The line is the principal and not "no transport": a `when` sees the
+ * principal, never the transport, and the kernel alone makes a principal of that resolver (a
+ * resolver that names it is refused, and a job's stored reference to it is made again by the
+ * kernel), so nothing that comes in over an endpoint holds it. `perMinute` is the budget of a client address for the API (600 unless
  * a test lowers it).
  */
 export const trailOf = (
