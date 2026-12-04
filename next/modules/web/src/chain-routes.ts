@@ -17,6 +17,7 @@ import { passkeyLaterRoute } from './routes/passkey-later-route.ts';
 /** Paths of production Trail whose unit has not landed: they answer 503 `unavailable`, not 404. A `:name` segment is any one segment. */
 const later = [
   'DELETE /api/admin/invites/:id',
+  'POST /api/locations/delete',
   'POST /api/owntracks',
   'GET /api/osmand',
   'POST /api/osmand',

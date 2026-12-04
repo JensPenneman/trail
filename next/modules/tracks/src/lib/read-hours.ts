@@ -17,7 +17,7 @@ export interface HourRow {
  * Keys with no row are skipped.
  */
 export function* readHours(
-  ctx: ReadContext<TracksBase>,
+  ctx: Pick<ReadContext<TracksBase>, 'load'>,
   deviceId: Id<'devices.device'>,
   keys: readonly string[],
   visit: (row: HourRow) => boolean,

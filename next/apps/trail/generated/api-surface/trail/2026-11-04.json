@@ -15412,6 +15412,76 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "from": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 10,
+            "minLength": 10,
+            "optional": false,
+            "tag": 2
+          },
+          "to": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 10,
+            "minLength": 10,
+            "optional": false,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-zwqOimbaaiFM4TwakVeq4_O2jZm8JbpTsaJ1n8RovEg",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "dayStats",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "days": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 2
+          },
+          "timezone": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-R6nh7mzAq00Fu24-U4epmcuxgju16zowu0iChM3PD9Y",
+      "ref": "tracks.dayStats",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "errors": [
         "tracks.import_recorded"
       ],
@@ -16259,6 +16329,92 @@
       },
       "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
       "ref": "tracks.recordImport",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-PVpprUOl6BLOA2DsoaEMpTDdcJRc_evwf8Ioio5ZR2c",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "refreshDays",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "days": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          },
+          "marksLeft": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 2,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-uE6Ik4Xz-UjcNWZuQDmQpFjnUjjesQfrUqOcHKl9-5M",
+      "ref": "tracks.refreshDays",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "inputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "requeueDays",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "tracks.requeueDays",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -18942,6 +19098,197 @@
           "kind": "instant",
           "optional": true
         },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "date": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 10,
+          "optional": false,
+          "personal": true,
+          "tag": 3
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "dmk",
+          "target": "tracks.dayMark"
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "tracks",
+      "name": "dayMark",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "dmk",
+      "ref": "tracks.dayMark",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "date": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 40,
+          "optional": false,
+          "personal": true,
+          "tag": 3
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "distanceMeters": {
+          "access": "read-write",
+          "kind": "float",
+          "optional": false,
+          "personal": true,
+          "tag": 5
+        },
+        "firstAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 6
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "dst",
+          "target": "tracks.dayStat"
+        },
+        "lastAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 7
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "points": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "personal": true,
+          "tag": 4,
+          "wide": false
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "tracks",
+      "name": "dayStat",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "dst",
+      "ref": "tracks.dayStat",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
         "counts": {
           "access": "read-write",
           "kind": "text",
@@ -20386,7 +20733,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-eIwPJYXZN7t_KX6ROJyXkT4wIXEdMeyEMjqJa2t7Lp8",
+  "hash": "sha256-Rny3VPD4b_mzz4weA0h0yA_tnFMFGiZPqqKIwquixGs",
   "modules": [
     {
       "id": "auth",
