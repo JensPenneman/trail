@@ -1,8 +1,11 @@
 name: Release Please
 
+# Paused: a port of the backend is in progress, and the release pull request is
+# not to be opened or updated by itself meanwhile. Reverting the commit that
+# made this change restores the trigger `on: push` of `main`. Until then it
+# starts only by hand.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions: {}
 

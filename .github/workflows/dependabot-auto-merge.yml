@@ -1,6 +1,10 @@
 name: Dependabot auto-merge
 
-on: pull_request
+# Paused: a port of the backend is in progress, and Dependabot's pull requests
+# are not to merge by themselves meanwhile. Reverting the commit that made this
+# change restores `on: pull_request`. A by-hand start would only skip the job
+# (it has no pull request), so nothing here can merge anything for now.
+on: workflow_dispatch
 
 permissions:
   contents: write
