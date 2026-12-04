@@ -1,5 +1,6 @@
 import { defineApp, deriveSurface, type Scope } from '@keelwerk/core';
 import { erasure } from '@keelwerk/events';
+import { auth } from '@keelwerk/module-auth';
 import {
   createLocalClient,
   dumpDatabase,
@@ -11,7 +12,7 @@ import {
 import { afterEach, describe, expect, test } from 'vitest';
 import { people } from '../src/module.generated.ts';
 
-const app = defineApp({ id: 'people-alone', modules: [people] as const });
+const app = defineApp({ id: 'people-alone', modules: [auth, people] as const });
 const ada = '01900000-0000-7000-8000-000000000001';
 const bob = '01900000-0000-7000-8000-000000000002';
 // A zone name no other text of the runtime holds, so a scan for it can only find the person's value.

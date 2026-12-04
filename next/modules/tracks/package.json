@@ -99,6 +99,7 @@
     "@trail-next/module-people": "workspace:*"
   },
   "devDependencies": {
+    "@keelwerk/module-auth": "0.3.0",
     "@keelwerk/testing": "0.3.0",
     "vitest": "5.1.2"
   }

@@ -1,5 +1,6 @@
 import { defineApp, type Scope } from '@keelwerk/core';
 import { erasure } from '@keelwerk/events';
+import { auth } from '@keelwerk/module-auth';
 import {
   createLocalClient,
   startTestRuntime,
@@ -10,7 +11,7 @@ import { people } from '@trail-next/module-people';
 import { afterEach, describe, expect, test } from 'vitest';
 import { devices } from '../src/module.generated.ts';
 
-const app = defineApp({ id: 'devices-alone', modules: [people, devices] as const });
+const app = defineApp({ id: 'devices-alone', modules: [auth, people, devices] as const });
 const ada = '01900000-0000-7000-8000-000000000001';
 const bob = '01900000-0000-7000-8000-000000000002';
 const phone = '01900000-0000-7000-8000-0000000000a1';
