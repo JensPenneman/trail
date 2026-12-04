@@ -13,6 +13,8 @@ const tenantWideRates = ['core.commandRate', 'core.requestRate', 'core.queryRate
 
 /** The configuration of the shadow's backend, with the mirror's key sealed into it: what setup creates it with and what the tests start it with. */
 export const backendConfigOf = (key: string, keyId: string) => ({
+  // Sessions as production Trail's last 30 days idle, at most 30 days in all; a password of 15 characters.
+  auth: { sessionIdleMinutes: 43_200, sessionAbsoluteDays: 30, minPasswordLength: 15 },
   core: { quotas: Object.fromEntries(tenantWideRates.map((name) => [name, tenantWideRate])) },
   tracks: { mirrorKey: key, mirrorKeyId: keyId },
 });

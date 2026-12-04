@@ -1,4 +1,5 @@
-import type { Clock, HttpContext, HttpHandler, Logger } from '@keelwerk/core';
+import type { ApiSurface, Clock, HttpContext, HttpHandler, Invoker, Logger } from '@keelwerk/core';
+import { applyCookieHint } from '@keelwerk/core/http';
 import { addressLimit } from '../address-limit.ts';
 import { ApiError } from '../api-error.ts';
 import { chainRoutes } from '../chain-routes.ts';
@@ -9,6 +10,7 @@ import { matchRoute } from '../match-route.ts';
 import { openRoutes } from '../open-routes.ts';
 import { readJson } from '../read-json.ts';
 import type { WebSettings } from '../read-settings.ts';
+import { invokeAsCaller } from './invoke-as-caller.ts';
 
 const systemClock: Clock = { now: () => Temporal.Now.instant() };
 
@@ -22,6 +24,10 @@ export interface ApiOptions {
   readonly log: Logger;
   /** Whether the stores answer. */
   readonly ready: () => Promise<boolean>;
+  /** The kernel's entry: the routes call actions through it as the caller of the request. */
+  readonly invoker: Invoker;
+  /** The app's surface: the cookie hints of the actions are read from it. */
+  readonly surface: ApiSurface;
   /** The requests a client may make in a minute: 600, as production Trail has it (a test lowers it). */
   readonly perMinute: number;
 }
@@ -51,6 +57,21 @@ export function apiHandler(options: ApiOptions): HttpHandler {
   const limitApi = budget();
   const open = openRoutes({ settings, ready: options.ready, limitHealth: budget() });
   const chained = chainRoutes();
+  const clock = options.clock ?? systemClock;
+  const callOf = (request: Request, ctx: HttpContext, body: unknown) => ({
+    request,
+    ctx,
+    body,
+    invoke: invokeAsCaller(options.invoker, ctx),
+    cookies: (action: string, value: unknown) =>
+      applyCookieHint(
+        options.surface.actions.find((one) => one.ref === action)?.hints.http?.cookie,
+        value,
+        ctx.session,
+        request.headers,
+        clock.now(),
+      ).setCookies,
+  });
 
   return async (request, ctx) => {
     const path = `/api${ctx.path === '/' ? '' : ctx.path.replace(/\/$/, '')}`;
@@ -58,7 +79,7 @@ export function apiHandler(options: ApiOptions): HttpHandler {
     try {
       const route = matchRoute(open, request.method, path);
       if (route !== undefined) {
-        response = await route({ request, ctx, body: undefined });
+        response = await route(callOf(request, ctx, undefined));
       } else {
         limitApi(ctx);
         const bytes = new Uint8Array(await request.arrayBuffer());
@@ -67,7 +88,7 @@ export function apiHandler(options: ApiOptions): HttpHandler {
         guardCookieSite(request, ctx.carrier.token !== undefined);
         const found = matchRoute(chained, request.method, path);
         if (found === undefined) throw new ApiError(404, 'not_found', 'No such API route.');
-        response = await found({ request, ctx, body });
+        response = await found(callOf(request, ctx, body));
       }
     } catch (error) {
       if (error instanceof ApiError) {

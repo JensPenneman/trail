@@ -260,6 +260,9 @@ importers:
       '@keelwerk/transport-http':
         specifier: 0.3.0
         version: 0.3.0
+      '@trail/contracts':
+        specifier: link:../../../packages/contracts
+        version: link:../../../packages/contracts
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))

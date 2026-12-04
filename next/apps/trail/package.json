@@ -16,6 +16,7 @@
     "@keelwerk/data": "0.3.0",
     "@keelwerk/testing": "0.3.0",
     "@keelwerk/transport-http": "0.3.0",
+    "@trail/contracts": "link:../../../packages/contracts",
     "vitest": "5.1.2"
   }
 }

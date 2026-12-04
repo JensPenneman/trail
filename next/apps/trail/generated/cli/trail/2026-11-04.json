@@ -3178,6 +3178,61 @@
           "kind": "timeZone",
           "name": "time-zone",
           "required": true
+        },
+        {
+          "kind": "string",
+          "name": "email",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "display-name",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "is-admin",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-is-admin",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "joined-at",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "map-style",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "level",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "heat",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "color",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "show-own-activity",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-show-own-activity",
+          "required": false
         }
       ],
       "kind": "command",
@@ -3748,5 +3803,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-wGeB-IzLsolGJ5fRCUSkmmQY53UI1KU_euyMbJXeoGY"
+  "surface": "sha256-tcQF4JXaJmdHVtpbHJe-28St-e7iF6TzIfDYwIAoguY"
 }

@@ -25,7 +25,16 @@ const context = (path: string) =>
     carrier: { connection: { remote: { address: '192.0.2.1' } } },
   }) as unknown as HttpContext;
 const handlerOf = (ready: () => Promise<boolean>) =>
-  apiHandler({ settings: readSettings(variables), clock, log, ready, perMinute: 600 });
+  apiHandler({
+    settings: readSettings(variables),
+    clock,
+    log,
+    ready,
+    perMinute: 600,
+    // The routes this file reaches call no action.
+    invoker: {} as never,
+    surface: {} as never,
+  });
 
 test('the stores not answering is a 503 whose body says the database is down, and the liveness stays up', async () => {
   const handler = handlerOf(() => Promise.resolve(false));

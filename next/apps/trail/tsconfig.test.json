@@ -8,6 +8,8 @@
     "declarationMap": false,
     "sourceMap": false,
     "noEmit": true,
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "rewriteRelativeImportExtensions": false,
     "allowImportingTsExtensions": true
   },

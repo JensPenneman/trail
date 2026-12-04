@@ -13638,6 +13638,88 @@
       "input": {
         "access": "read-write",
         "fields": {
+          "color": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 10,
+            "values": [
+              "mode",
+              "device",
+              "speed",
+              "time",
+              "altitude",
+              "accuracy",
+              "confidence"
+            ]
+          },
+          "displayName": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 120,
+            "optional": true,
+            "personal": true,
+            "tag": 4
+          },
+          "email": {
+            "access": "read-write",
+            "format": "email",
+            "kind": "string",
+            "maxLength": 254,
+            "optional": true,
+            "personal": true,
+            "tag": 3
+          },
+          "heat": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 9,
+            "values": [
+              "points",
+              "time",
+              "visits",
+              "moving",
+              "speed",
+              "topspeed"
+            ]
+          },
+          "isAdmin": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": true,
+            "tag": 5
+          },
+          "joinedAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "tag": 6
+          },
+          "level": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 8,
+            "values": [
+              "raw",
+              "averaged",
+              "mapped",
+              "inferred"
+            ]
+          },
+          "mapStyle": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 7,
+            "values": [
+              "auto",
+              "light",
+              "dark",
+              "satellite"
+            ]
+          },
           "personId": {
             "access": "read-write",
             "kind": "ref",
@@ -13645,6 +13727,12 @@
             "prefix": "per",
             "tag": 1,
             "target": "people.person"
+          },
+          "showOwnActivity": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": true,
+            "tag": 11
           },
           "timeZone": {
             "access": "read-write",
@@ -13657,7 +13745,7 @@
         "kind": "shape",
         "optional": false
       },
-      "inputHash": "sha256-k4YLu5y_VUU4cBNPNTNHwqXMmQTgNRkw9xvayTxsTvQ",
+      "inputHash": "sha256-8CsZV1oo5O0fdEVqXKAoMK5ZWBuGJuq5ghPOghSXaAA",
       "instance": false,
       "kind": "command",
       "module": "people",
@@ -19770,7 +19858,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-wGeB-IzLsolGJ5fRCUSkmmQY53UI1KU_euyMbJXeoGY",
+  "hash": "sha256-tcQF4JXaJmdHVtpbHJe-28St-e7iF6TzIfDYwIAoguY",
   "modules": [
     {
       "id": "auth",
