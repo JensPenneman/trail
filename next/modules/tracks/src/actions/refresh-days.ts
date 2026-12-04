@@ -3,6 +3,7 @@ import { devices } from '@trail-next/module-devices';
 import { tracksBase } from '../base.ts';
 import { armDays } from '../lib/arm-days.ts';
 import { dayFigures } from '../lib/day-figures.ts';
+import { oldestOf } from '../lib/oldest-of.ts';
 import { randomRowId } from '../lib/random-row-id.ts';
 
 /** The most marks one refresh reads (the framework answers at most 1,000 rows). */
@@ -84,12 +85,12 @@ export const refreshDays = defineCommand(tracksBase, {
       }
     }
     for (const mark of marks) if (chosen.has(mark.date)) events.push(dayMark.archive(mark));
-    const left = marks.filter((mark) => !chosen.has(mark.date)).length;
-    const more = left > 0 || marks.length === mostMarks;
+    const waiting = marks.filter((mark) => !chosen.has(mark.date));
+    const more = waiting.length > 0 || marks.length === mostMarks;
     return {
       events,
-      effects: more ? [armDays(deviceId, ctx.clock.now())] : [],
-      result: { days: chosen.size, marksLeft: left },
+      effects: more ? [armDays(deviceId, ctx.clock.now(), oldestOf(waiting))] : [],
+      result: { days: chosen.size, marksLeft: waiting.length },
     };
   },
 });

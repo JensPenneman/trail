@@ -91,6 +91,24 @@ test('an upload marks its days at once and the refresh runs a second or more lat
   expect(await world.rows('tracks.dayMark')).toEqual([]);
 });
 
+test('uploads that never pause leave a day stale for a minute at most', async () => {
+  const { runtime, upload, rows } = await startDays(stops);
+  const start = runtime.clock.now();
+  const at = (seconds: number) => start.add({ milliseconds: seconds * 1000 });
+  // One upload in the last second of each ten-second slot: each moves the refresh on by a slot.
+  for (let step = 0; step <= 6; step += 1) {
+    const seconds = 9.5 + step * 10;
+    await runtime.advanceTo(at(seconds));
+    await upload([stored(at(seconds).toString(), step * 50)], at(seconds).toString());
+    // The refresh is due at 69.5 s: until then every upload has moved it on.
+    if (seconds < 69) expect(await rows('tracks.dayStat')).toEqual([]);
+  }
+  // The first upload not yet counted came at 9.5 s: a minute and a second on, the refresh has run.
+  await runtime.advanceTo(at(70.5));
+  await runtime.drainJobs();
+  expect(await rows('tracks.dayStat')).toHaveLength(1);
+});
+
 test('a refresh takes the newest days first, a few to a unit, and arms itself while marks are left', async () => {
   const world = await startDays(stops);
   const fiveDays = ['01', '02', '03', '04', '05'].map((day) =>

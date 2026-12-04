@@ -82,7 +82,7 @@ export async function startDays(
     tenantId: runtime.tenants.acme.id,
   };
   const rows = (
-    ref: 'tracks.dayStat' | 'tracks.dayMark' | 'tracks.trackHour',
+    ref: 'tracks.dayStat' | 'tracks.dayMark' | 'tracks.trackHour' | 'tracks.logEntry',
     includeArchived = false,
   ) => {
     const descriptor = runtime.app.registry.entities.get(ref)?.descriptor;

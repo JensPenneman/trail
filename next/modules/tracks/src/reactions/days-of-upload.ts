@@ -41,14 +41,14 @@ export const daysOfUpload = defineReaction(tracksBase, {
         ],
       };
     }
-    const marked = yield* markedDates(ctx, deviceId);
+    const { dates: marked, since } = yield* markedDates(ctx, deviceId);
     return {
       events: yield* markDays(
         ctx,
         { personId: device.personId, deviceId },
         days.filter((day) => !marked.has(day)),
       ),
-      effects: [armDays(deviceId, ctx.clock.now())],
+      effects: [armDays(deviceId, ctx.clock.now(), since)],
     };
   },
 });
