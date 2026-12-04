@@ -21,6 +21,8 @@ type Entity =
   | 'processing.processedHour'
   | 'processing.segmentDay'
   | 'processing.dirtyRange'
+  | 'processing.mapTile'
+  | 'processing.mapTileData'
   | 'processing.modeOverride'
   | 'processing.processingState';
 

@@ -1,25 +1,31 @@
 import type { DecideContext, Draft, EffectDraft, Gen, Id } from '@keelwerk/core';
 import { defaultProcessingConfig } from '@trail-next/pipeline/processing/processing-config';
 import { processingVersions } from '@trail-next/pipeline/processing/processing-version';
-import { runPipeline } from '@trail-next/pipeline/processing/run-pipeline';
+import {
+  inferWindow,
+  mapPiece,
+  piecesToMap,
+  planWindow,
+} from '@trail-next/pipeline/processing/run-pipeline';
 import type { ProcessingBase } from '../base.ts';
 import { armPass } from './arm-pass.ts';
+import { availableTiles } from './available-tiles.ts';
 import { chunksOf } from './chunks-of.ts';
 import { frameLimit } from './frame-limit.ts';
 import { hoursBetween } from './hours-between.ts';
 import { hoursPerLoad } from './hours-per-load.ts';
+import { mapDataOf } from './map-data-of.ts';
 import { overridesOf } from './overrides-of.ts';
 import { noPass, type PassCounts } from './pass-counts.ts';
 import { randomRowId } from './random-row-id.ts';
 import { readWindow } from './read-window.ts';
 import { rowsOfResult } from './rows-of-result.ts';
-import { noTiles } from './tile-source.ts';
 
 /**
  * One pass over one device, in the one unit of the caller: it takes the device's dirty rows (at
  * most `limit`, 1,000 by default), reads the hour rows of the range they span a few at a time
  * (`readWindow`), runs the pipeline over the points, visits, trips and corrections of the range
- * (no map data yet), replaces the processed hours and segment days of the range whole (a row that is
+ * (moves are mapped onto the tiles the map import brought, a piece of the plan at a time), replaces the processed hours and segment days of the range whole (a row that is
  * no longer needed is overwritten, then archived, so that its place is free), archives the dirty
  * rows it took and writes the device's state. A dirty row written after it took its own stays for
  * the next pass; when `limit` rows were taken more may wait, and it arms the next pass.
@@ -57,11 +63,26 @@ export function* runPass(
       deviceId as string as Id<'processing.processingState'>,
     ),
   ]);
-  const tiles = noTiles;
-  const result = runPipeline(
-    records.points,
-    records.visits,
-    { trips: records.trips, overrides, map: tiles.map, available: tiles.available },
+  const plan = planWindow(records.points, records.visits, defaultProcessingConfig, overrides);
+  const available = yield* availableTiles(ctx, plan.tiles);
+  // The map data a piece at a time, as the plan cut the moves: a long window never holds all of it.
+  // Without any tile of the window's moves nothing is mapped, as with no map data at all.
+  const mappings = [];
+  for (const piece of piecesToMap(plan, available)) {
+    const map = yield* mapDataOf(ctx, piece.tiles);
+    mappings.push(...mapPiece(plan, piece, map, undefined, defaultProcessingConfig));
+  }
+  const mapping = available.size > 0;
+  const result = inferWindow(
+    plan,
+    mappings,
+    {
+      trips: records.trips,
+      overrides,
+      mapping,
+      available,
+      rail: mapping ? { available, stretches: [], waiting: true } : null,
+    },
     defaultProcessingConfig,
   );
   const wanted = rowsOfResult(result, deviceId);

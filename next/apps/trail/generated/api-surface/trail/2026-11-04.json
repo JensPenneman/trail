@@ -14948,6 +14948,70 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [
+        "processing.bad_map_tiles"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "rows": {
+            "access": "read-write",
+            "kind": "text",
+            "maxLength": 8388608,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-_4DM8HZjny3OpEawU3C0MwhH-wluI0tKuCY-5FgBJo0",
+      "instance": false,
+      "kind": "command",
+      "module": "processing",
+      "mount": "module",
+      "name": "importMapTiles",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "created": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          },
+          "replaced": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 2,
+            "wide": false
+          },
+          "unchanged": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 3,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-ujSq1rqz83EXkp6knQ0RYSYYX8p0Tp5xDiSKDogZoas",
+      "ref": "processing.importMapTiles",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "errors": [],
       "execution": "sync",
       "hints": {},
@@ -15175,7 +15239,14 @@
             "access": "read-write",
             "kind": "integer",
             "optional": false,
-            "tag": 4,
+            "tag": 5,
+            "wide": false
+          },
+          "mapTiles": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 2,
             "wide": false
           },
           "modeOverrides": {
@@ -15189,21 +15260,21 @@
             "access": "read-write",
             "kind": "integer",
             "optional": false,
-            "tag": 2,
+            "tag": 3,
             "wide": false
           },
           "segmentDays": {
             "access": "read-write",
             "kind": "integer",
             "optional": false,
-            "tag": 3,
+            "tag": 4,
             "wide": false
           }
         },
         "kind": "shape",
         "optional": false
       },
-      "outputHash": "sha256-utifu9MNXntvLu1lqSjX0UU1NH0J01JY-SBfDV3dpeY",
+      "outputHash": "sha256-hLkQKXx5hTjK1e0AZA4m6TB36XzNGwIm6pb4S7SRpc4",
       "ref": "processing.status",
       "resumable": false,
       "scope": "tenant",
@@ -18040,6 +18111,161 @@
           "kind": "instant",
           "optional": true
         },
+        "build": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 64,
+          "optional": false,
+          "tag": 2
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "mtl",
+          "target": "processing.mapTile"
+        },
+        "key": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 20,
+          "optional": false,
+          "tag": 1
+        },
+        "poiCount": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 4,
+          "wide": false
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        },
+        "wayCount": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 3,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "processing",
+      "name": "mapTile",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "key",
+          "updatedAt"
+        ]
+      },
+      "prefix": "mtl",
+      "ref": "processing.mapTile",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "content": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": false,
+          "tag": 2
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "mtd",
+          "target": "processing.mapTileData"
+        },
+        "key": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 20,
+          "optional": false,
+          "tag": 1
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "processing",
+      "name": "mapTileData",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "key",
+          "updatedAt"
+        ]
+      },
+      "prefix": "mtd",
+      "ref": "processing.mapTileData",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
         "createdAt": {
           "access": "read",
           "kind": "instant",
@@ -19328,6 +19554,25 @@
       "retryable": false
     },
     {
+      "code": "processing.bad_map_tiles",
+      "data": {
+        "access": "read-write",
+        "fields": {
+          "reason": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "kind": "validation",
+      "message": "The map tiles are not a list of at most 500 tiles of the form the import writes.",
+      "retryable": false
+    },
+    {
       "code": "tracks.import_recorded",
       "kind": "conflict",
       "message": "The import of the seed is already recorded.",
@@ -19901,7 +20146,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-miDrHG_tFzWM3XX981vAOWA4tEAWBg-48r4-1Fzw1Q4",
+  "hash": "sha256-UPCRxTeLV5tZ4_qI7g8lffeXQMm8kEpMN3cJNahzbGg",
   "modules": [
     {
       "id": "auth",

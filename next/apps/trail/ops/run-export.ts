@@ -14,7 +14,7 @@ const kindOf = (line: string) => {
   return line.slice(start, line.indexOf('"', start));
 };
 
-const insideCheckout = (path: string) => {
+export const insideCheckout = (path: string) => {
   for (let dir = dirname(path); ; dir = dirname(dir)) {
     if (existsSync(join(dir, '.git'))) return true;
     if (dirname(dir) === dir) return false;
@@ -22,7 +22,7 @@ const insideCheckout = (path: string) => {
 };
 
 /** The five-character code of a database error, which names no value. */
-const sqlstateOf = (error: unknown) => {
+export const sqlstateOf = (error: unknown) => {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === 'string' && code.length === 5 ? code : undefined;
 };

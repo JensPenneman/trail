@@ -153,6 +153,138 @@
       "mergeState": false,
       "renames": []
     },
+    "processing.mapTile": {
+      "events": {},
+      "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "build": {
+          "codec": null,
+          "column": "build",
+          "constraints": {
+            "maxLength": 64
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "key": {
+          "codec": null,
+          "column": "key",
+          "constraints": {
+            "maxLength": 20
+          },
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 1,
+          "unique": false
+        },
+        "poiCount": {
+          "codec": null,
+          "column": "poi_count",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 4,
+          "unique": false
+        },
+        "wayCount": {
+          "codec": null,
+          "column": "way_count",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 3,
+          "unique": false
+        }
+      },
+      "history": "state",
+      "mergeState": false,
+      "renames": []
+    },
+    "processing.mapTileData": {
+      "events": {},
+      "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "content": {
+          "codec": null,
+          "column": "content",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "key": {
+          "codec": null,
+          "column": "key",
+          "constraints": {
+            "maxLength": 20
+          },
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 1,
+          "unique": false
+        }
+      },
+      "history": "state",
+      "mergeState": false,
+      "renames": []
+    },
     "processing.modeOverride": {
       "events": {},
       "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1104,6 +1236,252 @@
           "nullable": true
         },
         {
+          "constraints": {
+            "maxLength": 20
+          },
+          "default": null,
+          "field": "key",
+          "kind": "text",
+          "name": "key",
+          "nullable": false
+        },
+        {
+          "constraints": {
+            "maxLength": 64
+          },
+          "default": null,
+          "field": "build",
+          "kind": "text",
+          "name": "build",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "wayCount",
+          "kind": "integer",
+          "name": "way_count",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "poiCount",
+          "kind": "integer",
+          "name": "poi_count",
+          "nullable": false
+        }
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "columns": ["tenant_id", "key"],
+          "method": "btree",
+          "name": "processing__map_tile__key_ix",
+          "unique": false,
+          "where": null
+        },
+        {
+          "columns": ["tenant_id", "key"],
+          "method": "btree",
+          "name": "processing__map_tile__key_uq",
+          "unique": true,
+          "where": null
+        }
+      ],
+      "name": "processing__map_tile",
+      "primaryKey": ["tenant_id", "id"],
+      "scoped": "tenant"
+    },
+    {
+      "columns": [
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "tenant_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "created_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "updated_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "archived_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": 1,
+          "field": null,
+          "kind": "integer",
+          "name": "version",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hlc",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hash",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "kw_erased_at",
+          "nullable": true
+        },
+        {
+          "constraints": {
+            "maxLength": 20
+          },
+          "default": null,
+          "field": "key",
+          "kind": "text",
+          "name": "key",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "content",
+          "kind": "text",
+          "name": "content",
+          "nullable": false
+        }
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "columns": ["tenant_id", "key"],
+          "method": "btree",
+          "name": "processing__map_tile_data__key_ix",
+          "unique": false,
+          "where": null
+        },
+        {
+          "columns": ["tenant_id", "key"],
+          "method": "btree",
+          "name": "processing__map_tile_data__key_uq",
+          "unique": true,
+          "where": null
+        }
+      ],
+      "name": "processing__map_tile_data",
+      "primaryKey": ["tenant_id", "id"],
+      "scoped": "tenant"
+    },
+    {
+      "columns": [
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "tenant_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "created_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "updated_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "archived_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": 1,
+          "field": null,
+          "kind": "integer",
+          "name": "version",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hlc",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hash",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "kw_erased_at",
+          "nullable": true
+        },
+        {
           "constraints": {},
           "default": null,
           "field": "personId",
@@ -1722,5 +2100,5 @@
     }
   ],
   "track": "processing",
-  "version": 2
+  "version": 3
 }

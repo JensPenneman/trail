@@ -3554,6 +3554,22 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "text",
+          "name": "rows",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.importMapTiles",
+      "route": "call processing.importMapTiles",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "ref",
           "name": "person-id",
           "required": true
@@ -3885,5 +3901,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-miDrHG_tFzWM3XX981vAOWA4tEAWBg-48r4-1Fzw1Q4"
+  "surface": "sha256-UPCRxTeLV5tZ4_qI7g8lffeXQMm8kEpMN3cJNahzbGg"
 }
