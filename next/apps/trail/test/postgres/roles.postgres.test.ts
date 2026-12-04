@@ -132,13 +132,18 @@ const variablesInCompose = (given: typeof passwords) =>
   ]);
 
 describe("the shadow's compose file", () => {
-  test("no service but db and roles holds the superuser's password, the roles hold no urls, and app, migrate and setup hold the three urls with the two roles", async () => {
+  test("no service but db, roles and the two dumpers holds the superuser's password, the roles hold no urls, and app, migrate and setup hold the three urls with the two roles", async () => {
     const services = await composeServices(passwords);
-    const names = ['app', 'db', 'migrate', 'roles', 'setup'];
+    const names = ['app', 'backup', 'db', 'migrate', 'predump', 'roles', 'setup'];
     expect(Object.keys(services).sort()).toEqual(names);
     const holds = (service: string, text: string) =>
       JSON.stringify(services[service]).includes(text);
-    expect(names.filter((name) => holds(name, passwords.superuser))).toEqual(['db', 'roles']);
+    expect(names.filter((name) => holds(name, passwords.superuser))).toEqual([
+      'backup',
+      'db',
+      'predump',
+      'roles',
+    ]);
     expect(names.filter((name) => holds(name, passwords.owner))).toEqual([
       'app',
       'migrate',
