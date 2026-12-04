@@ -9,6 +9,7 @@ import { ingestLog } from './actions/ingest-log.ts';
 import { recordImport } from './actions/record-import.ts';
 import { removeDeviceRows } from './actions/remove-device-rows.ts';
 import { seedStatus } from './actions/seed-status.ts';
+import { upload } from './actions/upload.ts';
 import { tracksBase } from './base.ts';
 import { signedIn as countsSinceSignedIn } from './policies/counts-since/signed-in.ts';
 import { operator as importHoursOperator } from './policies/import-hours/operator.ts';
@@ -19,6 +20,7 @@ import { signedIn as ingestLogSignedIn } from './policies/ingest-log/signed-in.t
 import { operator as recordImportOperator } from './policies/record-import/operator.ts';
 import { system } from './policies/remove-device-rows/system.ts';
 import { operator as seedStatusOperator } from './policies/seed-status/operator.ts';
+import { open } from './policies/upload/open.ts';
 import { deviceRemoved } from './reactions/device-removed.ts';
 
 const tracksDef = defineModule(tracksBase, {
@@ -32,6 +34,7 @@ const tracksDef = defineModule(tracksBase, {
     recordImport,
     removeDeviceRows,
     seedStatus,
+    upload,
   },
   policies: {
     countsSince: { signedIn: countsSinceSignedIn },
@@ -43,6 +46,7 @@ const tracksDef = defineModule(tracksBase, {
     recordImport: { operator: recordImportOperator },
     removeDeviceRows: { system },
     seedStatus: { operator: seedStatusOperator },
+    upload: { open },
   },
   reactions: { deviceRemoved },
   migrations: new URL('../migrations/', import.meta.url),

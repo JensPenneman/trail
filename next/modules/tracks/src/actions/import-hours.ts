@@ -7,8 +7,8 @@ import { randomRowId } from '../lib/random-row-id.ts';
 import { refuseAfterImport } from '../lib/refuse-after-import.ts';
 
 /**
- * Takes in hour rows of the seed, as a list of `{ hour, content }` in JSON (the content built by
- * `hourText`), for one device and its person (run by an operator, before the import is
+ * Takes in hour rows of the seed, as a list of `{ hour, content, positions }` in JSON (the content built by
+ * `hourText`, and the number of positions in it), for one device and its person (run by an operator, before the import is
  * recorded). Each hour gets a row under a random id, as an upload makes one.
  */
 export const importHours = defineCommand(tracksBase, {
@@ -24,9 +24,10 @@ export const importHours = defineCommand(tracksBase, {
     yield* refuseAfterImport(ctx);
     const { personId, deviceId } = input;
     const events = [];
-    for (const { hour, content } of JSON.parse(input.hours) as {
+    for (const { hour, content, positions } of JSON.parse(input.hours) as {
       hour: string;
       content: string;
+      positions?: number;
     }[]) {
       events.push(
         ctx.write.tracks.trackHour.create({
@@ -35,6 +36,7 @@ export const importHours = defineCommand(tracksBase, {
           deviceId: deviceId as Id<'devices.device'>,
           hour,
           content,
+          ...(positions === undefined ? {} : { positions }),
         }),
       );
     }

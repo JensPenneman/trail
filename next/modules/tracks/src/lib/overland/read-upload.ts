@@ -1,11 +1,14 @@
 import { asRecord } from './as-record.ts';
+import { type BatteryReading, batteryReading } from './battery-reading.ts';
 import { normaliseEvent } from './normalise-event.ts';
+import { type LiveTrip, normaliseLiveTrip } from './normalise-live-trip.ts';
 import { normalisePosition } from './normalise-position.ts';
 import { normaliseTrip } from './normalise-trip.ts';
 import { normaliseVisit } from './normalise-visit.ts';
 import type { DeviceEvent, Position, Trip, Visit } from './records.ts';
 import { storableJson } from './storable-json.ts';
 import { storableText } from './storable-text.ts';
+import { withoutSecrets } from './without-secrets.ts';
 
 /** Upper bound on records per upload; Overland's largest batch setting is 1000. */
 const maxRecords = 5000;
@@ -44,6 +47,12 @@ export interface Upload {
   readonly trips: readonly Trip[];
   readonly events: readonly DeviceEvent[];
   readonly rejects: readonly { readonly reason: string; readonly record: unknown }[];
+  /** The newest battery reading of any record kept, and of `current`. */
+  readonly battery: BatteryReading | null;
+  /** The phone's `current` position: cached on the device, never stored as a point. */
+  readonly current: Position | null;
+  /** The trip in progress on the phone. */
+  readonly liveTrip: LiveTrip | null;
 }
 
 /**
@@ -57,7 +66,7 @@ export interface Upload {
 export function readUpload(text: string, receivedAt: Date): Upload | null {
   let body: unknown;
   try {
-    body = JSON.parse(text);
+    body = withoutSecrets(JSON.parse(text));
   } catch {
     return null;
   }
@@ -70,27 +79,49 @@ export function readUpload(text: string, receivedAt: Date): Upload | null {
   const events: DeviceEvent[] = [];
   const rejects: { index: number; reason: string }[] = [];
   let locationRecords = 0;
+  const newest: { battery: BatteryReading | null } = { battery: null };
+  const noteBattery = (properties: Record<string, unknown> | null, at: Date) => {
+    const reading = properties === null ? null : batteryReading(properties, at);
+    if (
+      reading !== null &&
+      (newest.battery === null || reading.recordedAt > newest.battery.recordedAt)
+    ) {
+      newest.battery = reading;
+    }
+  };
   for (const [index, record] of (locations as unknown[]).entries()) {
     const properties = asRecord(asRecord(record)?.properties);
     if (properties?.action === 'visit') {
       const result = normaliseVisit(record, receivedAt);
-      if (result.ok) visits.push(result.value);
-      else rejects.push({ index, reason: result.reason });
+      if (result.ok) {
+        visits.push(result.value);
+        noteBattery(properties, result.value.recordedAt);
+      } else rejects.push({ index, reason: result.reason });
     } else if (properties?.type === 'trip') {
       const result = normaliseTrip(record, receivedAt);
-      if (result.ok) trips.push({ value: result.value, index });
-      else rejects.push({ index, reason: result.reason });
+      if (result.ok) {
+        trips.push({ value: result.value, index });
+        noteBattery(properties, result.value.endedAt);
+      } else rejects.push({ index, reason: result.reason });
     } else if (typeof properties?.action === 'string') {
       const result = normaliseEvent(record, receivedAt);
-      if (result.ok) events.push(result.value);
-      else rejects.push({ index, reason: result.reason });
+      if (result.ok) {
+        events.push(result.value);
+        noteBattery(properties, result.value.recordedAt);
+      } else rejects.push({ index, reason: result.reason });
     } else {
       const result = normalisePosition(record, receivedAt);
       if (result.ok) {
         locationRecords += 1;
         positions.push(result.value);
+        noteBattery(properties, result.value.recordedAt);
       } else rejects.push({ index, reason: result.reason });
     }
+  }
+  const currentRead = asRecord(body)?.current;
+  const current = currentRead == null ? null : normalisePosition(currentRead, receivedAt);
+  if (current?.ok === true) {
+    noteBattery(asRecord(asRecord(currentRead)?.properties), current.value.recordedAt);
   }
   const tripKey = (trip: Trip) => trip.startedAt.getTime();
   const refused = unique(
@@ -117,5 +148,8 @@ export function readUpload(text: string, receivedAt: Date): Upload | null {
     rejects: rejects
       .sort((a, b) => a.index - b.index)
       .map(({ index, reason }) => ({ reason, record: deadLetterRecord(locations[index]) })),
+    battery: newest.battery,
+    current: current?.ok === true ? current.value : null,
+    liveTrip: normaliseLiveTrip(asRecord(body)?.trip, receivedAt),
   };
 }

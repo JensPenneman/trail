@@ -1,7 +1,9 @@
 {
   "entities": {
     "tracks.logEntry": {
-      "events": {},
+      "events": {
+        "uploaded": 1
+      },
       "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "fields": {
         "counts": {
@@ -520,6 +522,49 @@
           "sealed": false,
           "stateOnly": false,
           "tag": 1,
+          "unique": false
+        },
+        "positions": {
+          "codec": null,
+          "column": "positions",
+          "constraints": {
+            "min": 0
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "exact",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": [],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": true,
+          "tag": 5,
           "unique": false
         }
       },
@@ -1078,6 +1123,14 @@
           "kind": "sealed",
           "name": "content",
           "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "positions",
+          "kind": "sealed",
+          "name": "positions",
+          "nullable": true
         }
       ],
       "foreignKeys": [
@@ -1127,5 +1180,5 @@
     }
   ],
   "track": "tracks",
-  "version": 2
+  "version": 3
 }

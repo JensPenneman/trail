@@ -3234,6 +3234,22 @@
     },
     {
       "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "devices.deviceOfToken",
+      "route": "call devices.deviceOfToken",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
       "auth": "policy",
       "flags": [
         {
@@ -3689,6 +3705,32 @@
       "ref": "tracks.seedStatus",
       "route": "call tracks.seedStatus",
       "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": true
+        },
+        {
+          "kind": "text",
+          "name": "payload",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "duration-ms",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.upload",
+      "route": "call tracks.upload",
+      "scope": "tenant"
     }
   ],
   "commonFlags": [
@@ -3710,5 +3752,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-fJI-o7ZQL4C1MuIi_93x9yyosE6hfBfdI2sdJfQejQs"
+  "surface": "sha256-rcTptXpGxLYm9w0v3Mp3wKr7OAcq2Rf8K89eXYKIOMI"
 }

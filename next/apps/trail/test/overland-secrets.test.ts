@@ -52,6 +52,8 @@ describe('what the shadow keeps secret', () => {
     expect(events.map((event) => `${event.stream_type} ${event.name}`).sort()).toEqual([
       'tracks.logEntry created',
       'tracks.logEntry created',
+      'tracks.logEntry uploaded',
+      'tracks.logEntry uploaded',
       'tracks.reject created',
       'tracks.reject created',
       'tracks.trackHour changed',
@@ -59,8 +61,10 @@ describe('what the shadow keeps secret', () => {
     ]);
     for (const event of events) {
       expect(`${event.data} ${event.before}`).not.toMatch(
-        /"(content|hour|record|counts|receivedAt)"/,
+        /"(content|hour|record|counts|receivedAt|positions)"/,
       );
+      // The span of an upload's times is sealed, and no time of it is in the event's plain data.
+      if (event.name === 'uploaded') expect(event.data).not.toMatch(/2025-03-04/);
     }
   });
 

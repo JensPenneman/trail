@@ -3,22 +3,25 @@ import { defineModule, type ModuleType } from '@keelwerk/core';
 import { changeDevice } from './actions/change-device.ts';
 import { createDevice } from './actions/create-device.ts';
 import { deleteDevice } from './actions/delete-device.ts';
+import { deviceOfToken } from './actions/device-of-token.ts';
 import { getDevice } from './actions/get-device.ts';
 import { importDevice } from './actions/import-device.ts';
 import { listDevices } from './actions/list-devices.ts';
-import { presetDelivered } from './actions/preset-delivered.ts';
+import { recordUpload } from './actions/record-upload.ts';
 import { rotateDeviceToken } from './actions/rotate-device-token.ts';
 import { updateDevice } from './actions/update-device.ts';
 import { devicesBase } from './base.ts';
+import { principalResolversFill } from './contributions/to-core/fills/principal-resolvers.ts';
 import { signedIn as changeDeviceSignedIn } from './policies/change-device/signed-in.ts';
 import { sessionOnly as createDeviceSessionOnly } from './policies/create-device/session-only.ts';
 import { signedIn as createDeviceSignedIn } from './policies/create-device/signed-in.ts';
 import { sessionOnly as deleteDeviceSessionOnly } from './policies/delete-device/session-only.ts';
 import { signedIn as deleteDeviceSignedIn } from './policies/delete-device/signed-in.ts';
+import { open } from './policies/device-of-token/open.ts';
 import { signedIn as getDeviceSignedIn } from './policies/get-device/signed-in.ts';
 import { operator as importDeviceOperator } from './policies/import-device/operator.ts';
 import { signedIn as listDevicesSignedIn } from './policies/list-devices/signed-in.ts';
-import { system } from './policies/preset-delivered/system.ts';
+import { system } from './policies/record-upload/system.ts';
 import { sessionOnly as rotateDeviceTokenSessionOnly } from './policies/rotate-device-token/session-only.ts';
 import { signedIn as rotateDeviceTokenSignedIn } from './policies/rotate-device-token/signed-in.ts';
 import { operator as updateDeviceOperator } from './policies/update-device/operator.ts';
@@ -28,10 +31,11 @@ const devicesDef = defineModule(devicesBase, {
     changeDevice,
     createDevice,
     deleteDevice,
+    deviceOfToken,
     getDevice,
     importDevice,
     listDevices,
-    presetDelivered,
+    recordUpload,
     rotateDeviceToken,
     updateDevice,
   },
@@ -39,16 +43,18 @@ const devicesDef = defineModule(devicesBase, {
     changeDevice: { signedIn: changeDeviceSignedIn },
     createDevice: { sessionOnly: createDeviceSessionOnly, signedIn: createDeviceSignedIn },
     deleteDevice: { sessionOnly: deleteDeviceSessionOnly, signedIn: deleteDeviceSignedIn },
+    deviceOfToken: { open },
     getDevice: { signedIn: getDeviceSignedIn },
     importDevice: { operator: importDeviceOperator },
     listDevices: { signedIn: listDevicesSignedIn },
-    presetDelivered: { system },
+    recordUpload: { system },
     rotateDeviceToken: {
       sessionOnly: rotateDeviceTokenSessionOnly,
       signedIn: rotateDeviceTokenSignedIn,
     },
     updateDevice: { operator: updateDeviceOperator },
   },
+  contributes: { toCore: { extensionPoints: { principalResolvers: principalResolversFill } } },
   migrations: new URL('../migrations/', import.meta.url),
 });
 

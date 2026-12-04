@@ -78,7 +78,11 @@ export function deviceHours(call: Send, placed: Placed, stats: Stats) {
     ) {
       await sendHours();
     }
-    device.pending.push({ hour: device.hour, content });
+    device.pending.push({
+      hour: device.hour,
+      content,
+      positions: device.lists.positions.length,
+    });
     device.bytes += size;
     device.lists = newLists();
   };

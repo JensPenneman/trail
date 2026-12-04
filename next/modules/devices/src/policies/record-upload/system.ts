@@ -1,8 +1,8 @@
 import { defineRule } from '@keelwerk/core';
-import { presetDelivered } from '../../actions/preset-delivered.ts';
+import { recordUpload } from '../../actions/record-upload.ts';
 import { devicesBase } from '../../base.ts';
 
-export const system = defineRule(devicesBase, presetDelivered, {
+export const system = defineRule(devicesBase, recordUpload, {
   effect: 'allow',
   principal: 'system',
 });
