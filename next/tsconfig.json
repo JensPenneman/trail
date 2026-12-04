@@ -26,6 +26,12 @@
       "path": "modules/web/tsconfig.test.json"
     },
     {
+      "path": "packages/pipeline"
+    },
+    {
+      "path": "packages/pipeline/tsconfig.test.json"
+    },
+    {
       "path": "apps/trail"
     },
     {

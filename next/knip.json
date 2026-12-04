@@ -29,6 +29,9 @@
     "modules/web": {
       "project": ["src/**/*.ts"]
     },
+    "packages/pipeline": {
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
     "modules/people": {
       "entry": ["src/**/*.test-d.ts"],
       "project": ["src/**/*.ts"]
