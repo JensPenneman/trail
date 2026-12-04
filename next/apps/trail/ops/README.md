@@ -109,8 +109,8 @@ its two roles), `predump`, `migrate`, `setup`, `app`; `backup` runs beside them.
 - The app's memory cap is 1,536 MiB, equal to its swap limit. A program run with `docker exec` shares
   the app's cap, so the app's memory and the program's add up. A program holds little itself (one
   hour of records and one batch of at most 4 MiB), but Node lets its heap grow far before it collects:
-  an import of 302,400 positions peaked at 853 MiB as it comes and at 355 MiB with the heap capped,
-  in the same time. Run the long programs (`import`, `requeue --wait`) with the cap, by adding
+  an import of 604,800 positions peaked at 824 MiB as it comes and at 448 MiB with the heap capped
+  at 192 MiB, in the same time. Run the long programs (`import`, `requeue --wait`) with the cap, by adding
   `--env NODE_OPTIONS=--max-old-space-size=192` to the `docker exec`.
 - The database's connection limit is 200: a keelwerk process holds up to 32 connections, the app and
   one program at a time and the one that closes an import make 96, a dump holds one, and the server
