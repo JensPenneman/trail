@@ -11,9 +11,12 @@
   //    test files (and their support files) are 500 to 1,000 lines.
   //  - useNamingConvention: object keys that are OpenStreetMap tag values and kinds (light_rail,
   //    ferry_terminal), and spellings of the old tests that name a fixture after its place.
-  //  - noDuplicateTestHooks: one old test file declares a hook twice in one block.
+  //  - noDuplicateTestHooks: stays on; only test/unit/apply-overrides.test.ts, where a local
+  //    helper is named 'before', is exempt (see the override below).
   // The plugins of the preset that scope to modules and apps (pure-parts, no-module-state,
   // no-await-in-parts, no-null-in-conditions, ...) never reached packages/pipeline, and stay out.
+  // The named-module-types plugin does reach **/*.test.ts, but it only checks define* calls, which
+  // nothing here makes, so it stays out too.
   "root": false,
   "files": { "includes": ["**", "!**/dist"] },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
@@ -35,8 +38,7 @@
         "noConsole": "error",
         "noImportCycles": "error",
         "noTsIgnore": "error",
-        "noGlobalAssign": "error",
-        "noDuplicateTestHooks": "off"
+        "noGlobalAssign": "error"
       },
       "style": {
         "noEnum": "error",
@@ -79,6 +81,11 @@
       // Tool configuration files are loaded by their tools and need a default export.
       "includes": ["**/*.config.ts"],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
+    {
+      // A local helper of this test is named 'before', which the rule takes for a hook.
+      "includes": ["test/unit/apply-overrides.test.ts"],
+      "linter": { "rules": { "suspicious": { "noDuplicateTestHooks": "off" } } }
     }
   ]
 }
