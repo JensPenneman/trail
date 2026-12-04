@@ -22,6 +22,23 @@ const origin = z
     return normal;
   });
 const httpUrl = z.url({ protocol: /^https?$/ });
+/** Whether an origin can stand in a content security policy as one source: no separator or quote of the policy's syntax. */
+const isSource = (origin: string) => ![...origin].some((char) => ';,\'" \t\r\n'.includes(char));
+/** An address of the map whose origin goes into the content security policy. */
+const mapUrl = httpUrl.refine(
+  (value) => isSource(new URL(value).origin),
+  'has an origin that cannot stand in a content security policy',
+);
+/** An origin a content security policy may name: http, https, ws or wss, and nothing after the host (no path, no trailing `/`). */
+const sourceOrigin = z.string().refine((value) => {
+  const url = URL.parse(value);
+  return (
+    url !== null &&
+    ['http:', 'https:', 'ws:', 'wss:'].includes(url.protocol) &&
+    url.origin === value &&
+    isSource(value)
+  );
+}, 'is not an origin like https://tiles.example.com (no path, no trailing slash)');
 const whole = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
 const commaList = z.string().transform((value) =>
   value
@@ -80,6 +97,8 @@ export interface WebSettings {
     readonly dark: string;
     readonly satellite: SatelliteStyle | undefined;
   };
+  /** The outside origins of the map's styles and tiles, when the setting names them. */
+  readonly mapConnect: readonly string[] | undefined;
   readonly thresholds: { readonly liveMinutes: number; readonly staleHours: number };
   readonly build: {
     readonly version: string;
@@ -111,7 +130,7 @@ export function readSettings(variables: Variables): WebSettings {
     undefined,
   );
   const satellite = satelliteOf(
-    read('MAP_STYLE_SATELLITE', httpUrl.optional(), undefined),
+    read('MAP_STYLE_SATELLITE', mapUrl.optional(), undefined),
     attribution,
   );
   if (satellite.problem !== undefined)
@@ -129,16 +148,17 @@ export function readSettings(variables: Variables): WebSettings {
     mapStyles: {
       light: read(
         'MAP_STYLE_LIGHT',
-        httpUrl.default('https://tiles.openfreemap.org/styles/liberty'),
+        mapUrl.default('https://tiles.openfreemap.org/styles/liberty'),
         '',
       ),
-      dark: read(
-        'MAP_STYLE_DARK',
-        httpUrl.default('https://tiles.openfreemap.org/styles/dark'),
-        '',
-      ),
+      dark: read('MAP_STYLE_DARK', mapUrl.default('https://tiles.openfreemap.org/styles/dark'), ''),
       satellite: satellite.style,
     },
+    mapConnect: read(
+      'MAP_CONNECT_SRC',
+      commaList.pipe(z.array(sourceOrigin)).optional(),
+      undefined,
+    ),
     thresholds: {
       liveMinutes: read('LIVE_WINDOW_MINUTES', whole(1, 1440).default(15), 15),
       staleHours: read('STALE_AFTER_HOURS', whole(1, 720).default(12), 12),

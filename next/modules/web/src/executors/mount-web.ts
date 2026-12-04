@@ -4,28 +4,39 @@ import { errorResponse } from '../error-response.ts';
 import { interimRoutes } from '../interim/interim-routes.ts';
 import { readSettings, type Variables } from '../read-settings.ts';
 import { SettingsError } from '../settings-error.ts';
+import { securityHeaders } from '../static/security-headers.ts';
+import { siteHandler } from '../static/site-handler.ts';
+import type { StaticFile } from '../static/static-file.ts';
 import { apiHandler } from './api-handler.ts';
-
-/** The answer of a path that belongs to no page: plain text, as production Trail's. */
-const pageNotFound = () =>
-  Promise.resolve(
-    new Response('Not found.', { status: 404, headers: { 'content-type': 'text/plain' } }),
-  );
+import { listFiles } from './static/list-files.ts';
+import { withHeaders } from './static/with-headers.ts';
 
 /**
- * Mounts the routes of `web`: `/api` and `/` for whatever no other
- * mount answers. The settings are read at the first request to `/api`, so that a program that only
- * needs the stores (setup, a pass) starts without them; settings that are missing or wrong are
- * logged once, and the API then answers 503 `unavailable` to every request.
+ * Mounts the routes of `web`: `/api`, the interim sign-in pages and `/` for whatever no other mount
+ * answers: the dashboard's files. The files of the build in `WEB_DIST_DIR` are listed once, at the
+ * start (without the variable there are none: the dashboard is not served). The settings are read
+ * at the first request, so that a program that only needs the stores (setup, a pass) starts without
+ * them; settings that are missing or wrong are logged once, and every route then answers 503
+ * `unavailable`.
  */
-export function mountWeb(ctx: MountContext<unknown>, variables: Variables, perMinute: number) {
+export async function mountWeb(
+  ctx: MountContext<unknown>,
+  variables: Variables,
+  perMinute: number,
+) {
   const route = (prefix: string, handler: HttpHandler) =>
     ctx.host.route({ app: ctx.app, transport: 'web', prefix }, handler);
-  let api: HttpHandler | undefined;
-  const open = (): HttpHandler => {
+  const directory = variables.WEB_DIST_DIR?.trim() ?? '';
+  const files: ReadonlyMap<string, StaticFile> =
+    directory === '' ? new Map() : await listFiles(directory);
+  const unavailable: HttpHandler = () =>
+    Promise.resolve(errorResponse(new ApiError(503, 'unavailable', 'Trail is not configured.')));
+  const open = () => {
     try {
-      return apiHandler({
-        settings: readSettings(variables),
+      const settings = readSettings(variables);
+      const headers = securityHeaders(settings);
+      const api = apiHandler({
+        settings,
         clock: ctx.clock,
         log: ctx.log,
         invoker: ctx.invoker,
@@ -44,22 +55,28 @@ export function mountWeb(ctx: MountContext<unknown>, variables: Variables, perMi
           }
         },
       });
+      return {
+        api: withHeaders(api, headers),
+        site: withHeaders(siteHandler(files), headers),
+        interim: (handler: HttpHandler) => withHeaders(handler, headers),
+      };
     } catch (error) {
       if (!(error instanceof SettingsError)) throw error;
-      ctx.log.error('The web settings are wrong; the API answers unavailable.', {
+      ctx.log.error('The web settings are wrong; every route answers unavailable.', {
         issues: error.issues,
       });
-      return () =>
-        Promise.resolve(
-          errorResponse(new ApiError(503, 'unavailable', 'Trail is not configured.')),
-        );
+      return { api: unavailable, site: unavailable, interim: () => unavailable };
     }
   };
-  route('/api', (request, call) => {
-    api ??= open();
-    return api(request, call);
-  });
-  for (const [path, handler] of interimRoutes) route(path, handler);
-  route('/', pageNotFound);
-  return Promise.resolve({ close: () => Promise.resolve() });
+  let opened: ReturnType<typeof open> | undefined;
+  const now = () => {
+    opened ??= open();
+    return opened;
+  };
+  route('/api', (request, call) => now().api(request, call));
+  for (const [path, handler] of interimRoutes) {
+    route(path, (request, call) => now().interim(handler)(request, call));
+  }
+  route('/', (request, call) => now().site(request, call));
+  return { close: () => Promise.resolve() };
 }
