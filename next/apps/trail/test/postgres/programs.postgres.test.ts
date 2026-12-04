@@ -81,9 +81,10 @@ async function sessions() {
 describe('the operator programs end by themselves and leave no connection behind', () => {
   // A program that has ended has closed its sockets; the server's backends end as they read the close,
   // so the count is waited for until it is zero. A connection that is not closed never gets there:
-  // the wait has the deadline of the guard and then fails with its own message.
+  // the wait has a deadline of half the guard, so that it fails with its own message before the
+  // test's timeout (the guard) can end the test.
   async function noneLeft() {
-    for (const deadline = Date.now() + inject('guard'); (await sessions()) !== 0; ) {
+    for (const deadline = Date.now() + inject('guard') / 2; (await sessions()) !== 0; ) {
       if (Date.now() >= deadline) throw new Error('a session stayed open');
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
