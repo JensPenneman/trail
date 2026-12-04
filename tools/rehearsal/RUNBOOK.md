@@ -55,6 +55,8 @@ Two scripts, `part-a.ts` (part A) and `part-b.ts` (part B, which carries B9, the
 | stop, erase | B10 and C1 (C1 starts the kept stack, neither built nor deployed anew) | 300, 14400 |
 | teardown | the end of a part | 600 |
 
+The import runs as a second Node process beside the server in the app's container (cap 768 MiB), with `--max-old-space-size=256`; the value stands once, in `transfer.ts`. Without it garbage builds up towards the default Node derives from the cap: on 4 Dec the container peaked at 648 MiB without the limit and at 537 MiB with it, at 4.0 million positions. The seed task's import command on the host carries the same limit.
+
 Order: part A runs build to teardown; part B runs build to range, then `b7`. Every step after `b7` (later, the B9 steps, stop, erase) prints the same line and ends with exit 3 until B7 is built; `teardown` always runs.
 
 ## B9
