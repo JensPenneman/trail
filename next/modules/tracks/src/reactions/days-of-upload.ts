@@ -6,6 +6,7 @@ import { markDays } from '../lib/mark-days.ts';
 
 /** More local days than this in one upload's span and the device's hours are scanned for their days instead. */
 const mostDays = 31;
+const dayMs = 86_400_000;
 
 /**
  * An upload marks the local days of its span stale and arms the device's refresh, in the upload's
@@ -22,12 +23,12 @@ export const daysOfUpload = defineReaction(tracksBase, {
       device === undefined ? undefined : yield* ctx.load.people.person.byId(device.personId);
     if (device === undefined || person === undefined) return { events: [], effects: [] };
     // the event's data holds its instants as text
-    const days = localDaysBetween(
-      Temporal.Instant.from(event.data.from),
-      Temporal.Instant.from(event.data.to),
-      person.timeZone,
-    );
-    if (days.length > mostDays) {
+    const from = Temporal.Instant.from(event.data.from);
+    const to = Temporal.Instant.from(event.data.to);
+    // a span of more than a month and a day is never walked day by day (an absurd one would overflow)
+    const long = to.epochMilliseconds - from.epochMilliseconds > (mostDays + 1) * dayMs;
+    const days = long ? [] : localDaysBetween(from, to, person.timeZone);
+    if (long || days.length > mostDays) {
       return {
         events: [],
         effects: [

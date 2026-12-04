@@ -6,7 +6,7 @@ import { armDays } from '../lib/arm-days.ts';
 import { daysOfHour } from '../lib/days-of-hour.ts';
 import { markDays } from '../lib/mark-days.ts';
 
-const hoursPerPage = 24;
+const hoursPerPage = 1000;
 
 /**
  * One page of the requeue of a device's days: reads the next hour rows (after the id `after`) and
