@@ -3809,6 +3809,141 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "hours",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawActivity",
+      "route": "call tracks.rawActivity",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "before",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawLocations",
+      "route": "call tracks.rawLocations",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-accuracy",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-points",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawTrack",
+      "route": "call tracks.rawTrack",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawTrips",
+      "route": "call tracks.rawTrips",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawVisits",
+      "route": "call tracks.rawVisits",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "instant",
           "name": "snapshot-at",
           "required": true
@@ -3916,5 +4051,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-E2ipqS2fHtD72Odunn-PLQlJlFMa41QIYpmm8_Q1WEk"
+  "surface": "sha256-eIwPJYXZN7t_KX6ROJyXkT4wIXEdMeyEMjqJa2t7Lp8"
 }
