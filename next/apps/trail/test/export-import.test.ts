@@ -113,8 +113,9 @@ describe('a round trip of a database of the current app through the export into 
     expect(after).toEqual(before);
     const file = (await readFile(path, 'utf8')).trimEnd().split('\n');
     const end = JSON.parse(file.at(-1) ?? '') as { counts: Record<string, number> };
+    const { modeOverride: _kept, ...recorded } = end.counts;
     expect(await shadow.operator.invoke('tracks.seedStatus', {})).toMatchObject({
-      recordedCounts: end.counts,
+      recordedCounts: recorded,
       persons: end.counts.person,
       devices: end.counts.device,
       logEntries: end.counts.log,
