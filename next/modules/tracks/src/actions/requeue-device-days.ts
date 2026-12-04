@@ -5,8 +5,9 @@ import { allPages } from '../lib/all-pages.ts';
 import { armDays } from '../lib/arm-days.ts';
 import { daysOfHour } from '../lib/days-of-hour.ts';
 import { markDays } from '../lib/mark-days.ts';
+import { markedDates } from '../lib/marked-dates.ts';
 
-const hoursPerPage = 1000;
+const hoursPerPage = 24;
 
 /**
  * One page of the requeue of a device's days: reads the next hour rows (after the id `after`) and
@@ -21,7 +22,7 @@ export const requeueDeviceDays = defineCommand(tracksBase, {
     after: field.string({ maxLength: 40 }),
     days: field.text({ maxLength: 1_048_576 }),
   }),
-  execution: 'sync',
+  execution: 'either',
   principal: 'system',
   internal: true,
   *decide(input, ctx) {
@@ -66,18 +67,8 @@ export const requeueDeviceDays = defineCommand(tracksBase, {
         limit: 200,
       }),
     );
-    const marks = yield* allPages((after) =>
-      ctx.load.tracks.dayMark.many({
-        where: {
-          deviceId,
-          ...(after === undefined ? {} : { id: { gt: after as Id<'tracks.dayMark'> } }),
-        },
-        sort: [{ field: 'id', direction: 'asc' }],
-        limit: 200,
-      }),
-    );
+    const marked = yield* markedDates(ctx, deviceId);
     for (const stat of stats) days.add(stat.date);
-    const marked = new Set(marks.map((mark) => mark.date));
     const fresh = [...days].filter((day) => day !== '' && !marked.has(day)).sort();
     return {
       events: yield* markDays(ctx, { personId: device.personId, deviceId }, fresh),

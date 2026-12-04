@@ -205,3 +205,10 @@ test('the days of the clocks changing hold the positions of 23 and 25 hours', as
     ['2026-10-26', 1],
   ]);
 });
+
+test('an upload of a day that has a live mark writes no second mark', async () => {
+  const world = await startDays(stops);
+  await world.upload([stored('2026-12-01T12:00:00.000Z', 0)], '2026-12-02T00:00:00Z');
+  await world.upload([stored('2026-12-01T13:00:00.000Z', 50)], '2026-12-02T00:00:05Z');
+  expect(await world.rows('tracks.dayMark', true)).toHaveLength(1);
+});

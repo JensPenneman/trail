@@ -2,13 +2,14 @@ import { expect, test } from 'vitest';
 import { runRequeue } from '../ops/run-requeue.ts';
 
 /** The program with a stand-in operator: the calls it made, in order, and the queue sizes it reads one after the other. */
-async function run(argv: string[], queue: number[], failing?: string) {
+async function run(argv: string[], queue: number[], failing?: string, marks: number[] = []) {
   const calls: string[] = [];
   const pauses: number[] = [];
   const stops: number[] = [];
   const out: string[] = [];
   const err: string[] = [];
   let reads = 0;
+  let markReads = 0;
   const code = await runRequeue(
     argv,
     { out: (text) => out.push(text), err: (text) => err.push(text) },
@@ -19,6 +20,12 @@ async function run(argv: string[], queue: number[], failing?: string) {
           invoke: (action: string) => {
             calls.push(action);
             if (action === failing) return Promise.reject({ code: 'core.not_found' });
+            if (action === 'tracks.seedStatus') {
+              markReads += 1;
+              return Promise.resolve({
+                dayMarks: marks[Math.min(markReads, marks.length) - 1] ?? 0,
+              });
+            }
             if (action !== 'processing.status') return Promise.resolve({});
             reads += 1;
             return Promise.resolve({ dirtyRanges: queue[Math.min(reads, queue.length) - 1] ?? 0 });
@@ -43,9 +50,10 @@ test('calls both steps in order, reads the queue once and stops the operator', a
     'processing.requeueAll',
     'tracks.requeueDays',
     'processing.status',
+    'tracks.seedStatus',
   ]);
   expect(answer.out).toEqual([
-    '{"requeued":["processing.requeueAll","tracks.requeueDays"],"dirtyRanges":7}',
+    '{"requeued":["processing.requeueAll","tracks.requeueDays"],"dirtyRanges":7,"dayMarks":0}',
   ]);
   expect(answer.pauses).toEqual([]);
   expect(answer.stops).toHaveLength(1);
@@ -55,6 +63,7 @@ test('a step that is named is the only one called; one that is not a step, or a 
   expect((await run(['processing.requeueAll'], [0])).calls).toEqual([
     'processing.requeueAll',
     'processing.status',
+    'tracks.seedStatus',
   ]);
   for (const argv of [['processing.requeueDevice'], ['--forever'], ['core.tenant.query']]) {
     const answer = await run(argv, [0]);
@@ -68,9 +77,17 @@ test('--wait ends only after the queue was empty three reads in a row: a queue t
   expect(answer.code).toBe(0);
   expect(answer.pauses).toEqual([5000, 5000, 5000, 5000, 5000]);
   expect(answer.out).toEqual([
-    '{"requeued":["processing.requeueAll","tracks.requeueDays"],"dirtyRanges":0}',
+    '{"requeued":["processing.requeueAll","tracks.requeueDays"],"dirtyRanges":0,"dayMarks":0}',
   ]);
   expect(answer.stops).toHaveLength(1);
+});
+
+test('--wait also waits for the live day marks: a queue that is empty while marks are left is not empty', async () => {
+  // dirty ranges 0 throughout; marks 4, 0, 0, 1, 0, 0, 0 -> empty only from the fifth read on
+  const answer = await run(['--wait'], [0], undefined, [4, 0, 0, 1, 0, 0, 0]);
+  expect(answer.code).toBe(0);
+  expect(answer.pauses).toHaveLength(6);
+  expect(answer.out[0]).toContain('"dayMarks":0');
 });
 
 test('a refused step prints its code alone, stops the operator and the later steps are not called', async () => {

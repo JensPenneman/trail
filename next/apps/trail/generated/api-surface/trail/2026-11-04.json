@@ -16978,6 +16978,13 @@
       "output": {
         "access": "read-write",
         "fields": {
+          "dayMarks": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 8,
+            "wide": false
+          },
           "devices": {
             "access": "read-write",
             "kind": "integer",
@@ -17087,7 +17094,7 @@
         "kind": "shape",
         "optional": false
       },
-      "outputHash": "sha256-364VDb7VrbaqUjNCuUDXg1J0-WaMhzxvzxaPydRuhlc",
+      "outputHash": "sha256-fiqCZ55ppGynTsQ8Eo1W4DpEhQ4OXmaOoh0BmgzNt_M",
       "ref": "tracks.seedStatus",
       "resumable": false,
       "scope": "tenant",
@@ -21468,7 +21475,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-oR7IwNi9BN1aJN6e0MXpMYtwDP6KGLxnir_zSe5Ipt0",
+  "hash": "sha256-E0PjfBvd4Opu6oxKRUbfclB0hNU-OLL-x6ysaFhqjuo",
   "modules": [
     {
       "id": "auth",

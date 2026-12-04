@@ -39,6 +39,8 @@ export async function startShadow(
     readonly external?: { readonly factory: DataAdapterFactory; readonly url: string };
     /** A second tenant, `beta`, beside `acme` (whose runtime, rows and client the shadow answers). */
     readonly second?: true;
+    /** Jobs run by workers (a test then drives them with `runtime.drainJobs`), not nested in the call that queued them. */
+    readonly workers?: true;
     /** The runtime's clock, and the waits that follow it (for a test that moves time): the pinned clock otherwise. */
     readonly time?: { readonly clock: Clock; readonly timers: LiveTimers };
   } = {},
@@ -47,6 +49,7 @@ export async function startShadow(
   const runtime = await startTestRuntime(trailOf(Object.fromEntries([['PUBLIC_URL', origin]])), {
     ...(options.external === undefined ? { adapter: 'pglite' } : { external: options.external }),
     operators: true,
+    ...(options.workers === true ? { workers: true } : {}),
     tenants: options.second === true ? ['acme', 'beta'] : ['acme'],
     clock: options.time?.clock ?? { now: () => clockStart },
     ...(options.time === undefined ? {} : { timers: options.time.timers }),

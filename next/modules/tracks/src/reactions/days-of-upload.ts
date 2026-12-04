@@ -3,13 +3,14 @@ import { tracksBase } from '../base.ts';
 import { armDays } from '../lib/arm-days.ts';
 import { localDaysBetween } from '../lib/local-days-between.ts';
 import { markDays } from '../lib/mark-days.ts';
+import { markedDates } from '../lib/marked-dates.ts';
 
 /** More local days than this in one upload's span and the device's hours are scanned for their days instead. */
 const mostDays = 31;
 const dayMs = 86_400_000;
 
 /**
- * An upload marks the local days of its span stale and arms the device's refresh, in the upload's
+ * An upload marks the local days of its span stale (those without a live mark) and arms the device's refresh, in the upload's
  * own unit. A span of more than a month (an old phone catching up) hands the finding of the days to
  * the same chain `tracks.requeueDays` runs.
  */
@@ -40,8 +41,13 @@ export const daysOfUpload = defineReaction(tracksBase, {
         ],
       };
     }
+    const marked = yield* markedDates(ctx, deviceId);
     return {
-      events: yield* markDays(ctx, { personId: device.personId, deviceId }, days),
+      events: yield* markDays(
+        ctx,
+        { personId: device.personId, deviceId },
+        days.filter((day) => !marked.has(day)),
+      ),
       effects: [armDays(deviceId, ctx.clock.now())],
     };
   },

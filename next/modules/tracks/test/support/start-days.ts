@@ -33,6 +33,12 @@ export const payloadOf = (positions: readonly ReturnType<typeof stored>[]) =>
     })),
   });
 
+/**
+ * The runtime's time of every test here: it stands still until a test moves it (`runtime.advanceTo`),
+ * so no timer of the app (the days' refresh is armed one to eleven seconds on) fires between two steps.
+ */
+const startOfTests = Temporal.Instant.from('2026-12-05T00:00:00Z');
+
 /** A runtime with one tenant, one person and one device, the operator's calls and a reader of the rows of an entity. */
 export async function startDays(
   stops: (() => Promise<void>)[],
@@ -40,6 +46,7 @@ export async function startDays(
 ) {
   const runtime = await startTestRuntime(app, {
     adapter: 'pglite',
+    clock: { now: () => startOfTests },
     operators: true,
     tenants: ['acme'],
     workers: true,

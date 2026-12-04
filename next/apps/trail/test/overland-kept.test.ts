@@ -19,7 +19,7 @@ describe('what is kept', () => {
   });
 
   test('an upload touching 1,200 hours of which 1,100 are stored finds every stored row and updates it, without a conflict', async () => {
-    const current = await seeded();
+    const current = await seeded({}, { workers: true });
     const hour = (index: number) => Date.UTC(2026, 9, 10, 0, 0, 0) + index * 3_600_000;
     const at1100 = Array.from({ length: 1100 }, (_, index) =>
       feature(new Date(hour(index)).toISOString()),
@@ -29,6 +29,8 @@ describe('what is kept', () => {
       feature(new Date(hour(index) + 5000).toISOString()),
     );
     await ingest(current, upload(...every));
+    // the span is long: the days of its hours are found by a chain of jobs, a page of hours each
+    await current.runtime.drainJobs();
     const rows = await current.rows('tracks.trackHour');
     expect(rows).toHaveLength(1200);
     expect(rows.filter((row) => Number(row.version) > 1)).toHaveLength(1100);

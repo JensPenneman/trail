@@ -13,14 +13,15 @@ const emptyReads = 3;
 
 interface Status {
   readonly dirtyRanges: number;
+  readonly dayMarks: number;
   readonly [count: string]: unknown;
 }
 
 /**
  * The requeue (an ops program, which the operator runs after an import or a change to the
  * processing): `[processing.requeueAll] [tracks.requeueDays]` names the steps (both, in that order,
- * when none is named), each called once as the operator; `--wait` then reads the queue every
- * {@link pauseMs} until it has been empty {@link emptyReads} times in a row, so that the program
+ * when none is named), each called once as the operator; `--wait` then reads the queue (the processing's dirty ranges and the tracks' live day marks) every
+ * {@link pauseMs} until both have been empty {@link emptyReads} times in a row, so that the program
  * ends only when nothing is left to process. The queue is worked by the running app (this program's
  * own process only serves: with the app stopped a wait never ends; Ctrl-C ends it, and what is
  * queued stays queued). Safe to repeat: a day that is queued already is not queued twice, and a
@@ -47,13 +48,18 @@ export async function runRequeue(
     const invoke: Invoke = operator.invoke;
     const run = steps.filter((step) => named.length === 0 || named.includes(step));
     for (const step of run) await invoke(step, {});
-    const status = () => invoke('processing.status', {}) as Promise<Status>;
+    const status = async () => {
+      const ranges = (await invoke('processing.status', {})) as { dirtyRanges: number };
+      const { dayMarks } = (await invoke('tracks.seedStatus', {})) as { dayMarks: number };
+      return { ...ranges, dayMarks } as Status;
+    };
+    const idle = (read: Status) => read.dirtyRanges === 0 && read.dayMarks === 0;
     let now = await status();
     if (flags.includes('--wait')) {
-      for (let empty = now.dirtyRanges === 0 ? 1 : 0; empty < emptyReads; ) {
+      for (let empty = idle(now) ? 1 : 0; empty < emptyReads; ) {
         await (deps.pause ?? sleep)(pauseMs);
         now = await status();
-        empty = now.dirtyRanges === 0 ? empty + 1 : 0;
+        empty = idle(now) ? empty + 1 : 0;
       }
     }
     out(JSON.stringify({ requeued: run, ...now }));
