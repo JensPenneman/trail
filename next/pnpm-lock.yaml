@@ -250,7 +250,13 @@ importers:
       '@trail-next/module-web':
         specifier: workspace:*
         version: link:../../modules/web
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: 0.6.0
+        version: 0.6.0
       '@keelwerk/data':
         specifier: 0.3.0
         version: 0.3.0(fast-check@4.11.0)
@@ -263,6 +269,9 @@ importers:
       '@trail/contracts':
         specifier: link:../../../packages/contracts
         version: link:../../../packages/contracts
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -1056,6 +1065,9 @@ packages:
 
   '@types/node@26.6.11':
     resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
+
+  '@types/pg@8.23.1':
+    resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
   '@types/ssh2@1.15.6':
     resolution: {integrity: sha512-oGdxhBqcRTwSTKFm+9EiKzkNVYRLEFkcW44lhguvBalGJbWfGnDt/ezwSUZc+SF9m9bMc3VyklNAtp7zICjS5w==}
@@ -2581,6 +2593,12 @@ snapshots:
   '@types/node@26.6.11':
     dependencies:
       undici-types: 8.9.0
+
+  '@types/pg@8.23.1':
+    dependencies:
+      '@types/node': 26.6.11
+      pg-protocol: 1.16.1
+      pg-types: 2.2.0
 
   '@types/ssh2@1.15.6':
     dependencies:

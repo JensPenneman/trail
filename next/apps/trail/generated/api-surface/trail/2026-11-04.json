@@ -13901,6 +13901,12 @@
       "input": {
         "access": "read-write",
         "fields": {
+          "alertsEnabled": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": true,
+            "tag": 9
+          },
           "app": {
             "access": "read-write",
             "kind": "enum",
@@ -13914,6 +13920,13 @@
               "gpslogger"
             ]
           },
+          "cache": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": true,
+            "personal": true,
+            "tag": 12
+          },
           "deviceId": {
             "access": "read-write",
             "kind": "ref",
@@ -13921,6 +13934,29 @@
             "prefix": "dev",
             "tag": 1,
             "target": "devices.device"
+          },
+          "deviceKey": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 40,
+            "optional": true,
+            "personal": true,
+            "tag": 6
+          },
+          "lastSeenAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "personal": true,
+            "tag": 11
+          },
+          "name": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 60,
+            "optional": true,
+            "personal": true,
+            "tag": 5
           },
           "pendingPreset": {
             "access": "read-write",
@@ -13941,12 +13977,42 @@
             "prefix": "per",
             "tag": 2,
             "target": "people.person"
+          },
+          "pointsTotal": {
+            "access": "read-write",
+            "kind": "integer",
+            "min": 0,
+            "optional": true,
+            "tag": 13,
+            "wide": false
+          },
+          "settingsAppliedAt": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "personal": true,
+            "tag": 10
+          },
+          "tokenHash": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "optional": true,
+            "tag": 7
+          },
+          "tokenHint": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 4,
+            "optional": true,
+            "tag": 8
           }
         },
         "kind": "shape",
         "optional": false
       },
-      "inputHash": "sha256-0RvWP_Wf-KgYXPfY-yuYonnb4MnXMSbC6zIeC366fwU",
+      "inputHash": "sha256-gYpzzOpfA8ohDPtW2ELANjrGP6Im-3Lt-kF5Ae0Dne0",
       "instance": false,
       "kind": "command",
       "module": "devices",
@@ -18862,7 +18928,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-fJI-o7ZQL4C1MuIi_93x9yyosE6hfBfdI2sdJfQejQs",
+  "hash": "sha256-0wm1O6dR-Jn0cBc4yGsOPOvVQYxVD7Mfep9uvsraEMo",
   "modules": [
     {
       "id": "auth",

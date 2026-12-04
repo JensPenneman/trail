@@ -46,7 +46,18 @@ describe('the seed import against a made-up export', () => {
     expect(answer).toMatchObject({ code: 0, printed: [{ imported: true }] });
     const [seed, uploaded] = [await storedBy(imported), await storedBy(await live(), asFloat4)];
     expect(Object.keys(seed.hours).length).toBeGreaterThan(5);
-    expect(seed).toEqual(uploaded);
+    // what the upload path does not record of an upload (the app, how long it took, who sent it) the export carries
+    const sevenCounts = (log: unknown[]) => [
+      ...log.slice(0, 2),
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(JSON.parse(String(log[2]))).filter(
+            ([name]) => !['source', 'durationMs', 'userAgent'].includes(name),
+          ),
+        ),
+      ),
+    ];
+    expect({ ...seed, logs: seed.logs.map(sevenCounts) }).toEqual(uploaded);
   });
 
   test('the import records itself last, equal to the export', async () => {

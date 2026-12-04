@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runImport } from '../../ops/run-import.ts';
 import type { Shadow } from './start-shadow.ts';
@@ -10,6 +11,12 @@ const read = (name: string) =>
 async function* asLines(lines: Iterable<string>) {
   yield* lines;
 }
+
+/** The SHA-256 of the lines as an export file holds them (each with its line end). */
+const digestOf = (lines: Iterable<string>) =>
+  createHash('sha256')
+    .update([...lines].map((line) => `${line}\n`).join(''))
+    .digest('hex');
 
 /** The lines of a made-up export. */
 export const exportLines: readonly string[] = read('seed-export.ndjson');
@@ -24,9 +31,12 @@ export async function importInto(
   lines: Iterable<string>,
 ) {
   const printed: string[] = [];
+  const all = [...lines];
+  // a real import needs the digest of its input: the one of these lines unless the case gives its own
+  const given = argv.some((arg) => ['--check-only', '--file', '--sha256'].includes(arg));
   const code = await runImport(
-    argv,
-    asLines(lines),
+    given ? argv : [...argv, '--sha256', digestOf(all)],
+    asLines(all),
     (text) => printed.push(text),
     {},
     {

@@ -13,23 +13,30 @@ export const importDevice = defineCommand(devicesBase, {
     personId: field.ref(people, 'person'),
     app: field.enum(deviceApps),
     pendingPreset: field.enum(settingsPresets).optional(),
+    name: field.string({ maxLength: 60 }).personal({ subject: 'personId' }).optional(),
+    deviceKey: field.string({ maxLength: 40 }).personal({ subject: 'personId' }).optional(),
+    tokenHash: field.string({ minLength: 64, maxLength: 64 }).optional(),
+    tokenHint: field.string({ maxLength: 4 }).optional(),
+    alertsEnabled: field.boolean().optional(),
+    settingsAppliedAt: field.instant().personal({ subject: 'personId' }).optional(),
+    lastSeenAt: field.instant().personal({ subject: 'personId' }).optional(),
+    cache: field.text().personal({ subject: 'personId' }).optional(),
+    pointsTotal: field.integer({ min: 0 }).optional(),
   }),
   errors: [alreadyImported, unknownPerson],
   execution: 'sync',
   principal: 'operator',
-  *decide(input, ctx) {
-    if (yield* ctx.load.devices.device.exists({ id: input.deviceId })) {
-      throw alreadyImported({ deviceId: input.deviceId });
+  *decide({ deviceId, ...fields }, ctx) {
+    if (yield* ctx.load.devices.device.exists({ id: deviceId })) {
+      throw alreadyImported({ deviceId });
     }
-    if (!(yield* ctx.load.people.person.exists({ id: input.personId }))) {
-      throw unknownPerson({ personId: input.personId });
+    if (!(yield* ctx.load.people.person.exists({ id: fields.personId }))) {
+      throw unknownPerson({ personId: fields.personId });
     }
     return [
       ctx.write.devices.device.create({
-        id: input.deviceId,
-        personId: input.personId,
-        app: input.app,
-        ...(input.pendingPreset === undefined ? {} : { pendingPreset: input.pendingPreset }),
+        id: deviceId,
+        ...fields,
       }),
     ];
   },
