@@ -5,7 +5,7 @@ import { modules } from './modules.ts';
 /**
  * The app, the web module reading its settings from `variables`. The one rule over the general
  * endpoints: no action of any module, the framework's own included, is called there by an
- * anonymous or a signed-in caller (that closes module-auth's public sign-up, login and password
+ * anonymous or a signed-in caller or by a device token (a service principal) (that closes module-auth's public sign-up, login and password
  * reset). Trail's own routes (transport `web`) and the operator are the
  * only ways in; every check lives in the action a route calls. `perMinute` is the budget of a client
  * address for the API (600 unless a test lowers it).
@@ -23,7 +23,7 @@ export const trailOf = (
           id: 'trail.noActionsOverGeneralEndpoints',
           module: 'app',
           effect: 'deny',
-          principal: ['anonymous', 'user'],
+          principal: ['anonymous', 'user', 'service'],
           subject: { transports: ['http'] },
           actions: ['*'],
           reason:

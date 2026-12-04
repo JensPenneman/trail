@@ -4,7 +4,7 @@ import { useShadow } from './support/use-shadow.ts';
 
 const started = useShadow();
 
-/** The principals a call over the general endpoints can have: nobody, a person signed in, and a person whose credential carries claims of scope and devices (as an API token's does). */
+/** The principals a call over the general endpoints can have: nobody, a person signed in, a person whose credential carries claims of scope and devices (as an API token's does), and a device token. */
 const principals: [name: string, header: Record<string, string>][] = [
   ['anonymous', {}],
   [
@@ -21,6 +21,8 @@ const principals: [name: string, header: Record<string, string>][] = [
       }),
     },
   ],
+  // A device token of the phone's app: the resolver of device tokens answers a service principal for it.
+  ['a device token', { authorization: `Bearer trl_${'A'.repeat(43)}` }],
 ];
 
 test('no action of any module succeeds over invoke, batch or subscribe, for anyone the host can name, and nothing is stored', async () => {
@@ -78,12 +80,12 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
   expect(await stored()).toEqual(before);
 });
 
-test('the rule that closes them names the anonymous and the signed-in caller, every action, and the host transport', async () => {
+test('the rule that closes them names the anonymous, the signed-in and the device-token caller, every action, and the host transport', async () => {
   const current = await started();
   const rule = current.runtime.app.registry.rules.get('trail.noActionsOverGeneralEndpoints');
   expect(rule).toMatchObject({
     effect: 'deny',
-    principal: ['anonymous', 'user'],
+    principal: ['anonymous', 'user', 'service'],
     subject: { transports: ['http'] },
     actions: ['*'],
   });
