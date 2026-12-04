@@ -1,7 +1,7 @@
 import type { WayKind } from '../transport.ts';
 
 /** Public transport stops and airports, by what matters to the mode rules. */
-const poiKinds = [
+export const poiKinds = [
   'station',
   'halt',
   'tram_stop',

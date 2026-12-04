@@ -1,5 +1,5 @@
 /*
- * Probe P0, the driver: `node run-probe.ts <hours> <points> [bytes a position]` on this machine, through the test lock.
+ * Probe P0, the driver: `node run-probe.ts <hours> <points> [bytes a position] [ways a tile] [nodes a way]` on this machine, through the test lock.
  * It starts a throwaway PostgreSQL container (the image of the shadow's compose file, data on tmpfs,
  * reachable on the loopback address only, labelled with this process), makes the two roles and a
  * database, seeds made-up hour rows (probe.ts seed), runs ONE pass in a container of the app's
@@ -13,7 +13,8 @@ import process, { env as hostEnv } from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const print = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`);
-const [hours = '36', total = '83000', positionBytes = '0'] = process.argv.slice(2);
+const [hours = '36', total = '83000', positionBytes = '0', tileWays = '0', tileVertices = '12'] =
+  process.argv.slice(2);
 // P0_SCENARIO=worst: the stored stop with dense growth (worst-case.ts), one pass; P0_CAP_MIB: the container's cap.
 const given = { ...hostEnv };
 const scenario = given.P0_SCENARIO ?? '';
@@ -154,6 +155,8 @@ grant connect on database probe to trail_app;`,
       ['P0_TOTAL', total],
       ['P0_POSITION_BYTES', positionBytes],
       ['P0_SCENARIO', scenario],
+      ['P0_TILE_WAYS', tileWays],
+      ['P0_TILE_VERTICES', tileVertices],
     ]),
   });
   if (scenario === 'worst')
@@ -244,7 +247,7 @@ grant connect on database probe to trail_app;`,
   print({
     hours: Number(hours),
     points: Number(total),
-    seed: { rawBytes: seeded.rawBytes, stored: seeded.stored },
+    seed: { rawBytes: seeded.rawBytes, tiles: seeded.tiles, stored: seeded.stored },
     pass: JSON.parse(passed.split('\n').at(-1) ?? '{}'),
     tables: figures,
   });

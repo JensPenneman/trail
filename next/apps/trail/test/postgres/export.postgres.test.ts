@@ -5,6 +5,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { exportClient } from '../../ops/export-connection.ts';
 import { oldData, oldSchema } from '../support/old-database.ts';
+import { oldMapSql } from '../support/old-map.ts';
 import { setupLines } from '../support/setup-lines.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
 import { createDatabase } from './budget.ts';
@@ -168,5 +169,44 @@ describe('the whole way on a real server: export, then the import program as a p
     // startReal is how the lane's other tests start the app; one start after the import shows it left a usable database
     const app = await startReal(environment, 'all');
     await app.stop(1000);
+  });
+});
+
+describe('the map export and the map import as processes of their own on a real server', () => {
+  test('each holds one session for its run and none after it, and a second import changes nothing', async () => {
+    await oldDatabase('old_map');
+    await withClient(target('old_map'), (client) => client.query(oldMapSql));
+    const out = join(directory, 'map.jsonl');
+    const before = await sessionsOf('old_map');
+    const exported = await runProgram(variables('old_map'), ['--out', out], [], 'map-export');
+    expect(exported).toMatchObject({
+      code: 0,
+      printed: [{ exported: true, counts: { tile: 2, way: 3, poi: 1 } }],
+    });
+    await untilNoSession('old_map');
+    expect((await sessionsOf('old_map')).sessions - before.sessions).toBe(1);
+
+    const database = 'new_map';
+    await createDatabase(server.containerId, database);
+    const environment = {
+      ...variablesOf(server, database),
+      ...Object.fromEntries([
+        ['KEELWERK_LEDGER', join(directory, 'map-ledger.log')],
+        ['TRAIL_TENANT_DOMAIN', tenantDomain],
+      ]),
+    };
+    await applyMigrations(environment);
+    expect(await setupLines(environment)).toMatchObject({ code: 0 });
+    await untilNoSession(database);
+    expect(await runProgram(environment, ['--file', out], [], 'map-import')).toMatchObject({
+      code: 0,
+      printed: [{ imported: true, tile: 2, created: 2, replaced: 0, unchanged: 0 }],
+    });
+    await untilNoSession(database);
+    expect(await runProgram(environment, ['--file', out], [], 'map-import')).toMatchObject({
+      code: 0,
+      printed: [{ imported: true, created: 0, replaced: 0, unchanged: 2 }],
+    });
+    await untilNoSession(database);
   });
 });

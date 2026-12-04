@@ -11,6 +11,8 @@
         "src/keelwerk.generated.ts",
         "ops/export.ts",
         "ops/import.ts",
+        "ops/map-export.ts",
+        "ops/map-import.ts",
         "ops/sign-in-link.ts",
         "ops/setup.ts"
       ],

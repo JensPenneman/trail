@@ -7,6 +7,7 @@
  * The database and its two roles come from the environment (P0_OWNER_URL, P0_APP_URL); the points
  * are made up (`../support/made-up-hours.ts`). Never run in the check: its figures depend on the machine.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import process, { env as hostEnv } from 'node:process';
 import { getHeapStatistics } from 'node:v8';
@@ -19,6 +20,7 @@ import { people } from '@trail-next/module-people';
 import { tracks } from '@trail-next/module-tracks';
 import { processing } from '../../src/module.generated.ts';
 import { madeUpHours } from '../support/made-up-hours.ts';
+import { denseWays, rowsOf, tilesCovering } from '../support/made-up-map.ts';
 import { seedDevice } from '../support/seed-device.ts';
 import { seedWorstCase } from './worst-case.ts';
 
@@ -105,7 +107,29 @@ try {
     const bytes = rows.reduce((sum, row) => sum + Buffer.byteLength(row.content), 0);
     const end = new Date(Date.parse(start) + hours * 3_600_000 - 1000).toISOString();
     await seedDevice(call, ids, rows, { from: start, to: end });
+    // the tiles of the day's route (home, work, lunch, gym), as dense as asked
+    const tileWays = Number(env('P0_TILE_WAYS'));
+    let tileBytes = 0;
+    let largestTileBytes = 0;
+    if (tileWays > 0) {
+      const covering = tilesCovering([-1500, 8000], [-1500, 7000]);
+      const wanted = rowsOf(
+        covering.map(([x, y]) => ({
+          key: `14/${x}/${y}`,
+          ways: denseWays(x, y, tileWays, Number(env('P0_TILE_VERTICES')), 1),
+        })),
+        (text) => createHash('sha256').update(text).digest('hex'),
+      );
+      for (let at = 0; at < wanted.length; at += 1) {
+        const row = wanted[at];
+        if (row === undefined) continue;
+        tileBytes += row.content.length;
+        largestTileBytes = Math.max(largestTileBytes, row.content.length);
+        await call('processing.importMapTiles', { rows: JSON.stringify([row]) });
+      }
+    }
     print({
+      tiles: tileWays > 0 ? { tileBytes, largestTileBytes } : undefined,
       backendId: runtime.backendId,
       tenantId: runtime.tenants.acme.id,
       hours,

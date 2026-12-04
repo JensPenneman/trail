@@ -21,6 +21,8 @@ type RowsRef =
   | 'core.commandReceipt'
   | 'devices.device'
   | 'people.person'
+  | 'processing.mapTile'
+  | 'processing.mapTileData'
   | 'processing.modeOverride'
   | 'tracks.logEntry'
   | 'tracks.reject'
