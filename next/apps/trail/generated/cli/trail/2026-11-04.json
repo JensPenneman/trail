@@ -3554,6 +3554,38 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "string",
+          "name": "segment-id",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.clearSegmentMode",
+      "route": "call processing.clearSegmentMode",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.deviceMode",
+      "route": "call processing.deviceMode",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "ref",
           "name": "person-id",
           "required": true
@@ -3568,6 +3600,47 @@
       "positionals": [],
       "ref": "processing.importModeOverrides",
       "route": "call processing.importModeOverrides",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "level",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "values",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-points",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.levelTracks",
+      "route": "call processing.levelTracks",
       "scope": "tenant"
     },
     {
@@ -3656,11 +3729,68 @@
     {
       "aliases": [],
       "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "segment-id",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "mode",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.setSegmentMode",
+      "route": "call processing.setSegmentMode",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
       "flags": [],
       "kind": "query",
       "positionals": [],
       "ref": "processing.status",
       "route": "call processing.status",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "list",
+          "name": "device-ids",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "cursor",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.timeline",
+      "route": "call processing.timeline",
       "scope": "tenant"
     },
     {
@@ -4051,5 +4181,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-eIwPJYXZN7t_KX6ROJyXkT4wIXEdMeyEMjqJa2t7Lp8"
+  "surface": "sha256-I67AHvg3LV9hUXqnio-yOoi_zs07QSVcLE6Wc8-6y7I"
 }

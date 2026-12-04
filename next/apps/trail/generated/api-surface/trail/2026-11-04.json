@@ -14948,6 +14948,110 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [
+        "processing.move_not_over",
+        "processing.no_such_segment"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "segmentId": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 36,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-dRkPOr19jcyUfjCB_4tdDE5FQa9mlY_GMnl4sXsVYkc",
+      "instance": false,
+      "kind": "command",
+      "module": "processing",
+      "mount": "module",
+      "name": "clearSegmentMode",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          },
+          "segment": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-qbORKhL_WVnyd89-M4ByaQ5uAuIjsKAj8GvE4GZMO_Y",
+      "ref": "processing.clearSegmentMode",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-PVpprUOl6BLOA2DsoaEMpTDdcJRc_evwf8Ioio5ZR2c",
+      "instance": false,
+      "kind": "query",
+      "module": "processing",
+      "mount": "module",
+      "name": "deviceMode",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "mode": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-RQJ5Zhl8w25isyLpBdarLwthf6T-vqBr9t6Z0QVWDbc",
+      "ref": "processing.deviceMode",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "errors": [],
       "execution": "sync",
       "hints": {},
@@ -14989,6 +15093,121 @@
       },
       "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
       "ref": "processing.importModeOverrides",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "from": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 2
+          },
+          "level": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 4,
+            "values": [
+              "raw",
+              "averaged",
+              "mapped",
+              "inferred"
+            ]
+          },
+          "maxPoints": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 50000,
+            "min": 100,
+            "optional": false,
+            "tag": 6,
+            "wide": false
+          },
+          "to": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 3
+          },
+          "values": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "kind": "enum",
+              "optional": false,
+              "values": [
+                "speed",
+                "altitude",
+                "accuracy"
+              ]
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 5
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-mQRSxgNx4IRBM9ZwusyHgy7-vgEcKgcBHgC1Oqz1qiY",
+      "instance": false,
+      "kind": "query",
+      "module": "processing",
+      "mount": "module",
+      "name": "levelTracks",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "available": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 2,
+            "values": [
+              "raw",
+              "averaged",
+              "mapped",
+              "inferred"
+            ]
+          },
+          "segments": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 1
+          },
+          "simplified": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": false,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-zYV299x9glKhduIyhO6bJQ0xG-IXGo8B06jt3CFjbeg",
+      "ref": "processing.levelTracks",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -15263,6 +15482,82 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [
+        "processing.move_not_over",
+        "processing.no_such_segment",
+        "processing.stop_has_no_mode"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "mode": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 2,
+            "values": [
+              "stationary",
+              "walking",
+              "running",
+              "cycling",
+              "car",
+              "bus",
+              "tram",
+              "metro",
+              "train",
+              "boat",
+              "plane"
+            ]
+          },
+          "segmentId": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 36,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-VyydVhb6CAq-2xFRr-4HgMeW8yY-iBSxJHLOD0zczzM",
+      "instance": false,
+      "kind": "command",
+      "module": "processing",
+      "mount": "module",
+      "name": "setSegmentMode",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          },
+          "segment": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-qbORKhL_WVnyd89-M4ByaQ5uAuIjsKAj8GvE4GZMO_Y",
+      "ref": "processing.setSegmentMode",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "errors": [],
       "execution": "sync",
       "hints": {},
@@ -15316,6 +15611,101 @@
       },
       "outputHash": "sha256-utifu9MNXntvLu1lqSjX0UU1NH0J01JY-SBfDV3dpeY",
       "ref": "processing.status",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
+        "processing.bad_cursor"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "cursor": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "optional": true,
+            "tag": 4
+          },
+          "deviceIds": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "kind": "ref",
+              "optional": false,
+              "prefix": "dev",
+              "target": "devices.device"
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          },
+          "from": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 2
+          },
+          "limit": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 1000,
+            "min": 1,
+            "optional": false,
+            "tag": 5,
+            "wide": false
+          },
+          "to": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-56l_uWtTflgUh5zqPd_USV93oOsRCB8tanvTIR03zC4",
+      "instance": false,
+      "kind": "query",
+      "module": "processing",
+      "mount": "module",
+      "name": "timeline",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "items": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 1
+          },
+          "nextCursor": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 2
+          },
+          "pending": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": false,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-2Tmd1V0BRQfbARaN3HJa6ou4ZFa4ndci05j2AYd36zM",
+      "ref": "processing.timeline",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -19813,6 +20203,30 @@
       "retryable": false
     },
     {
+      "code": "processing.bad_cursor",
+      "kind": "validation",
+      "message": "Not a cursor of this list.",
+      "retryable": false
+    },
+    {
+      "code": "processing.move_not_over",
+      "kind": "conflict",
+      "message": "This move is still under way: its mode can be set once it is over.",
+      "retryable": false
+    },
+    {
+      "code": "processing.no_such_segment",
+      "kind": "not_found",
+      "message": "No such segment.",
+      "retryable": false
+    },
+    {
+      "code": "processing.stop_has_no_mode",
+      "kind": "conflict",
+      "message": "A stop has no transport mode; set the mode of a move.",
+      "retryable": false
+    },
+    {
       "code": "tracks.import_recorded",
       "kind": "conflict",
       "message": "The import of the seed is already recorded.",
@@ -20386,7 +20800,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-eIwPJYXZN7t_KX6ROJyXkT4wIXEdMeyEMjqJa2t7Lp8",
+  "hash": "sha256-I67AHvg3LV9hUXqnio-yOoi_zs07QSVcLE6Wc8-6y7I",
   "modules": [
     {
       "id": "auth",
