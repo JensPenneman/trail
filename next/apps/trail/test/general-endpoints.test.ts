@@ -4,7 +4,7 @@ import { useShadow } from './support/use-shadow.ts';
 
 const started = useShadow();
 
-/** The principals a call over the general endpoints can have: nobody, a person signed in, a person whose credential carries claims of scope and devices (as an API token's does), and a device token. */
+/** The principals a call over the general endpoints can have: nobody, a person signed in, a person whose credential carries claims of scope and devices (as an API token's does), a device token, a caller that names a module's service principal and an operator token. */
 const principals: [name: string, header: Record<string, string>][] = [
   ['anonymous', {}],
   [
@@ -23,6 +23,23 @@ const principals: [name: string, header: Record<string, string>][] = [
   ],
   // A device token of the phone's app: the resolver of device tokens answers a service principal for it.
   ['a device token', { authorization: `Bearer trl_${'A'.repeat(43)}` }],
+  // The service principal of a module (the timers' and the reactions') is minted by the kernel only:
+  // a caller that names it is a signed-in person with that subject, and the rule that lets the
+  // module's own executions through does not know it.
+  [
+    'a caller that names a module service principal',
+    {
+      'x-test-principal': JSON.stringify({
+        subject: 'processing.system',
+        principalId: 'processing.system',
+        roles: [],
+        claims: {},
+      }),
+    },
+  ],
+  // An operator's credential is no credential of the app: the deployment has no operator host, so
+  // the framework refuses it before any rule is asked.
+  ['an operator token', { authorization: `Bearer kwo_${'a'.repeat(8)}_${'B'.repeat(43)}` }],
 ];
 
 test('no action of any module succeeds over invoke, batch or subscribe, for anyone the host can name, and nothing is stored', async () => {
@@ -68,6 +85,11 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
       const batch = await post('/_keelwerk/v1/batch', {
         invocations: chunk.map((action) => ({ action, input: {} })),
       });
+      // a credential the framework refuses refuses the whole request; every other caller is answered per invocation
+      if (name === 'an operator token') {
+        expect(batch.status, `${name} batch from ${first}`).toBe(401);
+        continue;
+      }
       expect(batch.status, `${name} batch from ${first}`).toBe(200);
       const { results } = (await batch.json()) as { results: { error?: unknown }[] };
       expect(results, `${name} batch from ${first}`).toHaveLength(chunk.length);

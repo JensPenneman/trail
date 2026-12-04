@@ -2,7 +2,13 @@ import { expect, test } from 'vitest';
 import { runRequeue } from '../ops/run-requeue.ts';
 
 /** The program with a stand-in operator: the calls it made, in order, and the queue sizes it reads one after the other. */
-async function run(argv: string[], queue: number[], failing?: string, marks: number[] = []) {
+async function run(
+  argv: string[],
+  queue: number[],
+  failing?: string,
+  marks: number[] = [],
+  stale: number[] = [],
+) {
   const calls: string[] = [];
   const pauses: number[] = [];
   const stops: number[] = [];
@@ -28,7 +34,10 @@ async function run(argv: string[], queue: number[], failing?: string, marks: num
             }
             if (action !== 'processing.status') return Promise.resolve({});
             reads += 1;
-            return Promise.resolve({ dirtyRanges: queue[Math.min(reads, queue.length) - 1] ?? 0 });
+            return Promise.resolve({
+              dirtyRanges: queue[Math.min(reads, queue.length) - 1] ?? 0,
+              staleDevices: stale[Math.min(reads, stale.length) - 1] ?? 0,
+            });
           },
           stop: () => {
             stops.push(1);
@@ -53,7 +62,7 @@ test('calls both steps in order, reads the queue once and stops the operator', a
     'tracks.seedStatus',
   ]);
   expect(answer.out).toEqual([
-    '{"requeued":["processing.requeueAll","tracks.requeueDays"],"dirtyRanges":7,"dayMarks":0}',
+    '{"requeued":["processing.requeueAll","tracks.requeueDays"],"dirtyRanges":7,"staleDevices":0,"dayMarks":0}',
   ]);
   expect(answer.pauses).toEqual([]);
   expect(answer.stops).toHaveLength(1);
@@ -77,7 +86,7 @@ test('--wait ends only after the queue was empty three reads in a row: a queue t
   expect(answer.code).toBe(0);
   expect(answer.pauses).toEqual([5000, 5000, 5000, 5000, 5000]);
   expect(answer.out).toEqual([
-    '{"requeued":["processing.requeueAll","tracks.requeueDays"],"dirtyRanges":0,"dayMarks":0}',
+    '{"requeued":["processing.requeueAll","tracks.requeueDays"],"dirtyRanges":0,"staleDevices":0,"dayMarks":0}',
   ]);
   expect(answer.stops).toHaveLength(1);
 });
@@ -88,6 +97,17 @@ test('--wait also waits for the live day marks: a queue that is empty while mark
   expect(answer.code).toBe(0);
   expect(answer.pauses).toHaveLength(6);
   expect(answer.out[0]).toContain('"dayMarks":0');
+});
+
+test('--wait is not done while a device with hours was not passed at the current algorithms, though the queue is empty: the chains have not run, or all were refused', async () => {
+  // queue and marks empty throughout; stale devices 3, 3, 2, 0, 0, 0 -> empty only from the fourth read on
+  const answer = await run(['--wait'], [0], undefined, [], [3, 3, 2, 0, 0, 0]);
+  expect(answer.code).toBe(0);
+  expect(answer.pauses).toHaveLength(5);
+  expect(answer.out[0]).toContain('"staleDevices":0');
+  // a step of tracks alone never passes a device: it does not wait for the passes
+  const days = await run(['--wait', 'tracks.requeueDays'], [0], undefined, [], [3]);
+  expect(days.pauses).toHaveLength(2);
 });
 
 test('a refused step prints its code alone, stops the operator and the later steps are not called', async () => {

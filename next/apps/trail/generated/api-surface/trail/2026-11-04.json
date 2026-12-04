@@ -15675,12 +15675,19 @@
             "optional": false,
             "tag": 4,
             "wide": false
+          },
+          "staleDevices": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 6,
+            "wide": false
           }
         },
         "kind": "shape",
         "optional": false
       },
-      "outputHash": "sha256-hLkQKXx5hTjK1e0AZA4m6TB36XzNGwIm6pb4S7SRpc4",
+      "outputHash": "sha256-6oN2nBRxGABA8ugGbkW0f0u4pfsp1tg0_IE_WpMX_fY",
       "ref": "processing.status",
       "resumable": false,
       "scope": "tenant",
@@ -21475,7 +21482,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-E0PjfBvd4Opu6oxKRUbfclB0hNU-OLL-x6ysaFhqjuo",
+  "hash": "sha256-xt7qMVO4UVIOoljnwFlu8oH-7glkjozNYV_bKLnqUDE",
   "modules": [
     {
       "id": "auth",
