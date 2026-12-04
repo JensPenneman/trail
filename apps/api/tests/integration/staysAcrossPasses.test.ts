@@ -315,7 +315,7 @@ describe("stops of one stay", () => {
     expect(counts).toEqual([0, 1]);
   });
 
-  it("are one stop everywhere a three-day stay uploaded at once is served", {
+  it("are one stop everywhere a three-day stay worked out in parts is served", {
     timeout: 300_000,
   }, async () => {
     const device = await newDevice("Three days at home");
@@ -337,7 +337,22 @@ describe("stops of one stay", () => {
     await uploadVisits(t.app, device.token, [
       { arrivedAt: days[0]?.t ?? 0, departedAt: lastT(days), lat, lon, accuracy: 20 },
     ]);
-    await upload(device.token, concat(there, days, away));
+    // How one upload of it is cut depends on how its batches' windows fall into passes: a pass that
+    // ends near the stay's start grows forward over all of it (whole segments, two days out at
+    // most) and stores one stop. So the parts are made here: what is up to the stay's start plus
+    // the longest extension and 12 hours is worked out first, then the rest, whose pass starts more
+    // than the two days a window grows back after the stay began and must cut it.
+    const cut = (days[0]?.t ?? 0) + maxExtensionMs / 1000 + 12 * 3600;
+    const all = concat(there, days, away);
+    await upload(
+      device.token,
+      all.filter((point) => point.t < cut),
+    );
+    await settle(device.id);
+    await upload(
+      device.token,
+      all.filter((point) => point.t >= cut),
+    );
     await settle(device.id);
     // As the bounded passes left it: the stay in parts, one after the other.
     const stops = await storedStops(device.id);
