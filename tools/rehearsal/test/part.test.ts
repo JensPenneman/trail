@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { countsOf } from "../counts.ts";
-import type { Run } from "../exec.ts";
+import { execOf, type Run } from "../exec.ts";
 import { end, main } from "../part.ts";
 import { steps as partB } from "../part-b.ts";
 import { Fail, openNames, type Step } from "../step.ts";
@@ -36,6 +36,24 @@ describe("a part's command line", () => {
     expect(printed[0]).toBe('one: failed (export) {"code":3}');
     expect(printed[1]).toBe("teardown: 0 left");
     expect(existsSync(join(env.out, "logs", "t24-source.log"))).toBe(true);
+    expect(base.calls.some(({ args }) => args.includes("down"))).toBe(true);
+  });
+
+  it("fails by the same way when a child process's output cannot be made into text", async () => {
+    const base = standIn();
+    const { env, printed } = testEnv(base.exec);
+    const failing = vi.spyOn(Buffer, "concat").mockImplementation(() => {
+      throw new Error("not a text");
+    });
+    const running = main(
+      [step(async () => ({ code: (await execOf(process.execPath).run(["-e", "0"])).code }))],
+      ["run", "one"],
+      env,
+    );
+    // the teardown's commands are the stand-in's, which make no text of their own
+    const code = await running.finally(() => failing.mockRestore());
+    expect(code).toBe(1);
+    expect(printed).toEqual(["one: failed (error) {}", "teardown: 0 left"]);
     expect(base.calls.some(({ args }) => args.includes("down"))).toBe(true);
   });
 

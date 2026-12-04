@@ -1,5 +1,5 @@
 import { createServer } from "node:net";
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, inject, it, vi } from "vitest";
 import { execOf, realExec } from "../exec.ts";
 
 /** The real docker, on the lane's throwaway server (the one container the tests may run commands in). */
@@ -62,6 +62,54 @@ describe("a command that outlives its step", () => {
       expect((await running).code).toBe(137);
     } finally {
       server.close();
+    }
+  });
+});
+
+/** Real child processes of node itself: a reader that writes and a consumer that counts what it was given. */
+const node = execOf(process.execPath);
+const writes =
+  "process.stdout.write('x'.repeat(100_000)); console.error('note'); process.exitCode = 3";
+const counts =
+  "let n = 0; process.stdin.on('data', (c) => { n += c.length; }).on('end', () => console.log(n))";
+
+describe("a piped pair of real processes", () => {
+  it("passes the reader's output on, whole, and does not keep it", async () => {
+    const [reader, consumer] = await node.pipe(["-e", writes], ["-e", counts]);
+    // what the consumer was given proves the output was passed on; the empty `stdout` proves it was not kept
+    expect(consumer).toEqual({ code: 0, stdout: "100000\n", stderr: "" });
+    // what the tools still need of the reader: its exit code and its error stream
+    expect(reader).toEqual({ code: 3, stdout: "", stderr: "note\n" });
+  });
+
+  it("ends the reader when the consumer ends first, and reports both ends", async () => {
+    // a reader that writes more than a pipe holds and never ends by itself; it also ends when its reader is gone
+    const endless =
+      "process.stdout.write('x'.repeat(5_000_000)); setInterval(() => process.stdout.write('x'), 1000)";
+    const [reader, consumer] = await node.pipe(["-e", endless], ["-e", "process.exit(2)"]);
+    // 137: the reader was ended by the signal; without the end it would stay paused and the pair would never settle
+    expect([reader.code, reader.stdout, consumer.code]).toEqual([137, "", 2]);
+  });
+
+  it("keeps the output of a single command", async () => {
+    expect(await node.run(["-e", "console.log('kept')"])).toEqual({
+      code: 0,
+      stdout: "kept\n",
+      stderr: "",
+    });
+  });
+});
+
+describe("an error while the output is made into text", () => {
+  it("rejects the call, for a single command and for a pair, and escapes no handler", async () => {
+    const failing = vi.spyOn(Buffer, "concat").mockImplementation(() => {
+      throw new Error("not a text");
+    });
+    try {
+      await expect(node.run(["-e", "0"])).rejects.toThrow("not a text");
+      await expect(node.pipe(["-e", "0"], ["-e", "0"])).rejects.toThrow("not a text");
+    } finally {
+      failing.mockRestore();
     }
   });
 });

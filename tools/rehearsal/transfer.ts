@@ -148,30 +148,43 @@ export const importStep: Step = {
     const same =
       done.imported === true &&
       Object.entries(file.end).every(([kind, count]) => done.counts?.[kind] === count);
-    const restarts = [shadow.app, shadow.db].map(async (name) =>
-      Number((await env.docker.inspect("containers", name, "{{.RestartCount}}")).stdout.trim()),
-    );
+    const restarts = async (name: string) =>
+      Number((await env.docker.inspect("containers", name, "{{.RestartCount}}")).stdout.trim());
+    const appRestarts = await restarts(shadow.app);
+    const dbRestarts = await restarts(shadow.db);
     const status = await shadowStatus(env);
     const mirror = await mirrorRow(env);
     const recordedSame = Object.entries(file.end).every(
       ([kind, count]) => status.recordedCounts?.[kind] === count,
     );
+    const appOomKill = peaks["appOomKill"] ?? -1;
+    const dbOomKill = peaks["dbOomKill"] ?? -1;
     if (
       !same ||
       !recordedSame ||
       status.seeded ||
       status.recordedAt === undefined ||
-      (await Promise.all(restarts)).some((n) => n !== 0) ||
+      appRestarts !== 0 ||
+      dbRestarts !== 0 ||
       mirror.enabled !== 1 ||
       mirror.failedWrites !== 0 ||
       mirror.deferred < 1 ||
-      peaks["appOomKill"] !== 0 ||
-      peaks["dbOomKill"] !== 0
+      appOomKill !== 0 ||
+      dbOomKill !== 0
     ) {
+      // every condition with its value, so that the line names what failed
       throw new Fail("import_counts", {
         same: Number(same),
+        recordedSame: Number(recordedSame),
         seeded: Number(status.seeded),
         recorded: Number(status.recordedAt !== undefined),
+        appRestarts,
+        dbRestarts,
+        mirrorEnabled: mirror.enabled,
+        failedWrites: mirror.failedWrites,
+        deferred: mirror.deferred,
+        appOomKill,
+        dbOomKill,
       });
     }
     return {

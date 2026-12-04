@@ -23,9 +23,16 @@ Two scripts, `part-a.ts` (part A) and `part-b.ts` (part B, which carries B9, the
 
 `node tools/rehearsal/part-a.ts run <step> --counts <file> --out <folder>`. `list` prints each step with `locked` or `unlocked` and its limit in seconds.
 
-- A `locked` step is started under the machine's test lock (`with-test-lock.sh`, the owner's wrapper); an `unlocked` step is not. Exit 75 from the wrapper means the lock was not got in time: the step did not run, and it is started again; that is no failure.
+- A `locked` step is started under the machine's test lock (`with-test-lock.sh`, the owner's wrapper); an `unlocked` step is not. Exit 75 from the wrapper means the lock was not got in time: the step did not run, nothing is torn down, and the same step is started again; that is no failure and no interrupted run.
 - Every step has a limit. At the limit the step is no longer waited for, every command it started is ended with a signal it cannot ignore, no further command is started, the import also stops the app (70 s grace; that stop has a bound of its own, 90 s, and its commands end there too), and the step fails with `limit`; when the stop did not finish, the line's counts say `atLimitUnfinished`. Each script ends with an explicit exit, so no step outlives its limit or holds the lock past it.
 - Exit codes of a script: 0 done; 1 failed (the logs of the part's containers go to `<out>/<part>/logs/` and the part is torn down, both within 600 s; what could not be removed is named in the line `teardown: <n> left: <names>`, after `limit,` when the 600 s ran out); 2 usage; 3 stopped (B7 not built, or a B9 set that cannot be completed; nothing is torn down).
+- What the runner does at each end of a `run`, by the exit code and the lines printed:
+  - exit 0 with the step's `done` line: the step is done; go on with the next.
+  - exit 1 with the `failed` line and the line `teardown: ...`: a failed step; the part is torn down; read and report (Stop rules).
+  - exit 3 with its line: the part is stopped and nothing is torn down; report.
+  - exit 2 (the usage line, or the wrapper's refusal on its error stream): no step ran and nothing is torn down; report.
+  - exit 75 from the wrapper: the step did not run; start the same step again.
+  - every other end is an interrupted run, not a failed step: exit 1 without the line `teardown: ...` (a crash; a `failed` line before it does not change that), a signal (a code above 128, or none), any other code, or a machine that restarted. No logs were kept and no teardown ran, so run `teardown` before anything else (Stop rules), then report. A `teardown` that ends the same way is run again.
 - Output: one line, `<step>: <word> in <s> s {numbers}` (the word is `done`; `b9-judge` says `pass`, `replay`, `lead` or `pairs owed`). On a failure: `failed (<reason>) {numbers}`.
 - Result files `<step>.json` hold numbers only: counts, seconds, MiB, bytes. Nothing else is written. The made-up secrets of a part are never printed and never written.
 
@@ -60,7 +67,7 @@ The bounds of the design: the import (A3, B3) ends within 55 minutes (`importS` 
 
 ## Stop rules
 
-A step that fails ends the part: read the line, the result files and the kept logs, then report; do not start the step again to get it green. A step that ran past its limit is the same. Nothing is changed on a part that is torn down: start from `build` into a new results folder after the cause is found. After a run that was interrupted (the script killed, the machine restarted), run `teardown` before anything else.
+A step that fails ends the part: read the line, the result files and the kept logs, then report; do not start the step again to get it green. A step that ran past its limit is the same. Nothing is changed on a part that is torn down: start from `build` into a new results folder after the cause is found. After a run that was interrupted (the script killed, the machine restarted, or it ended with exit 1 without the line `teardown: ...`, or with a code the list above does not name), run `teardown` before anything else. The wrapper's exit 75 is not an interrupted run: the step did not start.
 
 ## Teardown
 
