@@ -57,9 +57,10 @@ describe("who may read an erasure's receipt, found by the command id of the requ
       }),
     );
     const body = JSON.stringify(await anonymous.clone().json());
-    expect(anonymous.status, body).toBe(403);
+    // This action asks for a signed-in caller before any rule is read: exactly 401, not the 403 of the general-endpoint rule.
+    expect(anonymous.status, body).toBe(401);
     expect(((await anonymous.clone().json()) as { error: { code: string } }).error.code).toBe(
-      'core.forbidden',
+      'core.unauthenticated',
     );
     expect(body).not.toContain(commandId);
   });
