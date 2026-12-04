@@ -6,6 +6,11 @@ import { importLogEntries } from './actions/import-log-entries.ts';
 import { importRejects } from './actions/import-rejects.ts';
 import { ingest } from './actions/ingest.ts';
 import { ingestLog } from './actions/ingest-log.ts';
+import { rawActivity } from './actions/raw-activity.ts';
+import { rawLocations } from './actions/raw-locations.ts';
+import { rawTrack } from './actions/raw-track.ts';
+import { rawTrips } from './actions/raw-trips.ts';
+import { rawVisits } from './actions/raw-visits.ts';
 import { recordImport } from './actions/record-import.ts';
 import { removeDeviceRows } from './actions/remove-device-rows.ts';
 import { seedStatus } from './actions/seed-status.ts';
@@ -17,6 +22,11 @@ import { operator as importLogEntriesOperator } from './policies/import-log-entr
 import { operator as importRejectsOperator } from './policies/import-rejects/operator.ts';
 import { operator as ingestOperator } from './policies/ingest/operator.ts';
 import { signedIn as ingestLogSignedIn } from './policies/ingest-log/signed-in.ts';
+import { signedIn as rawActivitySignedIn } from './policies/raw-activity/signed-in.ts';
+import { signedIn as rawLocationsSignedIn } from './policies/raw-locations/signed-in.ts';
+import { signedIn as rawTrackSignedIn } from './policies/raw-track/signed-in.ts';
+import { signedIn as rawTripsSignedIn } from './policies/raw-trips/signed-in.ts';
+import { signedIn as rawVisitsSignedIn } from './policies/raw-visits/signed-in.ts';
 import { operator as recordImportOperator } from './policies/record-import/operator.ts';
 import { system } from './policies/remove-device-rows/system.ts';
 import { operator as seedStatusOperator } from './policies/seed-status/operator.ts';
@@ -31,6 +41,11 @@ const tracksDef = defineModule(tracksBase, {
     importRejects,
     ingest,
     ingestLog,
+    rawActivity,
+    rawLocations,
+    rawTrack,
+    rawTrips,
+    rawVisits,
     recordImport,
     removeDeviceRows,
     seedStatus,
@@ -43,6 +58,11 @@ const tracksDef = defineModule(tracksBase, {
     importRejects: { operator: importRejectsOperator },
     ingest: { operator: ingestOperator },
     ingestLog: { signedIn: ingestLogSignedIn },
+    rawActivity: { signedIn: rawActivitySignedIn },
+    rawLocations: { signedIn: rawLocationsSignedIn },
+    rawTrack: { signedIn: rawTrackSignedIn },
+    rawTrips: { signedIn: rawTripsSignedIn },
+    rawVisits: { signedIn: rawVisitsSignedIn },
     recordImport: { operator: recordImportOperator },
     removeDeviceRows: { system },
     seedStatus: { operator: seedStatusOperator },

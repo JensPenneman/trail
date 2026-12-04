@@ -5,6 +5,7 @@ import { deviceRoutes } from './executors/device-routes.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
 import { profileRoute } from './executors/profile-route.ts';
+import { rawRoutes } from './executors/raw-routes.ts';
 import { resetRoute } from './executors/reset-route.ts';
 import { stubRoute } from './executors/stub-route.ts';
 import { updateMeRoute } from './executors/update-me-route.ts';
@@ -91,6 +92,7 @@ export const chainRoutes = (deps: {
   new Map<string, Route>([
     ...later.map((key): [string, Route] => [key, notYet]),
     ...deviceRoutes(deps),
+    ...rawRoutes(deps),
     ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
     ['GET /api/auth/session', profileRoute],
     ['POST /api/auth/password/login', loginRoute],
