@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { defineApp, type Scope } from '@keelwerk/core';
+import { auth } from '@keelwerk/module-auth';
 import { createLocalClient, startTestRuntime, testOperator } from '@keelwerk/testing';
 import { devices } from '@trail-next/module-devices';
-import { auth } from '@keelwerk/module-auth';
 import { people } from '@trail-next/module-people';
 import { tracks } from '@trail-next/module-tracks';
 import { afterEach, expect, test } from 'vitest';
@@ -10,7 +10,10 @@ import { processing } from '../src/module.generated.ts';
 import { madeUpHours } from './support/made-up-hours.ts';
 import { seedDevice } from './support/seed-device.ts';
 
-const app = defineApp({ id: 'alone', modules: [processing, auth, people, devices, tracks] as const });
+const app = defineApp({
+  id: 'alone',
+  modules: [processing, auth, people, devices, tracks] as const,
+});
 const stops: (() => Promise<void>)[] = [];
 afterEach(async () => {
   await Promise.all(stops.splice(0).map((stop) => stop()));

@@ -12,9 +12,9 @@ import process, { env as hostEnv } from 'node:process';
 import { getHeapStatistics } from 'node:v8';
 import { postgresAdapter } from '@keelwerk/adapter-postgres';
 import { defineApp } from '@keelwerk/core';
+import { auth } from '@keelwerk/module-auth';
 import { createLocalClient, startTestRuntime, testOperator } from '@keelwerk/testing';
 import { devices } from '@trail-next/module-devices';
-import { auth } from '@keelwerk/module-auth';
 import { people } from '@trail-next/module-people';
 import { tracks } from '@trail-next/module-tracks';
 import { processing } from '../../src/module.generated.ts';
@@ -42,7 +42,10 @@ const memory = () => ({
   cgroupPeakMiB: cgroup('memory.peak'),
 });
 
-const app = defineApp({ id: 'probe', modules: [processing, auth, people, devices, tracks] as const });
+const app = defineApp({
+  id: 'probe',
+  modules: [processing, auth, people, devices, tracks] as const,
+});
 const joined =
   env('P0_JOIN') === ''
     ? undefined
