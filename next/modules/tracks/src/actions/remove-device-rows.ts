@@ -13,7 +13,7 @@ const othersPerPage = 500;
  */
 export const removeDeviceRows = defineCommand(tracksBase, {
   input: shape({ deviceId: field.ref(devices, 'device') }),
-  execution: 'sync',
+  execution: 'either',
   principal: 'system',
   internal: true,
   *decide(input, ctx) {

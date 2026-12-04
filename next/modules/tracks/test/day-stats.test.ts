@@ -1,7 +1,6 @@
 import { trackDistance } from '@trail-next/pipeline/tracks/distance-accumulator';
 import { afterEach, expect, test } from 'vitest';
-import { hourText } from '../src/lib/hour-text.ts';
-import { ids, startDays, stored } from './support/start-days.ts';
+import { hourRows, ids, startDays, stored } from './support/start-days.ts';
 
 const stops: (() => Promise<void>)[] = [];
 afterEach(async () => {
@@ -114,22 +113,6 @@ test('a refresh takes the newest days first, a few to a unit, and arms itself wh
     marksLeft: 0,
   });
 });
-
-/** Hour rows of one position each for every hour from `start`, as the import writes them. */
-const hourRows = (start: string, count: number) =>
-  Array.from({ length: count }, (_, index) => {
-    const at = Temporal.Instant.from(start).add({ hours: index, minutes: 30 });
-    return {
-      hour: at.toString().slice(0, 13),
-      content: hourText({
-        positions: [stored(at.toString({ fractionalSecondDigits: 3 }), index * 50)],
-        visits: [],
-        trips: [],
-        events: [],
-      }),
-      positions: 1,
-    };
-  });
 
 test('requeueDays marks the days that have positions once, and a repeat changes nothing', async () => {
   const world = await startDays(stops);

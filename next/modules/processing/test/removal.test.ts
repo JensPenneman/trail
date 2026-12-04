@@ -108,3 +108,25 @@ test('more rows than a page are removed page after page until none is left', asy
   expect(await rows('processing.processedHour')).toEqual([]);
   expect(await rows('processing.segmentDay')).toEqual([]);
 });
+
+test('a device of more hours than the framework nests levels loses its processed rows too', async () => {
+  const { call, rows, runtime } = await startProcessing(stops, {
+    workers: true,
+    served: withRemoval,
+  });
+  // 300 processed hours are 13 pages of 24: more than the 8 levels a chain that nests gets through.
+  await seedDevice(call, ids, madeUpHours('2026-12-01T00:00:00.000Z', 300, 300), {
+    from: '2026-12-01T00:00:00.000Z',
+    to: '2026-12-13T11:59:59.000Z',
+  });
+  for (let round = 0; (await rows('processing.dirtyRange')).length > 0; round += 1) {
+    if (round > 40) throw new Error('the dirty rows did not run out');
+    await call('processing.pass', { deviceId: ids.deviceId });
+  }
+  expect((await rows('processing.processedHour')).length).toBeGreaterThan(192);
+  await call('removalprobe.remove', { deviceId: ids.deviceId });
+  await runtime.drainJobs();
+  expect(await rows('processing.processedHour')).toEqual([]);
+  expect(await rows('processing.segmentDay')).toEqual([]);
+  expect(await rows('processing.processingState')).toEqual([]);
+});

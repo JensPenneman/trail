@@ -19,7 +19,7 @@ export const requeueDevice = defineCommand(processingBase, {
     after: field.string({ maxLength: 40 }),
     days: field.text({ maxLength: 1_048_576 }),
   }),
-  execution: 'sync',
+  execution: 'either',
   principal: 'system',
   internal: true,
   *decide(input, ctx) {
