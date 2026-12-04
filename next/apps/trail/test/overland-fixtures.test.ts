@@ -1,16 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { largestUpload, mostRecordsUpload } from './support/large-uploads.ts';
-import { receiptFor } from './support/mirror-checks.ts';
 import { uploadFixtures } from './support/overland-fixtures.ts';
 import { withSortedFreeMembers } from './support/sorted-free-members.ts';
 import { startShadow } from './support/start-shadow.ts';
-import {
-  deviceIdOf,
-  personId,
-  sha256Of,
-  uploadBody,
-  uploadWire,
-} from './support/upload-message.ts';
+import { deviceIdOf, ingest, personId, sha256Of } from './support/upload-kit.ts';
 
 let shadow: Awaited<ReturnType<typeof startShadow>>;
 beforeAll(async () => {
@@ -19,7 +12,6 @@ beforeAll(async () => {
     personId: personId as never,
     timeZone: 'UTC',
   });
-  await shadow.markSeeded();
 });
 afterAll(() => shadow.runtime.stop());
 
@@ -42,20 +34,15 @@ describe("production's own reader, database and answers, run on made-up uploads 
       for (const [step, expected] of fixture.steps.entries()) {
         const payload =
           'payload' in expected ? expected.payload : (largeUploads[fixture.large ?? '']?.() ?? '');
-        const wire = uploadWire(index * 10 + step + 1, {
-          payload,
+        const known = new Set((await shadow.rows('tracks.logEntry')).map((row) => row.id));
+        const { answer } = await ingest(shadow, payload, {
           receivedAt: expected.receivedAt,
           deviceId,
-          logId: index * 10 + step + 1,
         });
-        const answer = await (await shadow.post(uploadBody(wire))).json();
-        expect(answer, `step ${step}`).toEqual(
-          receiptFor(wire, 'applied', 'ok', sha256Of(expected.answer)),
-        );
-        const [entry] = (await shadow.rows('tracks.logEntry')).filter(
-          (row) => row.sourceLogId === BigInt(wire.productionLogId ?? 0),
-        );
-        expect(JSON.parse(String(entry?.counts)), `counts of step ${step}`).toEqual(
+        expect(answer, `step ${step}`).toBe(expected.answer);
+        const entries = (await shadow.rows('tracks.logEntry')).filter((row) => !known.has(row.id));
+        expect(entries, `entries of step ${step}`).toHaveLength(1);
+        expect(JSON.parse(String(entries[0]?.counts)), `counts of step ${step}`).toEqual(
           expected.counts,
         );
       }

@@ -24,8 +24,6 @@ function chainEnv(domain: string) {
     ['TRAIL_OWNER_PASSWORD', randomBytes(32).toString('hex')],
     ['TRAIL_APP_PASSWORD', randomBytes(32).toString('hex')],
     ['KEELWERK_MASTER_KEY', randomBytes(32).toString('hex')],
-    ['MIRROR_KEY', randomBytes(32).toString('base64')],
-    ['MIRROR_KEY_ID', 'made-up-key'],
     ['TRAIL_TENANT_DOMAIN', domain],
   ]);
   // Settings that are no secret: the address the dashboard is served at, and the edge's network (any range will do here).

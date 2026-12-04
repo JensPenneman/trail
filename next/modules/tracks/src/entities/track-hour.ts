@@ -19,7 +19,7 @@ const trackHourDef = defineEntity({
     content: field.text().personal().stateOnly(),
   },
   indexes: [{ fields: ['deviceId', 'hour'], unique: true }],
-  // Rows come only from the mirror.
+  // Rows come from uploads and from the import.
   generated: { get: false, query: false, changes: false, queryChanges: false, set: false },
 });
 

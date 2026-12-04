@@ -11,7 +11,7 @@
     "rewriteRelativeImportExtensions": false,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "ops", "duties", "test"],
+  "include": ["src", "ops", "test"],
   "references": [
     {
       "path": "./tsconfig.json"

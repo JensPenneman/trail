@@ -137,7 +137,7 @@ describe('the whole compose chain, as the platform deploys it', () => {
 
   test('no setting is in a log or a command of any container', async () => {
     const secrets = Object.entries(chain.secrets)
-      .filter(([name]) => name !== 'MIRROR_KEY_ID' && name !== 'TRAIL_TENANT_DOMAIN')
+      .filter(([name]) => name !== 'TRAIL_TENANT_DOMAIN')
       .map(([, value]) => value);
     for (const service of services) {
       const container = await containersOf(chain.id, service);

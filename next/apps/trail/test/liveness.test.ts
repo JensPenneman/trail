@@ -44,7 +44,7 @@ test('the deployment uses PostgreSQL as the compose file wires it, and its host 
     default: { adapter: 'postgres', url: env('KEELWERK_DATA_URL'), strategy: 'shared-tables' },
   });
   // The tenant comes from the host name (production sends no tenant header), and the host reads the
-  // largest body production's mirror can post before any handler runs.
+  // body limit of 5 MiB that applies before any handler runs.
   expect(deployment.tenantResolution).toEqual([byHostname()]);
   const host = deployment.infrastructure.find(
     (entry) => (entry as { kind?: string }).kind === 'httpHost',

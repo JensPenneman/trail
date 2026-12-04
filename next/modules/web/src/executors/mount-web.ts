@@ -4,7 +4,6 @@ import { errorResponse } from '../error-response.ts';
 import { readSettings, type Variables } from '../read-settings.ts';
 import { SettingsError } from '../settings-error.ts';
 import { apiHandler } from './api-handler.ts';
-import { mirrorRoute } from './mirror-route.ts';
 
 /** The answer of a path that belongs to no page: plain text, as production Trail's. */
 const pageNotFound = () =>
@@ -13,7 +12,7 @@ const pageNotFound = () =>
   );
 
 /**
- * Mounts the routes of `web`: `/api`, the mirror's `/_mirror/v1`, and `/` for whatever no other
+ * Mounts the routes of `web`: `/api` and `/` for whatever no other
  * mount answers. The settings are read at the first request to `/api`, so that a program that only
  * needs the stores (setup, a pass) starts without them; settings that are missing or wrong are
  * logged once, and the API then answers 503 `unavailable` to every request.
@@ -53,7 +52,6 @@ export function mountWeb(ctx: MountContext<unknown>, variables: Variables, perMi
         );
     }
   };
-  route('/_mirror/v1', mirrorRoute(ctx.invoker, ctx.log));
   route('/api', (request, call) => {
     api ??= open();
     return api(request, call);

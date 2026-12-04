@@ -1,8 +1,6 @@
 import { findPlaintext } from '@keelwerk/testing';
 import { describe, expect, test } from 'vitest';
-import { receiptFor } from './support/mirror-checks.ts';
-import { feature, upload, useSeededShadow } from './support/upload-kit.ts';
-import { uploadBody, uploadWire } from './support/upload-message.ts';
+import { feature, ingest, upload, useSeededShadow } from './support/upload-kit.ts';
 
 const { seeded } = useSeededShadow();
 
@@ -33,11 +31,11 @@ describe('what the shadow keeps secret', () => {
 
   test('the canaries of an upload are in no table, event, log line or answer', async () => {
     const current = await seeded();
-    const answer = await current.post(
-      uploadBody(uploadWire(1, { payload: secretUpload, receivedAt: '2025-03-04T06:00:00.000Z' })),
-    );
-    const body = await answer.text();
-    expect(body).toContain('"applied"');
+    const { answer } = await ingest(current, secretUpload, {
+      receivedAt: '2025-03-04T06:00:00.000Z',
+    });
+    const body = JSON.stringify(answer);
+    expect(answer).toBe('{"result":"ok"}');
     expect(findPlaintext(await current.dump(), canaries)).toEqual([]);
     expect(findPlaintext(JSON.stringify(current.lines) + body, canaries)).toEqual([]);
     // The rows hold them, opened: the test finds them where the kernel opens them.
@@ -46,12 +44,8 @@ describe('what the shadow keeps secret', () => {
 
   test('no event of an hour, a reject or a log entry, created or updated, holds the sealed members', async () => {
     const current = await seeded();
-    await current.post(uploadBody(uploadWire(1, { payload: secretUpload })));
-    await current.post(
-      uploadBody(
-        uploadWire(2, { payload: upload(feature('2025-03-04T05:06:08Z'), feature('broken')) }),
-      ),
-    );
+    await ingest(current, secretUpload);
+    await ingest(current, upload(feature('2025-03-04T05:06:08Z'), feature('broken')));
     const events = await current.query(
       "select stream_type, name, data::text as data, before::text as before from trail.kw_events where stream_type in ('tracks.trackHour', 'tracks.reject', 'tracks.logEntry')",
     );
@@ -72,10 +66,10 @@ describe('what the shadow keeps secret', () => {
 
   test('a body whose parse error would quote a canary is refused, and the canary is in no log line or answer', async () => {
     const current = await seeded();
-    const wire = uploadWire(1, { payload: '{"locations":[CanaryQuote]}' });
-    const answer = await current.post(uploadBody(wire));
-    const body = await answer.text();
-    expect(JSON.parse(body)).toEqual(receiptFor(wire, 'refused', 'payload_unreadable'));
-    expect(JSON.stringify(current.lines) + body).not.toContain('CanaryQuote');
+    const refusal = await ingest(current, '{"locations":[CanaryQuote]}').catch(
+      (error: unknown) => error,
+    );
+    expect(refusal).toMatchObject({ code: 'tracks.upload_refused' });
+    expect(JSON.stringify(current.lines) + JSON.stringify(refusal)).not.toContain('CanaryQuote');
   });
 });

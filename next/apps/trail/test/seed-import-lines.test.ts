@@ -16,9 +16,9 @@ const started = useShadow();
 const person = '0d9f2c1e-4b7a-4c3e-9a61-5f2e8b7c4d10';
 const device = '7a3e9b21-0c4d-4e8f-b5a2-3c1d9e8f7a60';
 
-/** One made-up line of each kind, as the comparer's note shows them (6.1), in the order of a stream. */
+/** One made-up line of each kind, in the order of a stream. */
 const noteLines = [
-  '{"line":"state","snapshotAt":"2026-12-12T02:10:07.412Z","enabled":true,"changedAt":"2026-12-11T21:03:55.090Z","heartbeatAt":"2026-12-12T02:09:31.877Z","failedWrites":0}',
+  '{"line":"state","snapshotAt":"2026-12-12T02:10:07.412Z"}',
   `{"line":"person","personId":"${person}","timeZone":"Europe/Brussels"}`,
   `{"line":"device","deviceId":"${device}","personId":"${person}","app":"overland","pendingPreset":null}`,
   `{"line":"trip","deviceId":"${device}","startedAt":"2025-03-01T08:00:00.000Z","endedAt":"2025-03-01T08:15:00.000Z","mode":"walking","distanceM":1520.5,"durationS":900,"steps":2100,"stoppedAutomatically":false,"startLocation":null,"endLocation":null,"extra":null}`,
@@ -27,17 +27,15 @@ const noteLines = [
   `{"line":"visit","deviceId":"${device}","recordedAt":"2025-03-01T09:00:00.000Z","arrivedAt":"2025-03-01T08:40:00.000Z","departedAt":null,"lat":10.5,"lon":20.25,"horizontalAccuracy":12,"extra":null}`,
   `{"line":"reject","deviceId":"${device}","receivedAt":"2025-03-01T08:16:10.250Z","reason":"made-up reason","record":{"type":"Feature"}}`,
   `{"line":"log","sourceLogId":4711,"deviceId":"${device}","receivedAt":"2025-03-01T08:16:10.250Z","counts":{"records":3,"locations":1,"duplicates":0,"visits":1,"trips":0,"events":1,"rejected":0}}`,
-  '{"line":"outbox","outboxId":"019a1b2c-3d4e-7f50-8a61-b2c3d4e5f607","kind":"ingest"}',
-  '{"line":"end","counts":{"person":1,"device":1,"position":1,"visit":1,"trip":1,"event":1,"reject":1,"log":1,"outbox":1}}',
+  '{"line":"end","counts":{"person":1,"device":1,"position":1,"visit":1,"trip":1,"event":1,"reject":1,"log":1}}',
 ];
 
-describe('the lines the comparer defines', () => {
-  test("the made-up line of each kind of the comparer's note is a stream the import takes in, and checks the same way", async () => {
-    const now = Temporal.Instant.from('2026-12-12T03:00:00.000Z');
+describe('the lines of the export', () => {
+  test('the made-up line of each kind is a stream the import takes in, and checks the same way', async () => {
     const shadow = await started();
-    const imported = await importInto(shadow, [], noteLines, now);
+    const imported = await importInto(shadow, [], noteLines);
     expect(imported).toMatchObject({ code: 0, printed: [{ imported: true, hourRows: 2 }] });
-    const checked = await importInto(undefined, ['--check-only'], noteLines, now);
+    const checked = await importInto(undefined, ['--check-only'], noteLines);
     expect(checked).toMatchObject({ code: 0, printed: [{ checkOnly: true, hourRows: 2 }] });
   });
 
@@ -109,10 +107,6 @@ describe('the calls the import makes', () => {
     {
       line: 'state',
       snapshotAt: '2025-03-01T12:00:00.000Z',
-      enabled: true,
-      changedAt: '2025-02-28T12:00:00.000Z',
-      heartbeatAt: '2025-03-01T11:59:30.000Z',
-      failedWrites: 0,
     },
     firstOf(exportParsed(), 'person'),
     firstOf(exportParsed(), 'device'),
@@ -128,7 +122,6 @@ describe('the calls the import makes', () => {
         event: 0,
         reject: 0,
         log: 0,
-        outbox: 0,
       },
     },
   ];

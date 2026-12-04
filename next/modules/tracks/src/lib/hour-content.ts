@@ -9,7 +9,4 @@ export type ByList<T> = {
 };
 
 /** What one UTC hour of a device holds, sealed in one row: each list sorted by its records' keys. */
-export interface HourContent extends ByList<readonly Stored[]> {
-  /** The number of range deletions already applied to this row (from round 3 on; 0 until then). */
-  readonly mark: number;
-}
+export type HourContent = ByList<readonly Stored[]>;

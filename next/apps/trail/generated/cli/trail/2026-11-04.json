@@ -2530,116 +2530,6 @@
       "flags": [
         {
           "kind": "ref",
-          "name": "device-id",
-          "required": false
-        },
-        {
-          "kind": "integer",
-          "name": "through",
-          "required": false
-        },
-        {
-          "kind": "string",
-          "name": "after",
-          "required": false
-        }
-      ],
-      "kind": "command",
-      "positionals": [],
-      "ref": "tracks.applyRangeDeletions",
-      "route": "call tracks.applyRangeDeletions",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "ref",
-          "name": "device-id",
-          "required": true
-        },
-        {
-          "kind": "date",
-          "name": "day",
-          "required": true
-        },
-        {
-          "kind": "instant",
-          "name": "since",
-          "required": true
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.compareDay",
-      "route": "call tracks.compareDay",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.compareDevices",
-      "route": "call tracks.compareDevices",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "string",
-          "name": "person-id",
-          "required": true
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.erasureCommand",
-      "route": "call tracks.erasureCommand",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "string",
-          "name": "after",
-          "required": false
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.erasuresDue",
-      "route": "call tracks.erasuresDue",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "text",
-          "name": "rows",
-          "required": true
-        }
-      ],
-      "kind": "command",
-      "positionals": [],
-      "ref": "tracks.importDeliveries",
-      "route": "call tracks.importDeliveries",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "ref",
           "name": "person-id",
           "required": true
         },
@@ -2707,179 +2597,30 @@
       "auth": "policy",
       "flags": [
         {
-          "kind": "list",
-          "name": "ids",
-          "required": true
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.knownIds",
-      "route": "call tracks.knownIds",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "list",
-          "name": "source-log-ids",
-          "required": true
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.logCounts",
-      "route": "call tracks.logCounts",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "instant",
-          "name": "snapshot-at",
-          "required": true
-        }
-      ],
-      "kind": "command",
-      "positionals": [],
-      "ref": "tracks.markSeeded",
-      "route": "call tracks.markSeeded",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "public",
-      "flags": [
-        {
-          "kind": "integer",
-          "name": "v",
-          "required": true
-        },
-        {
-          "kind": "string",
-          "name": "key-id",
-          "required": true
-        },
-        {
-          "kind": "instant",
-          "name": "sent-at",
-          "required": true
-        },
-        {
-          "kind": "ref",
-          "name": "outbox-id",
-          "required": true
-        },
-        {
-          "kind": "enum",
-          "name": "kind",
-          "required": true
-        },
-        {
           "kind": "ref",
           "name": "person-id",
           "required": true
         },
         {
-          "kind": "string",
+          "kind": "ref",
           "name": "device-id",
-          "required": false
-        },
-        {
-          "kind": "enum",
-          "name": "protocol",
-          "required": false
+          "required": true
         },
         {
           "kind": "text",
           "name": "payload",
-          "required": false
+          "required": true
         },
         {
           "kind": "instant",
           "name": "received-at",
-          "required": false
-        },
-        {
-          "kind": "integer",
-          "name": "production-log-id",
-          "required": false
-        },
-        {
-          "kind": "string",
-          "name": "answer-sha256",
-          "required": false
-        },
-        {
-          "kind": "instant",
-          "name": "range-from",
-          "required": false
-        },
-        {
-          "kind": "instant",
-          "name": "range-to",
-          "required": false
-        },
-        {
-          "kind": "string",
-          "name": "mac",
           "required": true
         }
       ],
       "kind": "command",
       "positionals": [],
-      "ref": "tracks.mirrorApply",
-      "route": "call tracks.mirrorApply",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.mirrorDuties",
-      "route": "call tracks.mirrorDuties",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "string",
-          "name": "key",
-          "required": true
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.mirrorKeyIs",
-      "route": "call tracks.mirrorKeyIs",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [],
-      "kind": "command",
-      "positionals": [],
-      "ref": "tracks.purgeRemoved",
-      "route": "call tracks.purgeRemoved",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [],
-      "kind": "command",
-      "positionals": [],
-      "ref": "tracks.recheckRemovals",
-      "route": "call tracks.recheckRemovals",
+      "ref": "tracks.ingest",
+      "route": "call tracks.ingest",
       "scope": "tenant"
     },
     {
@@ -2930,11 +2671,6 @@
           "kind": "integer",
           "name": "counts.log",
           "required": true
-        },
-        {
-          "kind": "integer",
-          "name": "counts.outbox",
-          "required": true
         }
       ],
       "kind": "command",
@@ -2951,32 +2687,6 @@
       "positionals": [],
       "ref": "tracks.seedStatus",
       "route": "call tracks.seedStatus",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "instant",
-          "name": "snapshot-at",
-          "required": true
-        },
-        {
-          "kind": "list",
-          "name": "persons",
-          "required": true
-        },
-        {
-          "kind": "list",
-          "name": "devices",
-          "required": true
-        }
-      ],
-      "kind": "command",
-      "positionals": [],
-      "ref": "tracks.syncDirectory",
-      "route": "call tracks.syncDirectory",
       "scope": "tenant"
     }
   ],
@@ -2999,5 +2709,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-mjxn-M2ap1JpvGnvZdHaV7cyErufU1KlupUyX9gQjoc"
+  "surface": "sha256-8WcRLHVXzLpLZJUETARrSu2PNSKl4NWOOMOiKYEBzpA"
 }

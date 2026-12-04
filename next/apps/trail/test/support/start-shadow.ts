@@ -1,4 +1,4 @@
-import type { Clock, DataAdapterFactory, EventWorker, LiveTimers, Scope } from '@keelwerk/core';
+import type { Clock, DataAdapterFactory, LiveTimers, Scope } from '@keelwerk/core';
 import {
   createLocalClient,
   dumpDatabase,
@@ -9,64 +9,46 @@ import {
 } from '@keelwerk/testing';
 import { httpHost } from '@keelwerk/transport-http';
 import { expect } from 'vitest';
-import { inProcess } from '../../duties/call.ts';
-import { backendConfigOf } from '../../ops/backend-config.ts';
+import { inProcess } from '../../ops/call.ts';
 import { trailOf } from '../../src/trail-of.ts';
-import { productionVectors } from './production-vectors.ts';
 import { tenantDomain } from './tenant-domain.ts';
 
 const origin = 'http://shadow.test';
 /** The one address every request of a test comes from (the harness would give each its own): a documentation address. */
 const caller = '192.0.2.7';
-const keyId = 'test-key-1';
 
 type RowsRef =
   | 'core.commandReceipt'
   | 'devices.device'
   | 'people.person'
-  | 'tracks.deviceRemoval'
-  | 'tracks.erasureRequest'
   | 'tracks.logEntry'
-  | 'tracks.mirrorDelivery'
-  | 'tracks.rangeDeletion'
   | 'tracks.reject'
-  | 'tracks.seedState'
-  | 'tracks.syncState'
   | 'tracks.trackHour';
 
-/** The pinned clock of the tests, two minutes after the vectors' time of sending. */
+/** The pinned clock of the tests. */
 export const clockStart = Temporal.Instant.from('2026-11-30T12:02:00.000Z');
-export const key = productionVectors.key;
-/** The key id the shadow's backend holds. */
-export const mirrorKeyId = keyId;
-/** The body limit of the deployment (13 MiB), asserted there by the liveness test. */
-export const maxBodyBytes = 13 * 1024 * 1024;
+/** The body limit of the deployment (5 MiB), asserted there by the liveness test. */
+export const maxBodyBytes = 5 * 1024 * 1024;
 
-/** The shadow as deployed for the mirror: the trail app on PGlite (or on the PostgreSQL server of `external`), its host reading bodies to 13 MiB, the mirror key configured. */
+/** The app as deployed: the trail app on PGlite (or on the PostgreSQL server of `external`), its host reading bodies to 5 MiB. */
 export async function startShadow(
   options: {
     readonly external?: { readonly factory: DataAdapterFactory; readonly url: string };
-    /** Event workers (the erasure worker) to run with the kernel's workers. */
-    readonly eventWorkers?: readonly EventWorker[];
-    /** The runtime's clock, and the waits that follow it (for a test that moves time): the pinned clock otherwise. */
     /** A second tenant, `beta`, beside `acme` (whose runtime, rows and client the shadow answers). */
     readonly second?: true;
+    /** The runtime's clock, and the waits that follow it (for a test that moves time): the pinned clock otherwise. */
     readonly time?: { readonly clock: Clock; readonly timers: LiveTimers };
   } = {},
 ) {
   const lines: LoggedLine[] = [];
   const runtime = await startTestRuntime(trailOf(Object.fromEntries([['PUBLIC_URL', origin]])), {
     ...(options.external === undefined ? { adapter: 'pglite' } : { external: options.external }),
-    ...(options.eventWorkers === undefined
-      ? {}
-      : { eventWorkers: options.eventWorkers, workers: true }),
     operators: true,
     tenants: options.second === true ? ['acme', 'beta'] : ['acme'],
     clock: options.time?.clock ?? { now: () => clockStart },
     ...(options.time === undefined ? {} : { timers: options.time.timers }),
     logger: recordingLogger(lines),
     host: httpHost({ maxBodyBytes }),
-    config: backendConfigOf(key, keyId),
   });
   await inProcess(runtime.invoker, runtime.app.registry, 'test')(
     'core.tenant.update',
@@ -136,7 +118,7 @@ export async function startShadow(
       }
       return counts;
     });
-  /** Takes the tables as they are; the check it answers fails when one changed since, but the limiter's own rows (the rate buckets of the caller's address) and the receipts of messages that production signed (retention removes them; a call without the key leaves none, which `rowCounts` shows). */
+  /** Takes the tables as they are; the check it answers fails when one changed since, but the limiter's own rows (the rate buckets of the caller's address) and the command receipts. */
   const watch = async () => {
     const before = await tableDigests();
     return async () => {
@@ -167,17 +149,11 @@ export async function startShadow(
     rowCounts,
     dump,
     query,
-    /** Posts a body to the mirror's route. */
-    post: (body: string | Uint8Array, path = '/_mirror/v1/apply') => send(path, { body }),
     send,
     /** Posts to the framework's own invoke endpoint. */
     invoke: (action: string, input: unknown, commandId?: string) =>
       send('/_keelwerk/v1/invoke', {
         body: JSON.stringify({ action, input, ...(commandId === undefined ? {} : { commandId }) }),
-      }),
-    markSeeded: () =>
-      operator.invoke('tracks.markSeeded', {
-        snapshotAt: Temporal.Instant.from('2026-11-30T11:00:00Z'),
       }),
   };
 }

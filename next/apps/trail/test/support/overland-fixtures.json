@@ -4,7 +4,6 @@
       "name": "mixed",
       "hours": {
         "2026-11-30T10": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T10:30:15.000Z",
@@ -76,7 +75,6 @@
           "events": []
         },
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:00:00.000Z",
@@ -206,7 +204,6 @@
       "name": "hours-and-midnight",
       "hours": {
         "2026-11-29T23": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-29T23:59:59.000Z",
@@ -252,7 +249,6 @@
           ]
         },
         "2026-11-30T00": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T00:00:00.000Z",
@@ -312,7 +308,6 @@
           ]
         },
         "2026-11-30T01": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T01:00:00.000Z",
@@ -337,7 +332,6 @@
           "events": []
         },
         "2026-11-30T02": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T02:00:00.000Z",
@@ -384,7 +378,6 @@
       "name": "reader-edges",
       "hours": {
         "1990-01-01T00": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "1990-01-01T00:00:00.000Z",
@@ -409,7 +402,6 @@
           "events": []
         },
         "2026-11-29T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-29T11:01:14.000Z",
@@ -434,7 +426,6 @@
           "events": []
         },
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:00:10.000Z",
@@ -998,7 +989,6 @@
           ]
         },
         "2026-12-01T12": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-12-01T12:00:00.000Z",
@@ -1023,7 +1013,6 @@
           "events": []
         },
         "2026-11-30T10": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -1755,7 +1744,6 @@
       "name": "duplicates-in-one-upload",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:00:00.000Z",
@@ -1826,7 +1814,6 @@
           ]
         },
         "2026-11-30T10": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -1868,7 +1855,6 @@
       "name": "against-stored",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:00:00.000Z",
@@ -1978,7 +1964,6 @@
           ]
         },
         "2026-11-30T12": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T12:00:00.000Z",
@@ -2003,7 +1988,6 @@
           "events": []
         },
         "2026-11-30T10": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -2122,7 +2106,6 @@
       "name": "preset-balanced",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:10:00.000Z",
@@ -2202,7 +2185,6 @@
       "name": "preset-balanced-plus",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:11:00.000Z",
@@ -2282,7 +2264,6 @@
       "name": "preset-high-resolution",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:12:00.000Z",
@@ -2362,7 +2343,6 @@
       "name": "preset-battery-saver",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:13:00.000Z",
@@ -2442,7 +2422,6 @@
       "name": "column-limit",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:00:00.000Z",
@@ -2487,7 +2466,6 @@
           ]
         },
         "2026-11-30T10": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -2590,7 +2568,6 @@
       "name": "column-limit-superseded",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [],
           "visits": [
             {
@@ -2607,7 +2584,6 @@
           "events": []
         },
         "2026-11-30T10": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -2649,7 +2625,6 @@
       "name": "unicode",
       "hours": {
         "2026-11-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-11-30T11:00:00.000Z",
@@ -2706,7 +2681,6 @@
       "name": "unit-batch-fixture",
       "hours": {
         "2026-09-29T06": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-29T06:30:15.000Z",
@@ -3274,7 +3248,6 @@
           ]
         },
         "2026-09-29T07": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-29T07:00:15.000Z",
@@ -3542,7 +3515,6 @@
           "events": []
         },
         "2026-09-28T17": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -3620,7 +3592,6 @@
       "name": "unit-batch-repeat",
       "hours": {
         "2026-09-29T06": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-29T06:30:15.000Z",
@@ -4188,7 +4159,6 @@
           ]
         },
         "2026-09-29T07": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-29T07:00:15.000Z",
@@ -4456,7 +4426,6 @@
           "events": []
         },
         "2026-09-28T17": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -4581,7 +4550,6 @@
       "name": "unit-classify",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -4665,7 +4633,6 @@
       "name": "unit-location-maps",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -4717,7 +4684,6 @@
       "name": "unit-location-sentinels",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -4764,7 +4730,6 @@
       "name": "unit-location-below-sea",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -4943,7 +4908,6 @@
       "name": "unit-location-day-ahead",
       "hours": {
         "2026-10-01T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-10-01T11:59:59.000Z",
@@ -4990,7 +4954,6 @@
       "name": "unit-visit",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [],
           "visits": [
             {
@@ -5031,7 +4994,6 @@
       "name": "unit-trip",
       "hours": {
         "2026-09-30T07": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -5135,7 +5097,6 @@
       "name": "unit-events",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [],
@@ -5184,7 +5145,6 @@
       "name": "unit-live-trip",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -5231,7 +5191,6 @@
       "name": "unit-live-trip-soon",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -5278,7 +5237,6 @@
       "name": "unit-live-trip-year-0",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -5325,7 +5283,6 @@
       "name": "unit-live-trip-next-year",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -5372,7 +5329,6 @@
       "name": "unit-live-trip-text",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -5419,7 +5375,6 @@
       "name": "unit-live-trip-absent",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -5466,7 +5421,6 @@
       "name": "unit-postgres-location",
       "hours": {
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:59:00.000Z",
@@ -5517,7 +5471,6 @@
       "name": "unit-before-1990",
       "hours": {
         "1990-01-01T00": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "1990-01-01T00:00:00.000Z",
@@ -5604,7 +5557,6 @@
       "name": "unit-postgres-trip",
       "hours": {
         "2026-09-30T07": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -5700,7 +5652,6 @@
       "name": "unit-timestamps",
       "hours": {
         "2015-10-01T02": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2015-10-01T02:30:00.000Z",
@@ -5725,7 +5676,6 @@
           "events": []
         },
         "2015-10-01T15": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2015-10-01T15:00:00.000Z",
@@ -5750,7 +5700,6 @@
           "events": []
         },
         "2026-09-30T07": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T07:15:30.000Z",
@@ -6025,7 +5974,6 @@
       "name": "unit-text-and-numbers",
       "hours": {
         "2026-09-30T10": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T10:00:00.000Z",
@@ -6203,7 +6151,6 @@
           "events": []
         },
         "2026-09-30T11": {
-          "mark": 0,
           "positions": [
             {
               "recordedAt": "2026-09-30T11:00:00.000Z",
@@ -6291,7 +6238,6 @@
           "events": []
         },
         "2026-09-30T09": {
-          "mark": 0,
           "positions": [],
           "visits": [],
           "trips": [
@@ -6423,8 +6369,8 @@
       "name": "most-records",
       "large": "mostRecords",
       "hours": {
-        "2026-11-30T10": "d5679e6fa628b453e9ac99f3fc77adab2f66652f16506bc329be4736e367751b",
-        "2026-11-30T11": "9eb27c96a78d52e584953270e01bcff16dd263060860e109f189cc84b9270602"
+        "2026-11-30T10": "20b92961a33e1d4a09576f7cab16ffae7ffa2d357c530921265d458746475b44",
+        "2026-11-30T11": "4ea9335745d2655343eedf1c8b326672546f3edcc229615bbb9999e596e80c67"
       },
       "steps": [
         {
@@ -6447,8 +6393,8 @@
       "name": "largest",
       "large": "largest",
       "hours": {
-        "2026-11-30T10": "8f9438a831a4a5d37ff9c0634a3ae73f81162023e0a5bd17629f196bfd25a149",
-        "2026-11-30T11": "6ae8ef9e3390c267780b2caa618d88663c5cbfb291c6ecc367ab80030e81831d"
+        "2026-11-30T10": "3e6ac883c4910dcd0f8ccc86c436cf7d3a5d15add9b492b0cac8d1e7b37c8fa3",
+        "2026-11-30T11": "ffc4a730fd854667c1327194e27d2104000523638c93ad3fd956bd69d23ebb8e"
       },
       "steps": [
         {

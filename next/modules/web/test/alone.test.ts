@@ -4,18 +4,19 @@ import { httpHost } from '@keelwerk/transport-http';
 import { expect, test } from 'vitest';
 import { createWeb } from '../src/web.ts';
 
-test('web mounts the mirror route on the host and answers a message that is no message as malformed', async () => {
+test('web mounts on the host: the API answers unavailable without settings, and no other path is a route', async () => {
   const app = defineApp({ id: 'alone', modules: [createWeb({})] as const });
   expect(app.registry.problems.filter((problem) => problem.severity === 'error')).toEqual([]);
   const runtime = await startTestRuntime(app, { host: httpHost() });
   try {
     const headers = { 'x-tenant': runtime.tenants.acme.id };
-    const post = (path: string, body: string) =>
-      runtime.fetch(new Request(`http://web.test${path}`, { method: 'POST', headers, body }));
-    const malformed = await post('/_mirror/v1/apply', '{}');
-    expect(malformed.status).toBe(400);
-    expect(await malformed.json()).toEqual({ error: 'malformed' });
-    expect((await post('/_mirror/v1/other', '{}')).status).toBe(404);
+    const send = (path: string, init: RequestInit = {}) =>
+      runtime.fetch(new Request(`http://web.test${path}`, { ...init, headers }));
+    expect((await send('/api/config')).status).toBe(503);
+    for (const path of ['/other/v1/apply', '/other', '/_other']) {
+      const answer = await send(path, { method: 'POST', body: '{}' });
+      expect([answer.status, await answer.text()], path).toEqual([404, 'Not found.']);
+    }
   } finally {
     await runtime.stop();
   }

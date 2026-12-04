@@ -5,9 +5,7 @@ import { join } from 'node:path';
 import { type DeploymentDefinition, startRuntime } from '@keelwerk/core';
 import { pgliteAdapterFactory } from '@keelwerk/data/pglite';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { backendConfigOf } from '../ops/backend-config.ts';
 import { trailOf } from '../src/trail-of.ts';
-import { key } from './support/start-shadow.ts';
 
 const file = new URL('../../../.launchway/deployment.ts', import.meta.url);
 const { deploymentOf } = (await import(file.href)) as {
@@ -51,7 +49,6 @@ async function start(proxies: string) {
     name: 'trail',
     app: 'trail',
     placement: 'default',
-    config: backendConfigOf(key, 'test-key-1'),
   });
   await runtime.control.createTenant({ backendId: backend.id, name: 'acme', domains: [domain] });
   const { port } = runtime;

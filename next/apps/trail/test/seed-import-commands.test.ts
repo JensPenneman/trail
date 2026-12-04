@@ -7,15 +7,15 @@ const started = useShadow();
 const person = '0197a0c4-5e1b-7d2f-8a3b-000000000001';
 const none = { personId: person, rows: '[]' };
 const zero = Object.fromEntries(
-  ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log', 'outbox'].map(
-    (kind) => [kind, 0],
-  ),
+  ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log'].map((kind) => [
+    kind,
+    0,
+  ]),
 );
 const commands = {
   'tracks.importHours': { personId: person, deviceId: person, hours: '[]' },
   'tracks.importRejects': none,
   'tracks.importLogEntries': none,
-  'tracks.importDeliveries': { rows: '[]' },
   'tracks.recordImport': {
     snapshotAt: Temporal.Instant.from('2025-03-01T12:00:00Z'),
     counts: zero,
@@ -23,17 +23,6 @@ const commands = {
 };
 
 describe('the import commands', () => {
-  test.each(Object.entries(commands))(
-    '%s: refused once the shadow is seeded',
-    async (action, input) => {
-      const shadow = await started();
-      await shadow.markSeeded();
-      await expect(shadow.operator.invoke(action as never, input as never)).rejects.toMatchObject({
-        code: 'tracks.already_seeded',
-      });
-    },
-  );
-
   test.each(Object.entries(commands))(
     '%s: refused once the import is recorded',
     async (action, input) => {
@@ -50,7 +39,6 @@ describe('the import commands', () => {
     ['tracks.importHours', { ...typed, hours: '[]' }],
     ['tracks.importRejects', { personId: typed.personId, rows: '[]' }],
     ['tracks.importLogEntries', { personId: typed.personId, rows: '[]' }],
-    ['tracks.importDeliveries', { rows: '[]' }],
     ['tracks.recordImport', { snapshotAt: '2025-03-01T12:00:00.000Z', counts: zero }],
     ['tracks.seedStatus', {}],
   ])('%s: refused to an anonymous caller of the invoke endpoint', async (action, input) => {

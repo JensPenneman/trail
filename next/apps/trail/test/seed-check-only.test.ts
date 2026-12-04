@@ -70,7 +70,6 @@ describe('--check-only applies the rules of the import', () => {
       'nonShortestNumbers',
       'refused',
       'snapshotAt',
-      'state',
     ]);
     await unchanged();
   });
