@@ -43,10 +43,19 @@ test('the host trusts no proxy unless TRAIL_TRUSTED_PROXIES names its network, a
   ).toEqual(['172.18.0.0/16', 'fd00::/8']);
 });
 
-test('a single host is refused as a trusted proxy, written bare or as a /32 or /128 range: the edge is named by its network', () => {
-  for (const host of ['172.18.0.2', '172.18.0.2/32', '::1', '::1/128', '::ffff:172.18.0.2/128']) {
+test('a host or a range that trusts everything is refused as a trusted proxy: the edge is named by its network', () => {
+  const hosts = ['172.18.0.2', '172.18.0.2/32', '::1', '::1/128', '::ffff:172.18.0.2/128'];
+  const everything = [
+    '172.18.0.0/',
+    '::/',
+    '0.0.0.0/0',
+    '::/0',
+    '172.18.0.0/+16',
+    '172.18.0.0/1e1',
+  ];
+  for (const host of [...hosts, ...everything]) {
     expect(() => deploymentOf(Object.fromEntries([['TRAIL_TRUSTED_PROXIES', host]])), host).toThrow(
-      /is a host, not a network/,
+      /is not a network/,
     );
   }
   expect(
