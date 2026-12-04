@@ -69,7 +69,13 @@ try {
   if (phase === 'seed') {
     const hours = Number(env('P0_HOURS'));
     const start = '2026-12-01T00:00:00.000Z';
-    const rows = madeUpHours(start, hours, Number(env('P0_TOTAL')));
+    const rows = madeUpHours(
+      start,
+      hours,
+      Number(env('P0_TOTAL')),
+      1,
+      Number(env('P0_POSITION_BYTES')),
+    );
     const bytes = rows.reduce((sum, row) => sum + Buffer.byteLength(row.content), 0);
     const end = new Date(Date.parse(start) + hours * 3_600_000 - 1000).toISOString();
     await seedDevice(call, ids, rows, { from: start, to: end });

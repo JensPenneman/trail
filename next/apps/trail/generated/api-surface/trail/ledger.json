@@ -9,10 +9,11 @@
         "core": "0.0.0",
         "devices": "0.1.0",
         "people": "0.1.0",
+        "processing": "0.1.0",
         "tracks": "0.1.0",
         "web": "0.0.0"
       },
-      "surfaceHash": "sha256-fJI-o7ZQL4C1MuIi_93x9yyosE6hfBfdI2sdJfQejQs",
+      "surfaceHash": "sha256-lGpY8E-kvqKhRZTPVg6ZWhzSnsVQECrHXiEOYUUbS9Y",
       "version": "2026-11-04"
     }
   ]

@@ -244,6 +244,9 @@ importers:
       '@trail-next/module-people':
         specifier: workspace:*
         version: link:../../modules/people
+      '@trail-next/module-processing':
+        specifier: workspace:*
+        version: link:../../modules/processing
       '@trail-next/module-tracks':
         specifier: workspace:*
         version: link:../../modules/tracks

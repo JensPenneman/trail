@@ -101,13 +101,15 @@ function positionAt(at: number, next: () => number) {
  * Hour rows of made-up positions: `hours` consecutive UTC hours from `startedAt` (an hour's start
  * as an ISO text), `total` positions in all, spread over the hours (the first hours take the
  * remainder), each at a random whole second of its hour. Answers each hour's key
- * (`YYYY-MM-DDTHH`) and its row text in the shape of tracks' hour rows.
+ * (`YYYY-MM-DDTHH`) and its row text in the shape of tracks' hour rows. With `positionBytes` each
+ * position is padded with a made-up note in `extra` to about that many bytes of text.
  */
 export function madeUpHours(
   startedAt: string,
   hours: number,
   total: number,
   seed = 1,
+  positionBytes = 0,
 ): { hour: string; content: string }[] {
   const start = Date.parse(startedAt);
   const next = random(seed);
@@ -117,7 +119,13 @@ export function madeUpHours(
     while (seconds.size < Math.min(count, 3600)) seconds.add(Math.floor(next() * 3600));
     const positions = [...seconds]
       .sort((a, b) => a - b)
-      .map((second) => positionAt(start + index * hourMs + second * 1000, next));
+      .map((second) => positionAt(start + index * hourMs + second * 1000, next))
+      .map((position) => {
+        const pad = positionBytes - JSON.stringify(position).length - 1;
+        return pad > 0
+          ? { ...position, extra: { ...position.extra, note: 'n'.repeat(pad - 10) } }
+          : position;
+      });
     return {
       hour: new Date(start + index * hourMs).toISOString().slice(0, 13),
       content: JSON.stringify({ mark: 0, positions, visits: [], trips: [], events: [] }),

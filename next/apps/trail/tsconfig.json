@@ -17,6 +17,9 @@
       "path": "../../modules/tracks"
     },
     {
+      "path": "../../modules/processing"
+    },
+    {
       "path": "../../modules/web"
     }
   ]
