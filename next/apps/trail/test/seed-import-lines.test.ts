@@ -19,14 +19,14 @@ const device = '7a3e9b21-0c4d-4e8f-b5a2-3c1d9e8f7a60';
 /** One made-up line of each kind, in the order of a stream. */
 const noteLines = [
   '{"line":"state","snapshotAt":"2026-12-12T02:10:07.412Z"}',
-  `{"line":"person","personId":"${person}","timeZone":"Europe/Brussels"}`,
-  `{"line":"device","deviceId":"${device}","personId":"${person}","app":"overland","pendingPreset":null}`,
+  `{"line":"person","personId":"${person}","timeZone":"Europe/Brussels","email":"cy@example.test","displayName":"Cy Example","isAdmin":false,"preferences":{},"joinedAt":"2025-01-01T00:00:00.000Z"}`,
+  `{"line":"device","deviceId":"${device}","personId":"${person}","app":"overland","pendingPreset":null,"name":"Cy phone","deviceKey":"cy-phone","tokenHash":"${'a'.repeat(64)}","tokenHint":"made","alertsEnabled":true,"settingsAppliedAt":null,"lastSeenAt":null,"cache":{"lastLocation":null,"battery":null,"liveTrip":null},"pointsTotal":1}`,
   `{"line":"trip","deviceId":"${device}","startedAt":"2025-03-01T08:00:00.000Z","endedAt":"2025-03-01T08:15:00.000Z","mode":"walking","distanceM":1520.5,"durationS":900,"steps":2100,"stoppedAutomatically":false,"startLocation":null,"endLocation":null,"extra":null}`,
   `{"line":"position","deviceId":"${device}","recordedAt":"2025-03-01T08:15:02.000Z","lat":10.5,"lon":20.25,"altitude":31.5,"speed":null,"course":null,"horizontalAccuracy":5,"verticalAccuracy":3,"speedAccuracy":null,"courseAccuracy":null,"motion":["walking"],"batteryLevel":0.8100000023841858,"batteryState":"unplugged","wifi":null,"extra":{"pauses":false}}`,
   `{"line":"event","deviceId":"${device}","recordedAt":"2025-03-01T08:15:02.000Z","action":"app_resume","lat":null,"lon":null,"extra":null}`,
   `{"line":"visit","deviceId":"${device}","recordedAt":"2025-03-01T09:00:00.000Z","arrivedAt":"2025-03-01T08:40:00.000Z","departedAt":null,"lat":10.5,"lon":20.25,"horizontalAccuracy":12,"extra":null}`,
   `{"line":"reject","deviceId":"${device}","receivedAt":"2025-03-01T08:16:10.250Z","reason":"made-up reason","record":{"type":"Feature"}}`,
-  `{"line":"log","sourceLogId":4711,"deviceId":"${device}","receivedAt":"2025-03-01T08:16:10.250Z","counts":{"records":3,"locations":1,"duplicates":0,"visits":1,"trips":0,"events":1,"rejected":0}}`,
+  `{"line":"log","sourceLogId":4711,"deviceId":"${device}","receivedAt":"2025-03-01T08:16:10.250Z","counts":{"records":3,"locations":1,"duplicates":0,"visits":1,"trips":0,"events":1,"rejected":0},"source":"overland","durationMs":9,"userAgent":null}`,
   '{"line":"end","counts":{"person":1,"device":1,"position":1,"visit":1,"trip":1,"event":1,"reject":1,"log":1}}',
 ];
 

@@ -42,6 +42,9 @@ const recordOf = (line: Line): Row =>
     Object.entries(line).filter(([name]) => name !== 'line' && name !== 'deviceId'),
   );
 
+const definedOnly = (members: Line): Line =>
+  Object.fromEntries(Object.entries(members).filter(([, value]) => value !== undefined));
+
 /** What the export counts, by kind of line. */
 export type Counts = Record<(typeof countedKinds)[number], number>;
 
@@ -102,7 +105,19 @@ export async function readExport(
         await atState(line);
       } else if (kind === 'person') {
         counts.person += 1;
-        await call('people.importPerson', { personId: line.personId, timeZone: line.timeZone });
+        const { preferences, ...profile } = line;
+        const { mapStyle, level, heat, color, showOwnActivity, ...unknown } = preferences as Line;
+        // the current app stores only these five; another name is not carried by silence
+        if (Object.keys(unknown).length > 0) throw new Refusal('unknown_preference', at);
+        await call('people.importPerson', {
+          personId: profile.personId,
+          timeZone: profile.timeZone,
+          email: profile.email,
+          displayName: profile.displayName,
+          isAdmin: profile.isAdmin,
+          joinedAt: profile.joinedAt,
+          ...definedOnly({ mapStyle, level, heat, color, showOwnActivity }),
+        });
       } else if (kind === 'device') {
         counts.device += 1;
         devicePerson.set(String(line.deviceId), String(line.personId));
@@ -111,6 +126,15 @@ export async function readExport(
           personId: line.personId,
           app: line.app,
           ...(line.pendingPreset === null ? {} : { pendingPreset: line.pendingPreset }),
+          name: line.name,
+          deviceKey: line.deviceKey,
+          tokenHash: line.tokenHash,
+          tokenHint: line.tokenHint,
+          alertsEnabled: line.alertsEnabled,
+          ...(line.settingsAppliedAt === null ? {} : { settingsAppliedAt: line.settingsAppliedAt }),
+          ...(line.lastSeenAt === null ? {} : { lastSeenAt: line.lastSeenAt }),
+          cache: JSON.stringify(line.cache),
+          pointsTotal: line.pointsTotal,
         });
       } else if (kind in recordLists) {
         counts[kind as keyof typeof placed] += 1;
@@ -143,7 +167,12 @@ export async function readExport(
             sourceLogId: line.sourceLogId,
             deviceId,
             receivedAt: line.receivedAt,
-            counts: line.counts,
+            counts: {
+              ...(line.counts as Line),
+              source: line.source,
+              durationMs: line.durationMs,
+              ...(line.userAgent === null ? {} : { userAgent: line.userAgent }),
+            },
           });
         }
       } else {

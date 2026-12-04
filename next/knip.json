@@ -9,6 +9,7 @@
         "src/**/*.test-d.ts",
         "src/app.ts",
         "src/keelwerk.generated.ts",
+        "ops/export.ts",
         "ops/import.ts",
         "ops/sign-in-link.ts",
         "ops/setup.ts"

@@ -1,4 +1,4 @@
-import { membersOk, spec } from './member-form.ts';
+import { isRecord, membersOk, spec } from './member-form.ts';
 import { Refusal } from './refusal.ts';
 
 /**
@@ -7,8 +7,12 @@ import { Refusal } from './refusal.ts';
  */
 const form = {
   state: spec('snapshotAt:instant'),
-  person: spec('personId:uuid timeZone:text'),
-  device: spec('deviceId:uuid personId:uuid app:text pendingPreset:text?'),
+  person: spec(
+    'personId:uuid timeZone:text email:text displayName:text isAdmin:bool preferences:object joinedAt:instant',
+  ),
+  device: spec(
+    'deviceId:uuid personId:uuid app:text pendingPreset:text? name:text deviceKey:text tokenHash:hash tokenHint:text alertsEnabled:bool settingsAppliedAt:instant? lastSeenAt:instant? cache:object pointsTotal:integer',
+  ),
   position: spec(
     'deviceId:uuid recordedAt:instant lat:number lon:number altitude:number? speed:number? course:number? horizontalAccuracy:number? verticalAccuracy:number? speedAccuracy:number? courseAccuracy:number? motion:texts batteryLevel:number? batteryState:text? wifi:text? extra:json?',
   ),
@@ -20,7 +24,9 @@ const form = {
   ),
   event: spec('deviceId:uuid recordedAt:instant action:text lat:number? lon:number? extra:json?'),
   reject: spec('deviceId:uuid receivedAt:instant reason:text record:json?'),
-  log: spec('sourceLogId:integer deviceId:uuid receivedAt:instant counts:json'),
+  log: spec(
+    'sourceLogId:integer deviceId:uuid receivedAt:instant counts:json source:text durationMs:integer userAgent:text?',
+  ),
   end: spec('counts:json'),
 } as const;
 
@@ -29,6 +35,7 @@ const counted: Partial<Record<keyof typeof form, readonly string[]>> = {
   end: ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log'],
 };
 
+const isHex = (text: string) => [...text].every((char) => '0123456789abcdef'.includes(char));
 const isInteger = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
 
 /** The kind a parsed line names, if it is one of the export's. */
@@ -60,6 +67,9 @@ const types: Record<string, (value: unknown) => boolean> = {
   text: (value) => typeof value === 'string',
   texts: (value) => Array.isArray(value) && value.every((item) => typeof item === 'string'),
   json: (value) => value !== undefined,
+  object: isRecord,
+  // A SHA-256 as 64 lower-case hex digits, how the current app keeps a device's token
+  hash: (value) => typeof value === 'string' && value.length === 64 && isHex(value),
 };
 
 /** Whether `counts` names exactly the given counters, each a whole number. */

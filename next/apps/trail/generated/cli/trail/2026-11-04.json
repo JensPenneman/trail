@@ -3287,6 +3287,56 @@
           "kind": "enum",
           "name": "pending-preset",
           "required": false
+        },
+        {
+          "kind": "string",
+          "name": "name",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "device-key",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "token-hint",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "alerts-enabled",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-alerts-enabled",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "settings-applied-at",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "last-seen-at",
+          "required": false
+        },
+        {
+          "kind": "text",
+          "name": "cache",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "points-total",
+          "required": false
         }
       ],
       "kind": "command",
@@ -3752,5 +3802,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-rcTptXpGxLYm9w0v3Mp3wKr7OAcq2Rf8K89eXYKIOMI"
+  "surface": "sha256-cH1VaUtCjR9nWJa7fZ-7yhDhWGHNaPpW79QNwvs-Iik"
 }
