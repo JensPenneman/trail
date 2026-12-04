@@ -20,7 +20,19 @@ const range = (maxDays: number) =>
       path: ['to'],
     });
 
-/** The queries of the raw reads, as the contract writes them (`GET /api/tracks`, `/locations`, `/visits`, `/trips`, `/stats/activity`). */
+/** A range of local days `[from, to]`, at most 400 days long. */
+const dayRange = z
+  .object({ from: z.iso.date(), to: z.iso.date() })
+  .refine((one) => one.to >= one.from, {
+    message: '`to` must not be before `from`',
+    path: ['to'],
+  })
+  .refine((one) => Date.parse(one.to) - Date.parse(one.from) <= 400 * 86_400_000, {
+    message: 'The range can span at most 400 days',
+    path: ['to'],
+  });
+
+/** The queries of the raw reads, as the contract writes them (`GET /api/tracks`, `/locations`, `/visits`, `/trips`, `/stats/activity`, `/stats/days`). */
 export const rawRequests = {
   tracks: range(93).and(
     z.object({
@@ -35,6 +47,7 @@ export const rawRequests = {
     limit: z.coerce.number().int().min(1).max(500).default(100),
   }),
   events: range(400).and(z.object({ deviceIds })),
+  days: dayRange.and(z.object({ deviceIds })),
   activity: z.object({
     hours: z.coerce.number().int().min(1).max(168).default(48),
     deviceIds,

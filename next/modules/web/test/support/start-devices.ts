@@ -119,7 +119,9 @@ export async function startDevices(live?: NonNullable<Parameters<typeof httpHost
       | 'devices.device'
       | 'tracks.trackHour'
       | 'tracks.logEntry'
-      | 'tracks.reject',
+      | 'tracks.reject'
+      | 'tracks.dayStat'
+      | 'tracks.dayMark',
     includeArchived = false,
   ) => {
     const descriptor = runtime.app.registry.entities.get(ref)?.descriptor;

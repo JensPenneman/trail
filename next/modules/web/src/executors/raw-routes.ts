@@ -27,20 +27,22 @@ export function rawRoutes(deps: { readonly clock: Clock }): Routes {
   };
   const queryOf = (call: Call) => Object.fromEntries(new URL(call.request.url).searchParams);
 
-  /** The ids of the devices asked for, in the person's order (oldest first); every device when none is asked for. */
-  const devicesOf = async (call: Call, asked: readonly string[] | undefined): Promise<string[]> => {
-    const { devices } = await run<{ devices: readonly { id: string }[] }>(
-      call,
-      'devices.listDevices',
-      {},
-    );
+  /** The person's devices (oldest first) and time zone, with the ids asked for checked against them: a device that is not the person's makes the request 404. */
+  const ownOf = async (call: Call, asked: readonly string[] | undefined) => {
+    const { timeZone, devices } = await run<{
+      timeZone?: string;
+      devices: readonly { id: string }[];
+    }>(call, 'devices.listDevices', {});
     const own = devices.map((device) => device.id);
-    if (asked === undefined) return own;
+    if (asked === undefined) return { timeZone, ids: own };
     const wanted = new Set(asked.map((id) => id.toLowerCase()));
     const found = own.filter((id) => wanted.has(plainOf(id)));
     if (found.length !== wanted.size) throw new ApiError(404, 'not_found', 'No such device.');
-    return found;
+    return { timeZone, ids: found };
   };
+  /** The ids of the devices asked for, in the person's order (oldest first); every device when none is asked for. */
+  const devicesOf = async (call: Call, asked: readonly string[] | undefined): Promise<string[]> =>
+    (await ownOf(call, asked)).ids;
 
   /** One query for each device, one after the other: a long range of one device is already a heavy read. */
   const eachDevice = async <O>(
@@ -154,6 +156,23 @@ export function rawRoutes(deps: { readonly clock: Clock }): Routes {
     });
   };
 
+  /** The day statistics of the devices in a range of local days, oldest day first, then by device. */
+  const days: Route = async (call) => {
+    const query = parseBody(rawRequests.days, queryOf(call));
+    const { timeZone, ids } = await ownOf(call, query.deviceIds);
+    const answers = await eachDevice<{ timezone: string; days: string }>(
+      call,
+      ids,
+      'tracks.dayStats',
+      { from: query.from, to: query.to },
+    );
+    const all = answers.flatMap(({ deviceId, answer }) =>
+      (JSON.parse(answer.days) as { date: string }[]).map((day) => ({ ...day, deviceId })),
+    );
+    all.sort((a, b) => byText(a.date, b.date) || byText(a.deviceId, b.deviceId));
+    return Response.json({ timezone: answers[0]?.answer.timezone ?? timeZone ?? 'UTC', days: all });
+  };
+
   return new Map<string, Route>([
     ['GET /api/tracks', tracks],
     ['GET /api/locations', locations],
@@ -163,5 +182,6 @@ export function rawRoutes(deps: { readonly clock: Clock }): Routes {
     ],
     ['GET /api/trips', events('tracks.rawTrips', 'trips', (trip) => String(trip.startedAt))],
     ['GET /api/stats/activity', activity],
+    ['GET /api/stats/days', days],
   ]);
 }

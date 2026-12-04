@@ -3706,6 +3706,32 @@
       "flags": [
         {
           "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "to",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.dayStats",
+      "route": "call tracks.dayStats",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
           "name": "person-id",
           "required": true
         },
@@ -4014,6 +4040,32 @@
     {
       "aliases": [],
       "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.refreshDays",
+      "route": "call tracks.refreshDays",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.requeueDays",
+      "route": "call tracks.requeueDays",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
       "flags": [],
       "kind": "query",
       "positionals": [],
@@ -4067,5 +4119,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-84c-FaStN_Hzwx6c_GWdQJGX5erpZm4OFliWMfNF1sc"
+  "surface": "sha256-ujnROpLZmFRmzAIVIrIsPbdgNJTwjJrlYUHPopmvUiU"
 }
