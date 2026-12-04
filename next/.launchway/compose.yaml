@@ -9,8 +9,10 @@
 # Variables, set in the app's settings: POSTGRES_PASSWORD (the cluster's superuser, held by `db` and
 # `roles` only), TRAIL_OWNER_PASSWORD and TRAIL_APP_PASSWORD (the two roles `roles` creates; 64 hex
 # characters each, they sit inside urls), KEELWERK_MASTER_KEY, MIRROR_KEY and MIRROR_KEY_ID (production's
-# key and its id, sealed by `setup` into the backend) and TRAIL_TENANT_DOMAIN (the host name of the
-# tenant: production's messages carry it, and the ops programs find the tenant by it). The order of a
+# key and its id, sealed by `setup` into the backend), TRAIL_TENANT_DOMAIN (the host name of the
+# tenant: production's messages carry it, and the ops programs find the tenant by it), PUBLIC_URL (the
+# address the dashboard is served at) and TRAIL_TRUSTED_PROXIES (the edge's network as a CIDR range,
+# never a host); the web settings below `x-web-settings` are optional. The order of a
 # deploy: `db`, `roles` (the database and its two roles), `migrate` (the migration files, as the owner),
 # `setup` (the backend and the tenant, once), then `app`. Every service has a memory cap that is its
 # swap limit, a process limit and the highest OOM score adjustment: the shadow dies first. The compose
@@ -24,6 +26,22 @@ x-logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "5"
 x-image: &image
   build: { context: .., dockerfile: Dockerfile }
   image: trail-next-local:${LAUNCHWAY_COMMIT_SHA_SHORT:-dev}
+
+# What the web module of `app` reads (production Trail's names). The public address, which decides the
+# origins the API accepts, and the edge's network, whose forwarding headers name the client address, are
+# required; the others have defaults when empty.
+x-web-settings: &web-settings
+  PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL}
+  TRAIL_TRUSTED_PROXIES: ${TRAIL_TRUSTED_PROXIES:?set TRAIL_TRUSTED_PROXIES}
+  ADDITIONAL_ORIGINS: ${ADDITIONAL_ORIGINS:-}
+  INGEST_BASE_URL: ${INGEST_BASE_URL:-}
+  MAP_STYLE_LIGHT: ${MAP_STYLE_LIGHT:-}
+  MAP_STYLE_DARK: ${MAP_STYLE_DARK:-}
+  MAP_STYLE_SATELLITE: ${MAP_STYLE_SATELLITE:-}
+  MAP_STYLE_SATELLITE_ATTRIBUTION: ${MAP_STYLE_SATELLITE_ATTRIBUTION:-}
+  LIVE_WINDOW_MINUTES: ${LIVE_WINDOW_MINUTES:-}
+  STALE_AFTER_HOURS: ${STALE_AFTER_HOURS:-}
+  GIT_SHA: ${LAUNCHWAY_COMMIT_SHA_SHORT:-}
 
 # The database addresses of a keelwerk process: the application role runs every unit and owns
 # nothing; every start provisions the control namespace, which only the owner may do.
@@ -59,7 +77,7 @@ services:
       db: { condition: service_healthy }
       setup: { condition: service_completed_successfully }
     environment:
-      <<: *database-urls
+      <<: [*database-urls, *web-settings]
       KEELWERK_MASTER_KEY: ${KEELWERK_MASTER_KEY:?set KEELWERK_MASTER_KEY}
       TRAIL_TENANT_DOMAIN: ${TRAIL_TENANT_DOMAIN:?set TRAIL_TENANT_DOMAIN} # for the ops programs (`docker exec`)
     networks: [backend] # the database only; Launchway adds the proxy network

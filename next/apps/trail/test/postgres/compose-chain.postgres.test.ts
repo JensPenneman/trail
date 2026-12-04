@@ -1,4 +1,5 @@
 import { describe, expect, inject, test } from 'vitest';
+import { tenantDomain } from '../support/tenant-domain.ts';
 import { containersOf } from './chain.ts';
 import { memoryCaps, processLimits } from './compose-rules.ts';
 import { docker, dockerLogs } from './docker.ts';
@@ -109,6 +110,29 @@ describe('the whole compose chain, as the platform deploys it', () => {
     const app = await containersOf(chain.id, 'app');
     const pass = JSON.parse(await docker(['exec', app, 'node', 'apps/trail/ops/pass.ts']));
     expect(pass).toMatchObject({ failed: [] });
+  });
+
+  test('the app serves the API the deployment configured: its liveness, its health with the database, and its configuration with the public address of the environment', async () => {
+    const app = await containersOf(chain.id, 'app');
+    // A request as the proxy sends it: the host name of the tenant, from inside the container.
+    const script = `
+      const { get } = require('node:http');
+      const ask = (path) => new Promise((resolve, reject) => get(
+        { host: '127.0.0.1', port: process.env.PORT, path, headers: { host: process.argv[1] } },
+        (answer) => { let body = ''; answer.on('data', (chunk) => { body += chunk; });
+          answer.on('end', () => resolve({ status: answer.statusCode, body: JSON.parse(body) })); },
+      ).on('error', reject));
+      Promise.all(['/api/health/live', '/api/health', '/api/config']).then(
+        (paths) => Promise.all(paths.map(ask)),
+      ).then((answers) => console.log(JSON.stringify(answers)));`;
+    const answers = JSON.parse(await docker(['exec', app, 'node', '-e', script, tenantDomain])) as {
+      status: number;
+      body: Record<string, unknown>;
+    }[];
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200, 200]);
+    expect(answers[0]?.body).toMatchObject({ status: 'ok' });
+    expect(answers[1]?.body).toMatchObject({ status: 'ok', db: 'ok' });
+    expect(answers[2]?.body).toMatchObject({ publicUrl: `https://${tenantDomain}` });
   });
 
   test('no setting is in a log or a command of any container', async () => {

@@ -7,6 +7,7 @@
     "apps/trail": {
       "entry": [
         "src/**/*.test-d.ts",
+        "src/app.ts",
         "src/keelwerk.generated.ts",
         "ops/report.ts",
         "ops/import.ts",

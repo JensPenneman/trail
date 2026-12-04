@@ -57,9 +57,11 @@ export const requiredVariables = [
   'MIRROR_KEY',
   'MIRROR_KEY_ID',
   'POSTGRES_PASSWORD',
+  'PUBLIC_URL',
   'TRAIL_APP_PASSWORD',
   'TRAIL_OWNER_PASSWORD',
   'TRAIL_TENANT_DOMAIN',
+  'TRAIL_TRUSTED_PROXIES',
 ];
 
 /** The parts of `docker compose config --format json` that the rules read (the names of its members as it prints them). */
@@ -146,7 +148,7 @@ export function violations(config: ComposeConfig, text: string): string[] {
       found.push(`${name} restarts as ${service.restart}`);
     // no variable names the host `db`: the alias is the one name, and only the database has it
     for (const [variable, value] of Object.entries(service.environment ?? {})) {
-      const host = variable.endsWith('_URL')
+      const host = /^KEELWERK_.*_URL$/.test(variable)
         ? new URL(value).hostname
         : variable === 'PGHOST'
           ? value

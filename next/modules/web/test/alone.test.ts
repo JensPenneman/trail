@@ -2,10 +2,10 @@ import { defineApp } from '@keelwerk/core';
 import { startTestRuntime } from '@keelwerk/testing';
 import { httpHost } from '@keelwerk/transport-http';
 import { expect, test } from 'vitest';
-import { web } from '../src/web.ts';
+import { createWeb } from '../src/web.ts';
 
 test('web mounts the mirror route on the host and answers a message that is no message as malformed', async () => {
-  const app = defineApp({ id: 'alone', modules: [web] as const });
+  const app = defineApp({ id: 'alone', modules: [createWeb({})] as const });
   expect(app.registry.problems.filter((problem) => problem.severity === 'error')).toEqual([]);
   const runtime = await startTestRuntime(app, { host: httpHost() });
   try {

@@ -28,7 +28,12 @@ function chainEnv(domain: string) {
     ['MIRROR_KEY_ID', 'made-up-key'],
     ['TRAIL_TENANT_DOMAIN', domain],
   ]);
-  return { secrets, env: { ...env, ...secrets } };
+  // Settings that are no secret: the address the dashboard is served at, and the edge's network (any range will do here).
+  const settings = Object.fromEntries([
+    ['PUBLIC_URL', `https://${domain}`],
+    ['TRAIL_TRUSTED_PROXIES', '172.16.0.0/12'],
+  ]);
+  return { secrets, env: { ...env, ...secrets, ...settings } };
 }
 
 /**
