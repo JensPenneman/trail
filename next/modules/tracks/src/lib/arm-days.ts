@@ -2,7 +2,7 @@ import { type EffectDraft, setTimer } from '@keelwerk/core';
 
 const slotMs = 10_000;
 const soonestMs = 1_000;
-/** The longest a stale day waits for its refresh, counted from the mark of the first upload not yet counted. */
+/** The longest a stale day waits for its refresh, counted from its first upload not yet counted. */
 const mostWaitMs = 60_000;
 
 /**
