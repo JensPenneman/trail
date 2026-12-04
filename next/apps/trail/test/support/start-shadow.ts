@@ -18,12 +18,19 @@ const origin = 'http://shadow.test';
 const caller = '192.0.2.7';
 
 type RowsRef =
+  | 'auth.session'
   | 'core.commandReceipt'
   | 'devices.device'
   | 'people.person'
+  | 'processing.dirtyRange'
   | 'processing.mapTile'
   | 'processing.mapTileData'
   | 'processing.modeOverride'
+  | 'processing.processedHour'
+  | 'processing.processingState'
+  | 'processing.segmentDay'
+  | 'tracks.dayMark'
+  | 'tracks.dayStat'
   | 'tracks.logEntry'
   | 'tracks.reject'
   | 'tracks.trackHour';
@@ -67,14 +74,14 @@ export async function startShadow(
     backendId: runtime.backendId,
     tenantId: runtime.tenants.acme.id,
   };
-  /** The rows of an entity of the tenant as the kernel reads them, archived ones included. */
-  const rows = (ref: RowsRef) => {
+  /** The rows of an entity of the tenant as the kernel reads them, archived ones included unless told. */
+  const rows = (ref: RowsRef, includeArchived = true) => {
     const descriptor = runtime.app.registry.entities.get(ref)?.descriptor;
     if (descriptor === undefined) throw new Error(`the app has no ${ref}`);
     return runtime.sealed.unit(
       runtime.namespace,
       scope,
-      async (unit) => (await unit.rows.find(descriptor, { includeArchived: true })).rows,
+      async (unit) => (await unit.rows.find(descriptor, { includeArchived })).rows,
       { readOnly: true },
     );
   };

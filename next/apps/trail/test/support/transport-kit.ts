@@ -1,22 +1,28 @@
 import { ada, type Deployed, goodPassword } from './start-deployed.ts';
 
 const metresPerDegree = 111_195;
-const hourMs = 3_600_000;
 
-/** The hour rows (key and text) of the legs, one position every ten seconds from `startedAt`, at a made-up place. */
-function journeyHours(startedAt: string, legs: readonly Leg[]) {
-  const byHour = new Map<string, unknown[]>();
+/** The positions of the legs, one every ten seconds (or as the leg says) from `startedAt`, at a made-up place. */
+function journeyPositions(startedAt: string, legs: readonly Leg[]) {
+  const positions: {
+    altitude: number;
+    horizontalAccuracy: number;
+    lat: number;
+    lon: number;
+    motion: string[];
+    recordedAt: string;
+    speed: number;
+    verticalAccuracy: number;
+  }[] = [];
   let at = Date.parse(startedAt);
   let [east, north] = [0, 0];
   for (const leg of legs) {
     const [toEast, toNorth] = leg.to;
-    const steps = leg.minutes * 6;
+    const every = leg.everySeconds ?? 10;
+    const steps = (leg.minutes * 60) / every;
     const speed = Math.hypot(toEast - east, toNorth - north) / (leg.minutes * 60);
     for (let step = 1; step <= steps; step += 1) {
-      const time = at + step * 10_000;
-      const key = new Date(Math.floor(time / hourMs) * hourMs).toISOString().slice(0, 13);
-      const list = byHour.get(key) ?? [];
-      list.push({
+      positions.push({
         altitude: 21,
         horizontalAccuracy: 8,
         lat: Number(
@@ -30,19 +36,15 @@ function journeyHours(startedAt: string, legs: readonly Leg[]) {
           ).toFixed(6),
         ),
         motion: speed > 0.5 ? ['walking'] : ['stationary'],
-        recordedAt: new Date(time).toISOString(),
+        recordedAt: new Date(at + step * every * 1000).toISOString(),
         speed: Number(speed.toFixed(2)),
         verticalAccuracy: 10,
       });
-      byHour.set(key, list);
     }
     at += leg.minutes * 60_000;
     [east, north] = leg.to;
   }
-  return [...byHour].map(([hour, positions]) => ({
-    hour,
-    content: JSON.stringify({ mark: 0, positions, visits: [], trips: [], events: [] }),
-  }));
+  return positions;
 }
 
 /** A second person of the tests (made up). */
@@ -60,9 +62,10 @@ export const bobsPhone = '01900000-0000-7000-8000-0000000000b1';
 export const day = '2026-12-01T00:00:00Z';
 export const nextDay = '2026-12-02T00:00:00Z';
 
-/** A leg of a journey: minutes, and where it ends in metres east and north of an invented origin. */
+/** A leg of a journey: minutes, and where it ends in metres east and north of an invented origin; a position comes every `everySeconds` (10 unless told, and then a divisor of the minutes). */
 export interface Leg {
   readonly minutes: number;
+  readonly everySeconds?: number;
   readonly to: readonly [east: number, north: number];
 }
 /** A stay of 50 minutes, a walk of 10 minutes (840 m), a stay of 30 minutes. */
@@ -151,4 +154,35 @@ export async function transportWorld(s: Pick<Deployed, 'operator' | 'web'>) {
       ) as { items: Record<string, unknown>[]; pending: boolean }
     ).items;
   return { forAda, forBob, feed, queue, counts, drain, get, send, segments };
+}
+
+/** The legs as the records of an Overland upload (what the phone sends), one position every ten seconds. */
+export const journeyUpload = (legs: readonly Leg[], startedAt = day) =>
+  JSON.stringify({
+    locations: journeyPositions(startedAt, legs).map((position) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [position.lon, position.lat] },
+      // Overland's own property names, as the phone sends them
+      properties: Object.fromEntries([
+        ['timestamp', position.recordedAt],
+        ['altitude', position.altitude],
+        ['horizontal_accuracy', position.horizontalAccuracy],
+        ['vertical_accuracy', position.verticalAccuracy],
+        ['speed', position.speed],
+        ['motion', position.motion],
+      ]),
+    })),
+  });
+
+/** The hour rows (key and text) of the legs, one position every ten seconds from `startedAt`, at a made-up place. */
+export function journeyHours(startedAt: string, legs: readonly Leg[]) {
+  const byHour = new Map<string, unknown[]>();
+  for (const position of journeyPositions(startedAt, legs)) {
+    const key = position.recordedAt.slice(0, 13);
+    byHour.set(key, [...(byHour.get(key) ?? []), position]);
+  }
+  return [...byHour].map(([hour, positions]) => ({
+    hour,
+    content: JSON.stringify({ mark: 0, positions, visits: [], trips: [], events: [] }),
+  }));
 }
