@@ -18,6 +18,7 @@ const app = defineApp({
 });
 
 type Entity =
+  | 'people.person'
   | 'processing.processedHour'
   | 'processing.segmentDay'
   | 'processing.dirtyRange'

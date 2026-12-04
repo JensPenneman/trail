@@ -87,17 +87,36 @@ try {
       ...ids,
     });
   } else if (phase === 'pass') {
+    // A pass works out one window (at most 36 hours and 60,000 points) and queues the older hours
+    // again: passes run until no dirty row is left, each one's time and the memory so far noted.
     const before = memory();
+    const passes: {
+      ms: number;
+      heapUsedMiB: number;
+      cgroupPeakMiB: number | null;
+      counts: unknown;
+    }[] = [];
     const began = performance.now();
-    const counts = await call('processing.pass', { deviceId: ids.deviceId });
-    const wallMs = Math.round(performance.now() - began);
+    for (;;) {
+      const at = performance.now();
+      const counts = await call('processing.pass', { deviceId: ids.deviceId });
+      const now = memory();
+      passes.push({
+        ms: Math.round(performance.now() - at),
+        heapUsedMiB: now.heapUsedMiB,
+        cgroupPeakMiB: now.cgroupPeakMiB,
+        counts,
+      });
+      const status = (await call('processing.status', {})) as { dirtyRanges: number };
+      if (status.dirtyRanges === 0 || passes.length > 50) break;
+    }
     print({
       node: process.version,
       heapLimitMiB: mib(getHeapStatistics().heap_size_limit),
       before,
-      wallMs,
+      wallMs: Math.round(performance.now() - began),
       after: memory(),
-      counts,
+      passes,
     });
   } else throw new Error('phase is seed or pass');
 } finally {

@@ -3,24 +3,42 @@ import { defineModule, type ModuleType } from '@keelwerk/core';
 import { importModeOverrides } from './actions/import-mode-overrides.ts';
 import { markDirty } from './actions/mark-dirty.ts';
 import { pass } from './actions/pass.ts';
+import { pending } from './actions/pending.ts';
 import { removeDeviceRows } from './actions/remove-device-rows.ts';
+import { requeueAll } from './actions/requeue-all.ts';
+import { requeueDevice } from './actions/requeue-device.ts';
 import { status } from './actions/status.ts';
 import { processingBase } from './base.ts';
 import { operator as importModeOverridesOperator } from './policies/import-mode-overrides/operator.ts';
 import { operator as markDirtyOperator } from './policies/mark-dirty/operator.ts';
 import { operator as passOperator } from './policies/pass/operator.ts';
-import { system } from './policies/remove-device-rows/system.ts';
+import { signedIn } from './policies/pending/signed-in.ts';
+import { system as removeDeviceRowsSystem } from './policies/remove-device-rows/system.ts';
+import { operator as requeueAllOperator } from './policies/requeue-all/operator.ts';
+import { system as requeueDeviceSystem } from './policies/requeue-device/system.ts';
 import { operator as statusOperator } from './policies/status/operator.ts';
 import { deviceRemoved } from './reactions/device-removed.ts';
 import { uploaded } from './reactions/uploaded.ts';
 
 const processingDef = defineModule(processingBase, {
-  actions: { importModeOverrides, markDirty, pass, removeDeviceRows, status },
+  actions: {
+    importModeOverrides,
+    markDirty,
+    pass,
+    pending,
+    removeDeviceRows,
+    requeueAll,
+    requeueDevice,
+    status,
+  },
   policies: {
     importModeOverrides: { operator: importModeOverridesOperator },
     markDirty: { operator: markDirtyOperator },
     pass: { operator: passOperator },
-    removeDeviceRows: { system },
+    pending: { signedIn },
+    removeDeviceRows: { system: removeDeviceRowsSystem },
+    requeueAll: { operator: requeueAllOperator },
+    requeueDevice: { system: requeueDeviceSystem },
     status: { operator: statusOperator },
   },
   reactions: { deviceRemoved, uploaded },
