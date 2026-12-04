@@ -1,4 +1,4 @@
-import { latToTileY, lonToTileX } from '@trail-next/pipeline/heatmap/tile-math';
+import { latToTileY, lonToTileX, tileBounds } from '@trail-next/pipeline/heatmap/tile-math';
 import type { OsmWay } from '@trail-next/pipeline/processing/map-data';
 import type { WayKind } from '@trail-next/pipeline/transport';
 
@@ -67,4 +67,57 @@ export function rowsOf(
     const content = JSON.stringify({ ways, pois: [] });
     return { key, build: digest(content), wayCount: ways.length, poiCount: 0, content };
   });
+}
+
+/**
+ * A dense made-up tile for the size probe: `ways` short ways of `vertices` nodes each, scattered over
+ * the tile at random (seeded), kind residential. Answers the way list for tile (x, y) at zoom 14.
+ */
+export function denseWays(
+  x: number,
+  y: number,
+  ways: number,
+  vertices: number,
+  seed: number,
+): OsmWay[] {
+  const [south, west, north, east] = tileBounds(x, y, 14);
+  let state = (seed * 7919 + x * 31 + y) >>> 0;
+  const next = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  return Array.from({ length: ways }, (_, index) => {
+    let lon = west + next() * (east - west);
+    let lat = south + next() * (north - south);
+    const geometry: [number, number][] = [];
+    for (let at = 0; at < vertices; at += 1) {
+      geometry.push([Number(lon.toFixed(7)), Number(lat.toFixed(7))]);
+      lon += (next() - 0.5) * 0.0004;
+      lat += (next() - 0.5) * 0.0004;
+    }
+    const id = (x * 16384 + y) * 100_000 + index;
+    return {
+      id,
+      kind: 'residential',
+      nodes: geometry.map((_, at) => id * 100 + at),
+      geometry,
+      name: null,
+    };
+  });
+}
+
+/** The zoom-14 tiles that cover a box of metres east and north of the origin. */
+export function tilesCovering(
+  east: readonly [number, number],
+  north: readonly [number, number],
+): [number, number][] {
+  const [west, farEast] = east.map((metres) => lonToTileX(lonOf(metres), 14)) as [number, number];
+  const [farNorth, south] = [north[1], north[0]].map((metres) => latToTileY(latOf(metres), 14)) as [
+    number,
+    number,
+  ];
+  const tiles: [number, number][] = [];
+  for (let x = west; x <= farEast; x += 1)
+    for (let y = farNorth; y <= south; y += 1) tiles.push([x, y]);
+  return tiles;
 }

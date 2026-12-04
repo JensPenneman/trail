@@ -149,13 +149,28 @@ describe('the map import', () => {
     expect(run.printed).toMatchObject([{ created: 0, replaced: 1, unchanged: 1 }]);
   });
 
-  test('goes to the tenant in calls of at most 100 tiles', async () => {
+  test('goes to the tenant in calls of at most 25 tiles', async () => {
     const shadow = await started();
     const lines = Array.from({ length: 250 }, (_, at) => tile(at));
     const run = await imported(shadow, ['--file', await written([...lines, end(250, 250)])]);
     expect(run).toMatchObject({ code: 0, printed: [{ created: 250 }] });
-    expect(run.calls).toEqual(Array.from({ length: 3 }, () => 'processing.importMapTiles'));
+    expect(run.calls).toEqual(Array.from({ length: 10 }, () => 'processing.importMapTiles'));
     expect(await keysOf(shadow)).toHaveLength(250);
+  });
+
+  test('a call holds about a mebibyte of tiles at most, so tiles of more than half of it go one to a call', async () => {
+    const shadow = await started();
+    const long = Array.from({ length: 10_000 }, (_, at) => [10 + at / 1e7, 20]);
+    const nodes = long.map((_, at) => at + 1);
+    const big = (x: number) =>
+      tile(
+        x,
+        Array.from({ length: 5 }, (_, at) => way(x * 10 + at, { nodes, geometry: long })),
+      );
+    const path = await written([big(1), big(2), big(3), end(3, 15)]);
+    const run = await imported(shadow, ['--file', path]);
+    expect(run).toMatchObject({ code: 0, printed: [{ created: 3 }] });
+    expect(run.calls).toHaveLength(3);
   });
 
   test('--check-only judges the file and starts no runtime', async () => {

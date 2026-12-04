@@ -8,8 +8,8 @@ import { openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
 import { linesOf } from './stdin-lines.ts';
 
-/** Tiles of one call and the most characters of their content: a call is one short unit of the app. */
-const batch = { tiles: 100, chars: mapLimits.content };
+/** Tiles of one call and the most characters of their content (a tile alone may be more): a call is one short unit of the app. */
+const batch = { tiles: 25, chars: 1024 * 1024 };
 
 /** What a tile of a file adds up to. */
 interface Counts {
@@ -68,7 +68,7 @@ const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
  * SHA-256 beside it in `<path>.sha256`). The file is read to its end and judged whole before
  * anything is written: its digest equals the sidecar's, every line is of the exact form and within
  * the bounds, no tile comes twice, the counts equal the closing line's. Then the tiles go to the
- * tenant in calls of at most 100 tiles; a tile that is there with the same content is left alone, one
+ * tenant in calls of at most 25 tiles (about a mebibyte); a tile that is there with the same content is left alone, one
  * with other content is replaced, so the same file twice changes nothing the second time and the
  * program may run while the app serves. `--check-only` stops after the judging and starts no runtime.
  * Prints one line of counts (and how many were created, replaced and left alone) or `{ code, kind,
