@@ -2,13 +2,13 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Runtime } from '@keelwerk/core';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { runImport } from '../../ops/run-import.ts';
 import { edited } from '../support/export-edits.ts';
 import { exportLines, importNow } from '../support/import-export.ts';
 import { setupLines } from '../support/setup-lines.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
+import { createDatabase } from './budget.ts';
 import { runProgram } from './ops-process.ts';
 import { psql } from './psql.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
@@ -27,7 +27,7 @@ async function* asLines(lines: readonly string[]) {
 
 /** A database of its own, migrated as the `migrate` service does and set up as `setup` does (a backend with a made-up mirror key, a tenant that holds the domain), with the app's process running on it. */
 async function deployed(name: string) {
-  await psql(server.containerId, `create database ${name} owner trail_owner`);
+  await createDatabase(server.containerId, name);
   const variables = {
     ...variablesOf(server, name),
     ...Object.fromEntries([
@@ -56,28 +56,30 @@ async function ops(variables: Record<string, string>, argv: string[], lines: rea
 }
 
 describe('the ops program on a real server, with the roles of the compose file, beside the running app', () => {
-  let app: Runtime | undefined;
-  afterAll(() => app?.stop(1000));
-
   test('the import, the check-only run and --mark go through the real deployment, and what is recorded stays between runs', async () => {
-    const deployment = await deployed('import_real');
-    app = deployment.app;
-    const { variables } = deployment;
-    expect((await ops(variables, ['--check-only'], exportLines)).code).toBe(0);
-    const imported = await ops(variables, [], exportLines);
-    expect(imported).toMatchObject({
-      code: 0,
-      printed: [{ imported: true, calls: 13, hourRows: 7 }],
-    });
-    expect(await ops(variables, [], exportLines)).toMatchObject({
-      code: 1,
-      printed: [{ code: 'import_recorded' }],
-    });
-    expect(await ops(variables, ['--mark'], [])).toEqual({ code: 0, printed: [{ seeded: true }] });
-    expect(await ops(variables, ['--mark'], [])).toMatchObject({
-      code: 1,
-      printed: [{ code: 'already_seeded' }],
-    });
+    const { variables, app } = await deployed('import_real');
+    try {
+      expect((await ops(variables, ['--check-only'], exportLines)).code).toBe(0);
+      const imported = await ops(variables, [], exportLines);
+      expect(imported).toMatchObject({
+        code: 0,
+        printed: [{ imported: true, calls: 13, hourRows: 7 }],
+      });
+      expect(await ops(variables, [], exportLines)).toMatchObject({
+        code: 1,
+        printed: [{ code: 'import_recorded' }],
+      });
+      expect(await ops(variables, ['--mark'], [])).toEqual({
+        code: 0,
+        printed: [{ seeded: true }],
+      });
+      expect(await ops(variables, ['--mark'], [])).toMatchObject({
+        code: 1,
+        printed: [{ code: 'already_seeded' }],
+      });
+    } finally {
+      await app.stop(1000);
+    }
   });
 
   test('after a cut import the database is emptied and the same ledger file kept: the app starts, nothing is replayed, and a new import succeeds', async () => {
