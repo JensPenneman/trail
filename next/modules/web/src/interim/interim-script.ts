@@ -18,10 +18,16 @@ const reasonOf = async (response) => {
     return 'Something went wrong. Try again.';
   }
 };
-// Where to go after signing in: a path on this site only (one leading slash, not two).
+// Where to go after signing in: only an address on this site, resolved the way the browser will.
 const nextOf = () => {
   const next = new URLSearchParams(location.search).get('next');
-  return next !== null && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\\\') ? next : '/';
+  if (next === null) return '/';
+  try {
+    const target = new URL(next, location.origin);
+    return target.origin === location.origin ? target.pathname + target.search + target.hash : '/';
+  } catch {
+    return '/';
+  }
 };
 
 const signIn = document.getElementById('sign-in-form');

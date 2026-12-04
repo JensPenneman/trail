@@ -1,0 +1,1165 @@
+{
+  "entities": {
+    "processing.dirtyRange": {
+      "events": {},
+      "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "deviceId": {
+          "codec": null,
+          "column": "device_id",
+          "constraints": {},
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "ref",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": {
+            "entity": "devices.device",
+            "foreignKey": true
+          },
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "kind": {
+          "codec": null,
+          "column": "kind",
+          "constraints": {
+            "values": ["live", "repair", "backfill"]
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "enum",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 3,
+          "unique": false
+        },
+        "personId": {
+          "codec": null,
+          "column": "person_id",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "ref",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": {
+            "entity": "people.person",
+            "foreignKey": true
+          },
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 1,
+          "unique": false
+        },
+        "rangeFrom": {
+          "codec": null,
+          "column": "range_from",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "instant",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "exact",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": [],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 4,
+          "unique": false
+        },
+        "rangeTo": {
+          "codec": null,
+          "column": "range_to",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "instant",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "exact",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": [],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 5,
+          "unique": false
+        }
+      },
+      "history": "state",
+      "mergeState": false,
+      "renames": []
+    },
+    "processing.processedHour": {
+      "events": {},
+      "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "content": {
+          "codec": null,
+          "column": "content",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "nfc",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": [],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 4,
+          "unique": false
+        },
+        "deviceId": {
+          "codec": null,
+          "column": "device_id",
+          "constraints": {},
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "ref",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": {
+            "entity": "devices.device",
+            "foreignKey": true
+          },
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "hour": {
+          "codec": null,
+          "column": "hour",
+          "constraints": {
+            "maxLength": 40
+          },
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "nfc",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": ["eq"],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 3,
+          "unique": false
+        },
+        "personId": {
+          "codec": null,
+          "column": "person_id",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "ref",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": {
+            "entity": "people.person",
+            "foreignKey": true
+          },
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 1,
+          "unique": false
+        }
+      },
+      "history": "state",
+      "mergeState": false,
+      "renames": []
+    },
+    "processing.processingState": {
+      "events": {},
+      "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "averaged": {
+          "codec": null,
+          "column": "averaged",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "inferred": {
+          "codec": null,
+          "column": "inferred",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 4,
+          "unique": false
+        },
+        "lastPassAt": {
+          "codec": null,
+          "column": "last_pass_at",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "instant",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "exact",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": [],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 5,
+          "unique": false
+        },
+        "mapped": {
+          "codec": null,
+          "column": "mapped",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "integer",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 3,
+          "unique": false
+        },
+        "personId": {
+          "codec": null,
+          "column": "person_id",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "ref",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": {
+            "entity": "people.person",
+            "foreignKey": true
+          },
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 1,
+          "unique": false
+        }
+      },
+      "history": "state",
+      "mergeState": false,
+      "renames": []
+    },
+    "processing.segmentDay": {
+      "events": {},
+      "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fields": {
+        "content": {
+          "codec": null,
+          "column": "content",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "nfc",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": [],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 4,
+          "unique": false
+        },
+        "day": {
+          "codec": null,
+          "column": "day",
+          "constraints": {
+            "maxLength": 40
+          },
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "nfc",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": ["eq"],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 3,
+          "unique": false
+        },
+        "deviceId": {
+          "codec": null,
+          "column": "device_id",
+          "constraints": {},
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "ref",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": {
+            "entity": "devices.device",
+            "foreignKey": true
+          },
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "personId": {
+          "codec": null,
+          "column": "person_id",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "ref",
+          "maskable": false,
+          "merge": "lww",
+          "optional": false,
+          "personal": false,
+          "ref": {
+            "entity": "people.person",
+            "foreignKey": true
+          },
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 1,
+          "unique": false
+        }
+      },
+      "history": "state",
+      "mergeState": false,
+      "renames": []
+    }
+  },
+  "format": "keelwerk.snapshot/1",
+  "tables": [
+    {
+      "columns": [
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "tenant_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "created_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "updated_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "archived_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": 1,
+          "field": null,
+          "kind": "integer",
+          "name": "version",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hlc",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hash",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "kw_erased_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "personId",
+          "kind": "ref",
+          "name": "person_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "deviceId",
+          "kind": "ref",
+          "name": "device_id",
+          "nullable": false
+        },
+        {
+          "constraints": {
+            "values": ["live", "repair", "backfill"]
+          },
+          "default": null,
+          "field": "kind",
+          "kind": "enum",
+          "name": "kind",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "rangeFrom",
+          "kind": "sealed",
+          "name": "range_from",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "rangeTo",
+          "kind": "sealed",
+          "name": "range_to",
+          "nullable": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": ["tenant_id", "person_id"],
+          "name": "processing__dirty_range__person_id_fk",
+          "references": {
+            "columns": ["tenant_id", "id"],
+            "table": "people__person"
+          }
+        },
+        {
+          "columns": ["tenant_id", "device_id"],
+          "name": "processing__dirty_range__device_id_fk",
+          "references": {
+            "columns": ["tenant_id", "id"],
+            "table": "devices__device"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "columns": ["tenant_id", "device_id"],
+          "method": "btree",
+          "name": "processing__dirty_range__device_id_ix",
+          "unique": false,
+          "where": null
+        }
+      ],
+      "name": "processing__dirty_range",
+      "primaryKey": ["tenant_id", "id"],
+      "scoped": "tenant"
+    },
+    {
+      "columns": [
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "tenant_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "created_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "updated_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "archived_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": 1,
+          "field": null,
+          "kind": "integer",
+          "name": "version",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hlc",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hash",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "kw_erased_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "personId",
+          "kind": "ref",
+          "name": "person_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "deviceId",
+          "kind": "ref",
+          "name": "device_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "hour",
+          "kind": "sealed",
+          "name": "hour",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "derived": {
+            "kind": "binary",
+            "query": "eq",
+            "unicode": "17.0"
+          },
+          "field": "hour",
+          "kind": "tags",
+          "name": "hour__eq",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "content",
+          "kind": "sealed",
+          "name": "content",
+          "nullable": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": ["tenant_id", "person_id"],
+          "name": "processing__processed_hour__person_id_fk",
+          "references": {
+            "columns": ["tenant_id", "id"],
+            "table": "people__person"
+          }
+        },
+        {
+          "columns": ["tenant_id", "device_id"],
+          "name": "processing__processed_hour__device_id_fk",
+          "references": {
+            "columns": ["tenant_id", "id"],
+            "table": "devices__device"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "columns": ["tenant_id", "device_id"],
+          "method": "btree",
+          "name": "processing__processed_hour__device_id_ix",
+          "unique": false,
+          "where": null
+        },
+        {
+          "columns": ["tenant_id", "hour__eq"],
+          "method": "btree",
+          "name": "processing__processed_hour__hour__eq_ix",
+          "unique": false,
+          "where": null
+        },
+        {
+          "columns": ["tenant_id", "device_id", "hour__eq"],
+          "method": "btree",
+          "name": "processing__processed_hour__device_id_hour_uq",
+          "unique": true,
+          "where": null
+        }
+      ],
+      "name": "processing__processed_hour",
+      "primaryKey": ["tenant_id", "id"],
+      "scoped": "tenant"
+    },
+    {
+      "columns": [
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "tenant_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "created_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "updated_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "archived_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": 1,
+          "field": null,
+          "kind": "integer",
+          "name": "version",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hlc",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hash",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "kw_erased_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "personId",
+          "kind": "ref",
+          "name": "person_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "averaged",
+          "kind": "integer",
+          "name": "averaged",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "mapped",
+          "kind": "integer",
+          "name": "mapped",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "inferred",
+          "kind": "integer",
+          "name": "inferred",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "lastPassAt",
+          "kind": "sealed",
+          "name": "last_pass_at",
+          "nullable": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": ["tenant_id", "person_id"],
+          "name": "processing__processing_state__person_id_fk",
+          "references": {
+            "columns": ["tenant_id", "id"],
+            "table": "people__person"
+          }
+        }
+      ],
+      "indexes": [],
+      "name": "processing__processing_state",
+      "primaryKey": ["tenant_id", "id"],
+      "scoped": "tenant"
+    },
+    {
+      "columns": [
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "tenant_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "uuid",
+          "name": "id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "created_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "updated_at",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "archived_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": 1,
+          "field": null,
+          "kind": "integer",
+          "name": "version",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hlc",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "framework",
+          "name": "kw_last_hash",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": null,
+          "kind": "instant",
+          "name": "kw_erased_at",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "personId",
+          "kind": "ref",
+          "name": "person_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "deviceId",
+          "kind": "ref",
+          "name": "device_id",
+          "nullable": false
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "day",
+          "kind": "sealed",
+          "name": "day",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "derived": {
+            "kind": "binary",
+            "query": "eq",
+            "unicode": "17.0"
+          },
+          "field": "day",
+          "kind": "tags",
+          "name": "day__eq",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "content",
+          "kind": "sealed",
+          "name": "content",
+          "nullable": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": ["tenant_id", "person_id"],
+          "name": "processing__segment_day__person_id_fk",
+          "references": {
+            "columns": ["tenant_id", "id"],
+            "table": "people__person"
+          }
+        },
+        {
+          "columns": ["tenant_id", "device_id"],
+          "name": "processing__segment_day__device_id_fk",
+          "references": {
+            "columns": ["tenant_id", "id"],
+            "table": "devices__device"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "columns": ["tenant_id", "device_id"],
+          "method": "btree",
+          "name": "processing__segment_day__device_id_ix",
+          "unique": false,
+          "where": null
+        },
+        {
+          "columns": ["tenant_id", "day__eq"],
+          "method": "btree",
+          "name": "processing__segment_day__day__eq_ix",
+          "unique": false,
+          "where": null
+        },
+        {
+          "columns": ["tenant_id", "device_id", "day__eq"],
+          "method": "btree",
+          "name": "processing__segment_day__device_id_day_uq",
+          "unique": true,
+          "where": null
+        }
+      ],
+      "name": "processing__segment_day",
+      "primaryKey": ["tenant_id", "id"],
+      "scoped": "tenant"
+    }
+  ],
+  "track": "processing",
+  "version": 1
+}

@@ -9,6 +9,7 @@ import { operator as passOperator } from './policies/pass/operator.ts';
 const processingDef = defineModule(processingBase, {
   actions: { markDirty, pass },
   policies: { markDirty: { operator: markDirtyOperator }, pass: { operator: passOperator } },
+  migrations: new URL('../migrations/', import.meta.url),
 });
 
 export interface Processing extends ModuleType<typeof processingDef> {}
