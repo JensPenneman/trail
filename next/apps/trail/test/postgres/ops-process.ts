@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { env as hostEnv } from 'node:process';
 import { onTestFinished } from 'vitest';
 import { spawnProgram } from './spawn-program.ts';
@@ -24,7 +25,14 @@ export function runProgram(
   program = 'import',
 ) {
   return new Promise<{ code: number; printed: Record<string, unknown>[] }>((resolve, reject) => {
-    const child = spawnProgram(`apps/trail/ops/${program}.ts`, argv, programEnv(variables));
+    const text = lines.map((line) => `${line}\n`).join('');
+    const sums = program === 'import' && !argv.includes('--sha256') && !argv.includes('--file');
+    const given = sums ? ['--sha256', createHash('sha256').update(text).digest('hex')] : [];
+    const child = spawnProgram(
+      `apps/trail/ops/${program}.ts`,
+      [...argv, ...given],
+      programEnv(variables),
+    );
     onTestFinished(() => {
       child.kill('SIGKILL');
     });
@@ -42,6 +50,6 @@ export function runProgram(
           .map((line) => JSON.parse(line) as Record<string, unknown>),
       }),
     );
-    child.stdin.end(lines.map((line) => `${line}\n`).join(''));
+    child.stdin.end(text);
   });
 }

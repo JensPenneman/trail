@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, inject, test } from 'vitest';
 import { tenantDomain } from '../support/tenant-domain.ts';
 import { containersOf } from './chain.ts';
@@ -110,7 +111,14 @@ describe('the whole compose chain, as the platform deploys it', () => {
     const app = await containersOf(chain.id, 'app');
     // An import of nothing finds and enters the tenant, then refuses the stream for its missing end:
     // a tenant it could not find would be refused as no_tenant. Nothing is written.
-    const refused = await docker(['exec', app, 'node', 'apps/trail/ops/import.ts']).then(
+    const refused = await docker([
+      'exec',
+      app,
+      'node',
+      'apps/trail/ops/import.ts',
+      '--sha256',
+      createHash('sha256').digest('hex'),
+    ]).then(
       () => undefined,
       (error: { stdout: string }) => JSON.parse(error.stdout) as unknown,
     );

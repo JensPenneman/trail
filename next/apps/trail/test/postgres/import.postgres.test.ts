@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -45,7 +46,15 @@ async function deployed(name: string) {
 /** The ops program as the image runs it, in this process: its own runtime beside the app's, the real deployment file and the environment of the app. */
 async function ops(variables: Record<string, string>, argv: string[], lines: readonly string[]) {
   const printed: string[] = [];
-  const code = await runImport(argv, asLines(lines), (text) => printed.push(text), variables);
+  const digest = createHash('sha256')
+    .update(lines.map((line) => `${line}\n`).join(''))
+    .digest('hex');
+  const code = await runImport(
+    [...argv, '--sha256', digest],
+    asLines(lines),
+    (text) => printed.push(text),
+    variables,
+  );
   return { code, printed: printed.map((text) => JSON.parse(text) as Record<string, unknown>) };
 }
 
