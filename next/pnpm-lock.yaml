@@ -311,6 +311,31 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
+  modules/processing:
+    dependencies:
+      '@keelwerk/core':
+        specifier: 0.3.0
+        version: 0.3.0
+      '@trail-next/module-devices':
+        specifier: workspace:*
+        version: link:../devices
+      '@trail-next/module-people':
+        specifier: workspace:*
+        version: link:../people
+      '@trail-next/module-tracks':
+        specifier: workspace:*
+        version: link:../tracks
+      '@trail-next/pipeline':
+        specifier: workspace:*
+        version: link:../../packages/pipeline
+    devDependencies:
+      '@keelwerk/testing':
+        specifier: 0.3.0
+        version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
   modules/tracks:
     dependencies:
       '@keelwerk/core':

@@ -1,0 +1,35 @@
+{
+  "name": "@trail-next/module-processing",
+  "version": "0.0.0",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@keelwerk/source": "./src/module.generated.ts",
+      "types": "./dist/src/module.generated.d.ts",
+      "default": "./dist/src/module.generated.js"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/src/module.generated.d.ts",
+        "default": "./dist/src/module.generated.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@keelwerk/core": "0.3.0",
+    "@trail-next/module-people": "workspace:*",
+    "@trail-next/module-devices": "workspace:*",
+    "@trail-next/module-tracks": "workspace:*",
+    "@trail-next/pipeline": "workspace:*"
+  },
+  "devDependencies": {
+    "@keelwerk/testing": "0.3.0",
+    "vitest": "5.1.2"
+  }
+}
