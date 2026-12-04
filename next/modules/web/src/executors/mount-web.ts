@@ -1,6 +1,7 @@
 import type { HttpHandler, MountContext } from '@keelwerk/core';
 import { ApiError } from '../api-error.ts';
 import { errorResponse } from '../error-response.ts';
+import { interimRoutes } from '../interim/interim-routes.ts';
 import { readSettings, type Variables } from '../read-settings.ts';
 import { SettingsError } from '../settings-error.ts';
 import { apiHandler } from './api-handler.ts';
@@ -28,6 +29,8 @@ export function mountWeb(ctx: MountContext<unknown>, variables: Variables, perMi
         clock: ctx.clock,
         log: ctx.log,
         perMinute,
+        invoker: ctx.invoker,
+        surface: ctx.surface,
         ready: async () => {
           try {
             const answer = await ctx.host.fetch(
@@ -56,6 +59,7 @@ export function mountWeb(ctx: MountContext<unknown>, variables: Variables, perMi
     api ??= open();
     return api(request, call);
   });
+  for (const [path, handler] of interimRoutes) route(path, handler);
   route('/', pageNotFound);
   return Promise.resolve({ close: () => Promise.resolve() });
 }

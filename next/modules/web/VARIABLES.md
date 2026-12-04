@@ -5,7 +5,8 @@ says which of them a deployment sets. "Read by" names the unit of the new Trail 
 
 ## Carried
 
-- PUBLIC_URL: read by `web` (U01a). The origin the dashboard is served at; required.
+- PUBLIC_URL: read by `web` (U01a). The origin the dashboard is served at; required. The operator command
+  `sign-in-link` (U05) takes the origin of its link from it.
 - ADDITIONAL_ORIGINS: read by `web` (U01a). More origins the API accepts.
 - TRUST_PROXY: read by `.launchway/deployment.ts` (U01a) as `TRAIL_TRUSTED_PROXIES`. CIDR ranges only, never
   a host, `true`, a hop count or `loopback`.

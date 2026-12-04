@@ -1,5 +1,13 @@
 import { ApiError } from './api-error.ts';
+import { adminUsersRoute } from './executors/admin-users-route.ts';
+import { loginRoute } from './executors/login-route.ts';
+import { logoutRoute } from './executors/logout-route.ts';
+import { profileRoute } from './executors/profile-route.ts';
+import { resetRoute } from './executors/reset-route.ts';
+import { stubRoute } from './executors/stub-route.ts';
+import { updateMeRoute } from './executors/update-me-route.ts';
 import type { Route, Routes } from './route-types.ts';
+import { passkeyLaterRoute } from './routes/passkey-later-route.ts';
 
 /** Paths of production Trail whose unit has not landed: they answer 503 `unavailable`, not 404. A `:name` segment is any one segment. */
 const later = [
@@ -10,6 +18,19 @@ const later = [
   'GET /api/public/share',
   'DELETE /api/me',
   'POST /api/me/passkey-links',
+  'GET /api/me/passkeys',
+  'POST /api/me/passkeys',
+  'POST /api/me/passkeys/options',
+  'PATCH /api/me/passkeys/:id',
+  'DELETE /api/me/passkeys/:id',
+  'GET /api/me/sessions',
+  'POST /api/me/sessions/revoke-others',
+  'DELETE /api/me/sessions/:id',
+  'GET /api/me/tokens',
+  'POST /api/me/tokens',
+  'PATCH /api/me/tokens/:id',
+  'DELETE /api/me/tokens/:id',
+  'POST /api/me/tokens/:id/roll',
   'POST /api/admin/invites',
   'GET /api/export',
   'GET /api/heatmap',
@@ -48,5 +69,30 @@ const notYet: Route = () => {
   throw new ApiError(503, 'unavailable', 'This is not available in this version of Trail yet.');
 };
 
+/** The routes of the passkey sign-in, which answer 503 until passkeys return (the interim sign-in stands in). */
+const passkeyLater = [
+  'POST /api/auth/start',
+  'POST /api/auth/passkey',
+  'POST /api/auth/finish',
+  'GET /api/auth/link/:token',
+  'POST /api/auth/link/:token/start',
+] as const;
+
 /** The routes behind the chain (budget, origin rules, body limits); every unit that lands adds its lines. */
-export const chainRoutes = (): Routes => new Map<string, Route>(later.map((key) => [key, notYet]));
+export const chainRoutes = (): Routes =>
+  new Map<string, Route>([
+    ...later.map((key): [string, Route] => [key, notYet]),
+    ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
+    ['GET /api/auth/session', profileRoute],
+    ['POST /api/auth/password/login', loginRoute],
+    ['POST /api/auth/password/reset', resetRoute],
+    ['POST /api/auth/logout', logoutRoute],
+    ['GET /api/me', profileRoute],
+    ['PATCH /api/me', updateMeRoute],
+    ['GET /api/admin/users', adminUsersRoute],
+    ['GET /api/admin/invites', stubRoute('invites')],
+    ['GET /api/v1/people', stubRoute('people')],
+    ['GET /api/v1/shares', stubRoute('shares')],
+    ['GET /api/v1/shares/incoming', stubRoute('shares')],
+    ['GET /api/v1/share-links', stubRoute('links')],
+  ]);

@@ -1,3 +1,4 @@
+import { backendConfigOf } from './backend-config.ts';
 import { codeOf } from './call.ts';
 import { startOperator, tenantOfDomain } from './operator.ts';
 import { Refusal } from './refusal.ts';
@@ -51,7 +52,7 @@ export async function runSetup(
       if (backend === undefined) {
         backend = (await call(
           'core.backend.create',
-          { name: 'trail', app: 'trail', placement: 'default' },
+          { name: 'trail', app: 'trail', placement: 'default', config: backendConfigOf() },
           {},
         )) as { id: string; name: string };
         made.backends = 1;

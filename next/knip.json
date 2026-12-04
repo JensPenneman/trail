@@ -10,6 +10,7 @@
         "src/app.ts",
         "src/keelwerk.generated.ts",
         "ops/import.ts",
+        "ops/sign-in-link.ts",
         "ops/setup.ts"
       ],
       "project": ["src/**/*.ts", "test/**/*.ts"]

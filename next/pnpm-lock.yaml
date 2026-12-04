@@ -235,6 +235,9 @@ importers:
       '@keelwerk/core':
         specifier: 0.3.0
         version: 0.3.0
+      '@keelwerk/module-auth':
+        specifier: 0.3.0
+        version: 0.3.0
       '@trail-next/module-devices':
         specifier: workspace:*
         version: link:../../modules/devices
@@ -257,6 +260,9 @@ importers:
       '@keelwerk/transport-http':
         specifier: 0.3.0
         version: 0.3.0
+      '@trail/contracts':
+        specifier: link:../../../packages/contracts
+        version: link:../../../packages/contracts
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -273,6 +279,9 @@ importers:
       '@keelwerk/events':
         specifier: 0.3.0
         version: 0.3.0
+      '@keelwerk/module-auth':
+        specifier: 0.3.0
+        version: 0.3.0
       '@keelwerk/testing':
         specifier: 0.3.0
         version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
@@ -285,6 +294,12 @@ importers:
       '@keelwerk/core':
         specifier: 0.3.0
         version: 0.3.0
+      '@keelwerk/module-auth':
+        specifier: 0.3.0
+        version: 0.3.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@keelwerk/events':
         specifier: 0.3.0
@@ -308,6 +323,9 @@ importers:
         specifier: workspace:*
         version: link:../people
     devDependencies:
+      '@keelwerk/module-auth':
+        specifier: 0.3.0
+        version: 0.3.0
       '@keelwerk/testing':
         specifier: 0.3.0
         version: 0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
@@ -503,6 +521,14 @@ packages:
 
   '@keelwerk/events@0.3.0':
     resolution: {integrity: sha512-eEesJeA45NDIHTticZER2TBrUIeFUXrSIogSDLBOR5c5b0g+pDaE/5VAhX3Nx9X9YbEHnsix05qLro7x5LUBuQ==}
+    engines: {node: '>=26'}
+
+  '@keelwerk/module-accounts@0.3.0':
+    resolution: {integrity: sha512-z9eLjJEDo/WVMZAK04ZI+1Wgbq1FKb1JjtJjEwK6Y0p9iYvuJIUxTk8f9pm/c4HtW9iZqvqzl5/gfz/Gf/vrqw==}
+    engines: {node: '>=26'}
+
+  '@keelwerk/module-auth@0.3.0':
+    resolution: {integrity: sha512-c0snDZKYljTTxh1XY/qFCwATQhzp+rHtVyAAUxLfka2Yv+4tKAijpAqOS70tKpPnEH1fw5gf/UeTJjfmI41U5A==}
     engines: {node: '>=26'}
 
   '@keelwerk/testing@0.3.0':
@@ -2157,6 +2183,15 @@ snapshots:
   '@keelwerk/events@0.3.0':
     dependencies:
       '@keelwerk/core': 0.3.0
+
+  '@keelwerk/module-accounts@0.3.0':
+    dependencies:
+      '@keelwerk/core': 0.3.0
+
+  '@keelwerk/module-auth@0.3.0':
+    dependencies:
+      '@keelwerk/core': 0.3.0
+      '@keelwerk/module-accounts': 0.3.0
 
   '@keelwerk/testing@0.3.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))':
     dependencies:

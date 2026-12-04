@@ -1,9 +1,252 @@
 {
   "entities": {
     "people.person": {
-      "events": {},
+      "events": {
+        "timeZoneChanged": 1
+      },
       "evolveHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "fields": {
+        "authSubject": {
+          "codec": null,
+          "column": "auth_subject",
+          "constraints": {
+            "maxLength": 64
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "string",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 5,
+          "unique": false
+        },
+        "color": {
+          "codec": null,
+          "column": "color",
+          "constraints": {
+            "values": ["mode", "device", "speed", "time", "altitude", "accuracy", "confidence"]
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "enum",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 10,
+          "unique": false
+        },
+        "displayName": {
+          "codec": null,
+          "column": "display_name",
+          "constraints": {
+            "maxLength": 120
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "string",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "nfc",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": [],
+            "subject": "id"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 3,
+          "unique": false
+        },
+        "email": {
+          "codec": null,
+          "column": "email",
+          "constraints": {
+            "format": "email",
+            "maxLength": 254
+          },
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "string",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "email",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": ["eq"],
+            "subject": "id"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 2,
+          "unique": false
+        },
+        "heat": {
+          "codec": null,
+          "column": "heat",
+          "constraints": {
+            "values": ["points", "time", "visits", "moving", "speed", "topspeed"]
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "enum",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 9,
+          "unique": false
+        },
+        "isAdmin": {
+          "codec": null,
+          "column": "is_admin",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "boolean",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 4,
+          "unique": false
+        },
+        "joinedAt": {
+          "codec": null,
+          "column": "joined_at",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "instant",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 6,
+          "unique": false
+        },
+        "level": {
+          "codec": null,
+          "column": "level",
+          "constraints": {
+            "values": ["raw", "averaged", "mapped", "inferred"]
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "enum",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 8,
+          "unique": false
+        },
+        "mapStyle": {
+          "codec": null,
+          "column": "map_style",
+          "constraints": {
+            "values": ["auto", "light", "dark", "satellite"]
+          },
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "enum",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 7,
+          "unique": false
+        },
+        "showOwnActivity": {
+          "codec": null,
+          "column": "show_own_activity",
+          "constraints": {},
+          "hidden": false,
+          "indexed": false,
+          "inner": null,
+          "kind": "boolean",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": false,
+          "ref": null,
+          "sealed": false,
+          "stateOnly": false,
+          "tag": 11,
+          "unique": false
+        },
         "timeZone": {
           "codec": null,
           "column": "time_zone",
@@ -134,15 +377,140 @@
           "kind": "sealed",
           "name": "time_zone",
           "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "email",
+          "kind": "sealed",
+          "name": "email",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "derived": {
+            "kind": "binary",
+            "query": "eq",
+            "unicode": "17.0"
+          },
+          "field": "email",
+          "kind": "tags",
+          "name": "email__eq",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "displayName",
+          "kind": "sealed",
+          "name": "display_name",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "isAdmin",
+          "kind": "boolean",
+          "name": "is_admin",
+          "nullable": true
+        },
+        {
+          "constraints": {
+            "maxLength": 64
+          },
+          "default": null,
+          "field": "authSubject",
+          "kind": "string",
+          "name": "auth_subject",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "joinedAt",
+          "kind": "instant",
+          "name": "joined_at",
+          "nullable": true
+        },
+        {
+          "constraints": {
+            "values": ["auto", "light", "dark", "satellite"]
+          },
+          "default": null,
+          "field": "mapStyle",
+          "kind": "enum",
+          "name": "map_style",
+          "nullable": true
+        },
+        {
+          "constraints": {
+            "values": ["raw", "averaged", "mapped", "inferred"]
+          },
+          "default": null,
+          "field": "level",
+          "kind": "enum",
+          "name": "level",
+          "nullable": true
+        },
+        {
+          "constraints": {
+            "values": ["points", "time", "visits", "moving", "speed", "topspeed"]
+          },
+          "default": null,
+          "field": "heat",
+          "kind": "enum",
+          "name": "heat",
+          "nullable": true
+        },
+        {
+          "constraints": {
+            "values": ["mode", "device", "speed", "time", "altitude", "accuracy", "confidence"]
+          },
+          "default": null,
+          "field": "color",
+          "kind": "enum",
+          "name": "color",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "showOwnActivity",
+          "kind": "boolean",
+          "name": "show_own_activity",
+          "nullable": true
         }
       ],
       "foreignKeys": [],
-      "indexes": [],
+      "indexes": [
+        {
+          "columns": ["tenant_id", "email__eq"],
+          "method": "btree",
+          "name": "people__person__email__eq_ix",
+          "unique": false,
+          "where": null
+        },
+        {
+          "columns": ["tenant_id", "email__eq"],
+          "method": "btree",
+          "name": "people__person__email_uq",
+          "unique": true,
+          "where": null
+        },
+        {
+          "columns": ["tenant_id", "auth_subject"],
+          "method": "btree",
+          "name": "people__person__auth_subject_uq",
+          "unique": true,
+          "where": null
+        }
+      ],
       "name": "people__person",
       "primaryKey": ["tenant_id", "id"],
       "scoped": "tenant"
     }
   ],
   "track": "people",
-  "version": 1
+  "version": 2
 }

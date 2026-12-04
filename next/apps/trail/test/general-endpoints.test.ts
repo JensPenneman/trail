@@ -28,7 +28,18 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
   const { surface } = deriveSurface(current.runtime.app, '2026-11-04');
   const refs = surface.actions.map((action) => action.ref).sort();
   // The core's own actions are among them (core.me, core.capabilities), and so are the modules'.
-  expect(refs).toEqual(expect.arrayContaining(['core.capabilities', 'core.me', 'tracks.ingest']));
+  expect(refs).toEqual(
+    expect.arrayContaining([
+      'auth.login',
+      'auth.resetPassword',
+      'auth.signUp',
+      'core.capabilities',
+      'core.me',
+      'people.me',
+      'people.updateMe',
+      'tracks.ingest',
+    ]),
+  );
   // The limiter's own rows (the rate buckets of the caller's address) are the one thing a refused call may store.
   const stored = async () =>
     Object.fromEntries(
