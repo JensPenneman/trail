@@ -3,7 +3,7 @@ import { onTestFinished } from 'vitest';
 import { spawnProgram } from './spawn-program.ts';
 
 /** The environment of a program: this process's, without the tenant's domain (a run that gives none has none), and the given variables. */
-export const programEnv = (variables: Record<string, string>) => ({
+const programEnv = (variables: Record<string, string>) => ({
   ...hostEnv,
   ...Object.fromEntries([['TRAIL_TENANT_DOMAIN', undefined]]),
   ...variables,

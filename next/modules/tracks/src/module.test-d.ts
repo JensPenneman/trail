@@ -9,8 +9,8 @@ describe('tracks composes', () => {
   test('alone', () => {
     const app = defineApp({ id: 'alone', modules: [tracks, people, devices] as const });
     expectTypeOf<ExpectValidApp<typeof app>>().toEqualTypeOf<true>();
-    expectTypeOf<HasEntity<typeof app, 'tracks.mirrorDelivery'>>().toEqualTypeOf<true>();
-    expectTypeOf<HasAction<typeof app, 'tracks.mirrorApply'>>().toEqualTypeOf<true>();
+    expectTypeOf<HasEntity<typeof app, 'tracks.trackHour'>>().toEqualTypeOf<true>();
+    expectTypeOf<HasAction<typeof app, 'tracks.ingest'>>().toEqualTypeOf<true>();
     expectTypeOf<HasAction<typeof app, 'tracks.none'>>().toEqualTypeOf<false>();
   });
 });

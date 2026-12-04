@@ -108,8 +108,13 @@ describe('the whole compose chain, as the platform deploys it', () => {
 
   test('the ops programs of the app container find the tenant by the domain of its environment', async () => {
     const app = await containersOf(chain.id, 'app');
-    const pass = JSON.parse(await docker(['exec', app, 'node', 'apps/trail/ops/pass.ts']));
-    expect(pass).toMatchObject({ failed: [] });
+    // An import of nothing finds and enters the tenant, then refuses the stream for its missing end:
+    // a tenant it could not find would be refused as no_tenant. Nothing is written.
+    const refused = await docker(['exec', app, 'node', 'apps/trail/ops/import.ts']).then(
+      () => undefined,
+      (error: { stdout: string }) => JSON.parse(error.stdout) as unknown,
+    );
+    expect(refused).toMatchObject({ code: 'no_end' });
   });
 
   test('the app serves the API the deployment configured: its liveness, its health with the database, and its configuration with the public address of the environment', async () => {
@@ -137,7 +142,7 @@ describe('the whole compose chain, as the platform deploys it', () => {
 
   test('no setting is in a log or a command of any container', async () => {
     const secrets = Object.entries(chain.secrets)
-      .filter(([name]) => name !== 'MIRROR_KEY_ID' && name !== 'TRAIL_TENANT_DOMAIN')
+      .filter(([name]) => name !== 'TRAIL_TENANT_DOMAIN')
       .map(([, value]) => value);
     for (const service of services) {
       const container = await containersOf(chain.id, service);

@@ -1,6 +1,4 @@
-import { codeOf } from '../duties/call.ts';
 import {
-  deliveryBatches,
   deviceHours,
   type Placed,
   type Row,
@@ -9,6 +7,7 @@ import {
   type Send,
   type Stats,
 } from './batches.ts';
+import { codeOf } from './call.ts';
 import { outOfOrder, readLine } from './line-forms.ts';
 import { Refusal } from './refusal.ts';
 
@@ -23,7 +22,6 @@ const countedKinds = [
   'event',
   'reject',
   'log',
-  'outbox',
 ] as const;
 /** The order of the kinds of line; the four record kinds come mixed. */
 const rank = {
@@ -36,8 +34,7 @@ const rank = {
   event: 3,
   reject: 4,
   log: 5,
-  outbox: 6,
-  end: 7,
+  end: 6,
 };
 
 const recordOf = (line: Line): Row =>
@@ -59,10 +56,10 @@ export interface ReadSummary {
 }
 
 /**
- * Reads the whole export line by line, refuses what is not exactly the comparer's form and order,
+ * Reads the whole export line by line, refuses what is not exactly the export's form and order,
  * and hands every batch to `send` as the command that takes it in: people, devices, the hour rows of
  * a device (one UTC hour of the four kinds of record at a time), rejects and log entries of a person
- * (500 a call), deliveries (1,000 a call). Memory is one hour, the device map and one batch. Nothing
+ * (500 a call). Memory is one hour, the device map and one batch. Nothing
  * is written before `atState` has judged the `state` line, and at `end` the counts are checked
  * against what was read and what was placed in hour rows. A refusal names a kind of line and its number.
  * `parse` reads a line's text (`JSON.parse` unless given).
@@ -85,7 +82,6 @@ export async function readExport(
   const hours = deviceHours(call, placed, stats);
   const rejects = rowBatches('tracks.importRejects', call);
   const entries = rowBatches('tracks.importLogEntries', call);
-  const deliveries = deliveryBatches(call);
   let lastRejectDevice: string | undefined;
   let lastLogId = 0;
   let snapshotAt = '';
@@ -95,7 +91,7 @@ export async function readExport(
 
   for await (const text of lines) {
     number += 1;
-    const { kind, line, at } = readLine(text, number, 'whole', parse);
+    const { kind, line, at } = readLine(text, number, parse);
     const order = rank[kind as keyof typeof rank];
     if (outOfOrder(number, kind, order, rankSoFar, ended)) throw new Refusal('out_of_order', at);
     rankSoFar = order;
@@ -150,13 +146,9 @@ export async function readExport(
             counts: line.counts,
           });
         }
-      } else if (kind === 'outbox') {
-        counts.outbox += 1;
-        await deliveries.add({ outboxId: line.outboxId, kind: line.kind });
       } else {
         await rejects.flush();
         await entries.flush();
-        await deliveries.send();
         const end = line.counts as Counts;
         const differs = countedKinds.some(
           (name) =>

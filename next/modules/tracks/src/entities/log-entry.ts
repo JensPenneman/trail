@@ -2,7 +2,7 @@ import { defineEntity, type EntityType, field } from '@keelwerk/core';
 import { devices } from '@trail-next/module-devices';
 import { people } from '@trail-next/module-people';
 
-/** One accepted upload as production's ingest log counts it (the seven counts as JSON), under production's log id. Time and counts are sealed under the person. */
+/** One accepted upload as the ingest log counts it (the seven counts as JSON); an imported entry keeps production's log id. Time and counts are sealed under the person. */
 const logEntryDef = defineEntity({
   prefix: 'log',
   history: 'chain',

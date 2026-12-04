@@ -1,7 +1,7 @@
 import { describe, expect, inject, test } from 'vitest';
 import { psqlAs } from './psql-as.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
-import { composeServices, holdersOfMirrorKey, runRoles } from './roles.ts';
+import { composeServices, runRoles } from './roles.ts';
 
 const server = inject('postgres');
 const { containerId, passwords } = server;
@@ -151,8 +151,6 @@ describe("the shadow's compose file", () => {
       'roles',
       'setup',
     ]);
-    // the mirror key is in the one-shot that seals it into the backend, and nowhere else
-    expect(await holdersOfMirrorKey(passwords)).toEqual(['setup']);
     for (const name of ['app', 'migrate', 'setup']) {
       const urls = Object.fromEntries(
         Object.entries(services[name]?.environment ?? {}).filter(

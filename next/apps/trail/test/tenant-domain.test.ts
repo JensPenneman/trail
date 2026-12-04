@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { inProcess } from '../duties/call.ts';
+import { inProcess } from '../ops/call.ts';
 import { tenantOfDomain } from '../ops/operator.ts';
 import { tenantDomain } from './support/tenant-domain.ts';
 import { useShadow } from './support/use-shadow.ts';

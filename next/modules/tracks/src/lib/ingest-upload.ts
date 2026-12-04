@@ -1,61 +1,57 @@
-import { type DecideContext, type Draft, type Gen, type Id, invoke, system } from '@keelwerk/core';
-import { sha256 } from '@keelwerk/core/crypto';
+import {
+  type DecideContext,
+  type Draft,
+  type EffectDraft,
+  type Gen,
+  type Id,
+  invoke,
+  system,
+} from '@keelwerk/core';
 import type { TracksBase } from '../base.ts';
+import { uploadRefused } from '../errors/upload-refused.ts';
 import { addToHour } from './add-to-hour.ts';
-import { applied } from './applied.ts';
-import type { Decided } from './decided.ts';
 import { emptyContent } from './empty-content.ts';
 import { groupByHour } from './group-by-hour.ts';
 import type { HourContent } from './hour-content.ts';
-import { nothing } from './nothing.ts';
 import { answerText } from './overland/answer-text.ts';
 import { readUpload } from './overland/read-upload.ts';
-import { pendingDeletions } from './pending-deletions.ts';
 import { randomRowId } from './random-row-id.ts';
 import { sortKeys } from './sort-keys.ts';
-import { visibleContent } from './visible-content.ts';
 
 /** How many hour rows one load asks for: far below the framework's cut of 1,000 rows. */
 const hoursPerLoad = 168;
 
-/** The members of an authenticated upload message. */
-export interface IngestMessage {
-  readonly outboxId: Id<'tracks.mirrorDelivery'>;
+/** One upload of a device, as its person's phone sent it. */
+export interface Upload {
   readonly personId: Id<'people.person'>;
-  readonly deviceId: string;
+  readonly deviceId: Id<'devices.device'>;
   readonly payload: string;
   readonly receivedAt: Temporal.Instant;
-  readonly productionLogId?: bigint | undefined;
+}
+
+/** What taking in an upload comes to: the text the phone gets, and what the unit writes. */
+export interface Ingested {
+  readonly answer: string;
+  readonly events: readonly Draft[];
+  readonly effects: readonly EffectDraft[];
 }
 
 /**
  * Takes in one upload of Overland: reads it as production reads it, adds its records to the hour
  * rows they fall in (a stored record wins over a repeat), keeps what production keeps apart in its
  * dead letter and its ingest log, answers with the text the phone got and clears a preset that text
- * carried. Everything is one unit with the delivery row. A device not imported yet defers the
- * message; a device of another person or another app refuses it.
+ * carried. Everything is one unit. A device that is not there, of another person or of another app,
+ * or a payload that is no upload, is refused and nothing is written.
  */
-export function* ingestUpload(
-  ctx: DecideContext<TracksBase>,
-  message: IngestMessage,
-): Gen<Decided> {
-  const device = yield* ctx.load.devices.device.byId(message.deviceId as Id<'devices.device'>);
-  if (device === undefined) {
-    const removed = yield* ctx.load.tracks.deviceRemoval.exists({
-      id: message.deviceId as Id<'tracks.deviceRemoval'>,
-    });
-    return removed ? nothing('refused', 'device_removed') : nothing('deferred', 'device_unknown');
-  }
+export function* ingestUpload(ctx: DecideContext<TracksBase>, message: Upload): Gen<Ingested> {
+  const device = yield* ctx.load.devices.device.byId(message.deviceId);
+  if (device === undefined) throw uploadRefused({ reason: 'device_unknown' });
   if (device.personId !== message.personId || device.app !== 'overland') {
-    return nothing('refused', 'device_mismatch');
+    throw uploadRefused({ reason: 'device_mismatch' });
   }
   const upload = readUpload(message.payload, new Date(message.receivedAt.epochMilliseconds));
-  if (upload === null) return nothing('refused', 'payload_unreadable');
+  if (upload === null) throw uploadRefused({ reason: 'payload_unreadable' });
 
-  // The device's count of deletions first, then its pending ones: at READ COMMITTED every deletion up to
-  // the count is in the load, and the hours written below take the count as their mark.
-  const deletions = yield* ctx.load.tracks.rangeDeletion.count({ deviceId: device.id });
-  const pending = deletions === 0 ? [] : yield* pendingDeletions(ctx, device.id);
   const groups = groupByHour(upload);
   const hours = [...groups.keys()];
   const loads = [];
@@ -83,9 +79,7 @@ export function* ingestUpload(
   for (const [hour, group] of groups) {
     const row = rows.get(hour);
     const merged = addToHour(
-      row === undefined
-        ? emptyContent
-        : visibleContent(JSON.parse(row.content) as HourContent, pending),
+      row === undefined ? emptyContent : (JSON.parse(row.content) as HourContent),
       group,
     );
     if (merged === null) continue;
@@ -93,7 +87,7 @@ export function* ingestUpload(
     counts.visits += merged.added.visits;
     counts.trips += merged.added.trips;
     counts.events += merged.added.events;
-    const content = JSON.stringify({ ...merged.content, mark: deletions });
+    const content = JSON.stringify(merged.content);
     events.push(
       row === undefined
         ? ctx.write.tracks.trackHour.create({
@@ -121,15 +115,13 @@ export function* ingestUpload(
     ctx.write.tracks.logEntry.create({
       id: yield* randomRowId(ctx),
       ...owner,
-      ...(message.productionLogId === undefined ? {} : { sourceLogId: message.productionLogId }),
       receivedAt: message.receivedAt,
       counts: JSON.stringify(counts),
     }),
   );
-  const answerSha256 = sha256(answerText(device.pendingPreset));
-  return applied(ctx, { ...message, kind: 'ingest' }, 'ok', {
+  return {
+    answer: answerText(device.pendingPreset),
     events,
-    answerSha256,
     effects:
       device.pendingPreset === undefined
         ? []
@@ -137,8 +129,8 @@ export function* ingestUpload(
             invoke(
               'devices.presetDelivered',
               { deviceId: device.id },
-              { as: system('mirror preset delivered') },
+              { as: system('upload preset delivered') },
             ),
           ],
-  });
+  };
 }

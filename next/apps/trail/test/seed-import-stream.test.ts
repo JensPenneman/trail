@@ -9,26 +9,14 @@ import {
   numberOf,
 } from './support/export-edits.ts';
 import { exportLines, importInto } from './support/import-export.ts';
-import { receiptFor } from './support/mirror-checks.ts';
 import { refusedAt, refusedOn } from './support/refusal-kit.ts';
-import { uploadBody, uploadWire } from './support/upload-message.ts';
 import { useShadow } from './support/use-shadow.ts';
 
 const refused = refusedOn(useShadow());
 
-describe("the import refuses a stream that is not the comparer's export once it has begun, leaving the shadow unseeded and with no import record", () => {
+describe('the import refuses a stream that is not the export once it has begun, leaving no import record', () => {
   const total = exportLines.length;
-  const endKinds = [
-    'person',
-    'device',
-    'position',
-    'visit',
-    'trip',
-    'event',
-    'reject',
-    'log',
-    'outbox',
-  ];
+  const endKinds = ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log'];
 
   test.each(endKinds)(
     'an end that counts one %s too many (read through the check-only run)',
@@ -43,7 +31,7 @@ describe("the import refuses a stream that is not the comparer's export once it 
     },
   );
 
-  test('an end that counts one position too many: refused by the import, unseeded', async () => {
+  test('an end that counts one position too many: refused by the import', async () => {
     const lines = edited(
       changing('end', (end) => ({ counts: { ...(end.counts as Line), position: 99 } })),
     );
@@ -56,12 +44,8 @@ describe("the import refuses a stream that is not the comparer's export once it 
     await refused(lines, refusedAt('count_differs', 'end', total - 1));
   });
 
-  test('a stream cut before its end: no import record, not seeded, every message still deferred', async () => {
-    const shadow = await refused(exportLines.slice(0, -1), { code: 'no_end' });
-    const wire = uploadWire(1, { payload: '{"locations":[]}' });
-    expect(await (await shadow.post(uploadBody(wire))).json()).toEqual(
-      receiptFor(wire, 'deferred', 'not_seeded'),
-    );
+  test('a stream cut before its end: no import record', async () => {
+    await refused(exportLines.slice(0, -1), { code: 'no_end' });
   });
 
   test.each([

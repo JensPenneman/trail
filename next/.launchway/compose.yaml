@@ -8,9 +8,8 @@
 #
 # Variables, set in the app's settings: POSTGRES_PASSWORD (the cluster's superuser, held by `db` and
 # `roles` only), TRAIL_OWNER_PASSWORD and TRAIL_APP_PASSWORD (the two roles `roles` creates; 64 hex
-# characters each, they sit inside urls), KEELWERK_MASTER_KEY, MIRROR_KEY and MIRROR_KEY_ID (production's
-# key and its id, sealed by `setup` into the backend), TRAIL_TENANT_DOMAIN (the host name of the
-# tenant: production's messages carry it, and the ops programs find the tenant by it), PUBLIC_URL (the
+# characters each, they sit inside urls), KEELWERK_MASTER_KEY, TRAIL_TENANT_DOMAIN (the host name of the
+# tenant, which the host resolves by and the ops programs find the tenant by), PUBLIC_URL (the
 # address the dashboard is served at) and TRAIL_TRUSTED_PROXIES (the edge's network as a CIDR range,
 # never a host); the web settings below `x-web-settings` are optional. The order of a
 # deploy: `db`, `roles` (the database and its two roles), `migrate` (the migration files, as the owner),
@@ -104,7 +103,7 @@ services:
       <<: *database-urls
     command: ["./node_modules/.bin/keelwerk", "db", "apply", "--config", ".launchway/deployment.ts"]
 
-  # Makes the backend of the app `trail` (the mirror key sealed into it) and the tenant that holds the
+  # Makes the backend of the app `trail` and the tenant that holds the
   # domain, then ends; changes nothing that is there, prints counts only. Holds the ledger as `app` does.
   setup:
     <<: [*image, *one-shot]
@@ -113,8 +112,6 @@ services:
     environment:
       <<: *database-urls
       KEELWERK_MASTER_KEY: ${KEELWERK_MASTER_KEY:?set KEELWERK_MASTER_KEY}
-      MIRROR_KEY: ${MIRROR_KEY:?set MIRROR_KEY}
-      MIRROR_KEY_ID: ${MIRROR_KEY_ID:?set MIRROR_KEY_ID}
       TRAIL_TENANT_DOMAIN: ${TRAIL_TENANT_DOMAIN:?set TRAIL_TENANT_DOMAIN}
     command: ["node", "apps/trail/ops/setup.ts"]
     volumes:
@@ -138,7 +135,7 @@ services:
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID] # what the image's entrypoint and initdb need
     security_opt: ["no-new-privileges:true"]
     stop_grace_period: 60s
-    # as production's database (the import, the comparer's queries), smaller
+    # as production's database (the import), smaller
     shm_size: 256mb
     cpus: 1
     mem_limit: 1g

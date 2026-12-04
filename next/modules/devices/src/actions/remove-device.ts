@@ -1,7 +1,7 @@
 import { defineCommand, field, shape } from '@keelwerk/core';
 import { devicesBase } from '../base.ts';
 
-/** Hides a device that production deleted, by archiving it (called by the mirror's receiver and the purge, as the system). */
+/** Hides a device by archiving it (an internal action of the system). */
 export const removeDevice = defineCommand(devicesBase, {
   input: shape({ deviceId: field.ref.own('device') }),
   execution: 'sync',

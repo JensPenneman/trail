@@ -7,12 +7,10 @@ export type Refusal = { code: string; kind?: string; line?: number };
 
 export const refusedAt = (code: string, kind: string, line: number) => ({ code, kind, line });
 
-/** Imports `lines` into `shadow` and shows what a refusal shows: the one line `{ code, kind, line }`, no import record, and the seeded state as it was. */
+/** Imports `lines` into `shadow` and shows what a refusal shows: the one line `{ code, kind, line }`, and no import record. */
 export async function refusedBy(shadow: Shadow, lines: string[], expected: Refusal) {
-  const before = await shadow.operator.invoke('tracks.seedStatus', {});
   expect(await importInto(shadow, [], lines)).toEqual({ code: 1, printed: [expected] });
   const status = await shadow.operator.invoke('tracks.seedStatus', {});
-  expect(status.seeded).toBe(before.seeded);
   expect(status).not.toHaveProperty('recordedAt');
 }
 

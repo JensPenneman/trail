@@ -1,12 +1,10 @@
-import { inProcess } from '../../duties/call.ts';
+import { inProcess } from '../../ops/call.ts';
 import { setupLines } from './setup-lines.ts';
-import { type Shadow, key as shadowKey, mirrorKeyId as shadowKeyId } from './start-shadow.ts';
+import type { Shadow } from './start-shadow.ts';
 import { tenantDomain } from './tenant-domain.ts';
 
-/** The settings the shadow's backend was made with: the key and key id of the tests' own start. */
+/** The settings the setup step reads: the domain of the tests' own start. */
 export const settings: Record<string, string | undefined> = Object.fromEntries([
-  ['MIRROR_KEY', shadowKey],
-  ['MIRROR_KEY_ID', shadowKeyId],
   ['TRAIL_TENANT_DOMAIN', tenantDomain],
 ]);
 
@@ -57,15 +55,15 @@ export const backendNames = async (current: Shadow) =>
     (await operatorOf(current)('core.backend.query', {}, {})) as { items: { name: string }[] }
   ).items.map((backend) => backend.name);
 
-/** The state a first run leaves when it ends after its first call: the backend `trail` made with `config`, no tenant holds the domain. */
-export async function leftBackend(current: Shadow, config: object) {
+/** The state a first run leaves when it ends after its first call: the backend `trail` made, no tenant holds the domain. */
+export async function leftBackend(current: Shadow) {
   const call = operatorOf(current);
   const [existing] = (
     (await call('core.backend.query', {}, {})) as { items: { placement: string }[] }
   ).items;
   await call(
     'core.backend.create',
-    { name: 'trail', app: 'trail', placement: existing?.placement, config },
+    { name: 'trail', app: 'trail', placement: existing?.placement },
     {},
   );
   await call(

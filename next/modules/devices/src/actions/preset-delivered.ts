@@ -1,7 +1,7 @@
 import { defineCommand, field, shape } from '@keelwerk/core';
 import { devicesBase } from '../base.ts';
 
-/** Clears a device's pending preset once an upload's answer has carried it to the phone (called by the mirror's receiver, as the system). */
+/** Clears a device's pending preset once an upload's answer has carried it to the phone (called by the upload, as the system). */
 export const presetDelivered = defineCommand(devicesBase, {
   input: shape({ deviceId: field.ref.own('device') }),
   execution: 'sync',

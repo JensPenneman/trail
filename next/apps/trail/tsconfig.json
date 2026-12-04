@@ -4,7 +4,7 @@
     "rootDir": ".",
     "outDir": "dist"
   },
-  "include": ["src", "ops", "duties"],
+  "include": ["src", "ops"],
   "exclude": ["src/**/*.test.ts", "src/**/*.test-d.ts"],
   "references": [
     {

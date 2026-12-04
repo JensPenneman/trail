@@ -1,4 +1,4 @@
-{"line" : "state", "snapshotAt" : "2025-03-01T12:00:00.000Z", "enabled" : true, "changedAt" : "2025-02-28T12:00:00.000Z", "heartbeatAt" : "2025-03-01T11:59:30.000Z", "failedWrites" : 0}
+{"line" : "state", "snapshotAt" : "2025-03-01T12:00:00.000Z"}
 {"line" : "person", "personId" : "0197a0c4-5e1b-7d2f-8a3b-000000000001", "timeZone" : "Europe/Brussels"}
 {"line" : "person", "personId" : "0197a0c4-5e1b-7d2f-8a3b-000000000002", "timeZone" : "Asia/Tokyo"}
 {"line" : "device", "deviceId" : "0197a0c4-5e1b-7d2f-8a3b-000000000003", "personId" : "0197a0c4-5e1b-7d2f-8a3b-000000000001", "app" : "overland", "pendingPreset" : "balanced"}
@@ -26,12 +26,4 @@
 {"line" : "log", "sourceLogId" : 3, "deviceId" : "0197a0c4-5e1b-7d2f-8a3b-000000000003", "receivedAt" : "2025-03-02T01:00:00.000Z", "counts" : {"records" : 2, "locations" : 2, "duplicates" : 0, "visits" : 0, "trips" : 0, "events" : 0, "rejected" : 0}}
 {"line" : "log", "sourceLogId" : 4, "deviceId" : "0197a0c4-5e1b-7d2f-8a3b-000000000004", "receivedAt" : "2025-03-01T08:30:00.000Z", "counts" : {"records" : 1, "locations" : 1, "duplicates" : 0, "visits" : 0, "trips" : 0, "events" : 0, "rejected" : 0}}
 {"line" : "log", "sourceLogId" : 5, "deviceId" : "0197a0c4-5e1b-7d2f-8a3b-000000000005", "receivedAt" : "2025-03-01T08:30:00.000Z", "counts" : {"records" : 2, "locations" : 1, "duplicates" : 0, "visits" : 0, "trips" : 0, "events" : 0, "rejected" : 1}}
-{"line" : "outbox", "outboxId" : "0197a0c4-5e1b-7d2f-8a3b-000000000006", "kind" : "ingest"}
-{"line" : "outbox", "outboxId" : "0197a0c4-5e1b-7d2f-8a3b-000000000007", "kind" : "ingest"}
-{"line" : "outbox", "outboxId" : "0197a0c4-5e1b-7d2f-8a3b-000000000008", "kind" : "ingest"}
-{"line" : "outbox", "outboxId" : "0197a0c4-5e1b-7d2f-8a3b-000000000009", "kind" : "ingest"}
-{"line" : "outbox", "outboxId" : "0197a0c4-5e1b-7d2f-8a3b-00000000000a", "kind" : "ingest"}
-{"line" : "outbox", "outboxId" : "0197a0c4-5e1b-7d2f-8a3b-00000000000b", "kind" : "delete_range"}
-{"line" : "outbox", "outboxId" : "0197a0c4-5e1b-7d2f-8a3b-00000000000c", "kind" : "delete_device"}
-{"line" : "outbox", "outboxId" : "0197a0c4-5e1b-7d2f-8a3b-00000000000d", "kind" : "erase_person"}
-{"line" : "end", "counts" : {"person" : 2, "device" : 3, "position" : 9, "visit" : 2, "trip" : 2, "event" : 2, "reject" : 2, "log" : 5, "outbox" : 8}}
+{"line" : "end", "counts" : {"person" : 2, "device" : 3, "position" : 9, "visit" : 2, "trip" : 2, "event" : 2, "reject" : 2, "log" : 5}}

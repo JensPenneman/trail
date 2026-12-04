@@ -8,9 +8,7 @@ import { tracks } from '../src/module.generated.ts';
 test('tracks composes with people without problems and answers through a local client', async () => {
   const app = defineApp({ id: 'alone', modules: [tracks, people, devices] as const });
   expect(app.registry.problems.filter((problem) => problem.severity === 'error')).toEqual([]);
-  const runtime = await startTestRuntime(app, {
-    config: { tracks: { mirrorKey: Buffer.alloc(32, 1).toString('base64'), mirrorKeyId: 'k' } },
-  });
+  const runtime = await startTestRuntime(app);
   try {
     const client = createLocalClient(runtime, { principal: testPrincipal(null) });
     const surface = await client.surface();

@@ -54,8 +54,6 @@ const postgres = /^postgres:[\w.-]+@sha256:[0-9a-f]{64}$/;
 /** The names of the variables the file requires of its deploy (`:?`): a change in them is a change in what the deploy needs. */
 export const requiredVariables = [
   'KEELWERK_MASTER_KEY',
-  'MIRROR_KEY',
-  'MIRROR_KEY_ID',
   'POSTGRES_PASSWORD',
   'PUBLIC_URL',
   'TRAIL_APP_PASSWORD',
