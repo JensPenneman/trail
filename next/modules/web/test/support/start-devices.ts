@@ -95,7 +95,8 @@ export async function startDevices() {
     operators: true,
     workers: true,
     clock: { now: () => now.at },
-    host: httpHost(),
+    // The body limit of the deployment (5 MiB): the phone's uploads are taken up to it.
+    host: httpHost({ maxBodyBytes: 5 * 1024 * 1024 }),
     logger: recordingLogger(lines),
   });
   const operator = createLocalClient(runtime, { principal: testOperator(), tenant: 'acme' });

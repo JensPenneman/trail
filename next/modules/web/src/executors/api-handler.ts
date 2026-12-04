@@ -1,6 +1,7 @@
 import type { ApiSurface, Clock, HttpContext, HttpHandler, Invoker, Logger } from '@keelwerk/core';
 import { applyCookieHint } from '@keelwerk/core/http';
 import { addressLimit } from '../address-limit.ts';
+import { addressOf } from '../address-of.ts';
 import { ApiError } from '../api-error.ts';
 import { chainRoutes } from '../chain-routes.ts';
 import { errorResponse } from '../error-response.ts';
@@ -13,9 +14,6 @@ import type { WebSettings } from '../read-settings.ts';
 import { invokeAsCaller } from './invoke-as-caller.ts';
 
 const systemClock: Clock = { now: () => Temporal.Now.instant() };
-
-/** The client address the host names (the socket peer, or a forwarded one from a trusted proxy). */
-const addressOf = (ctx: HttpContext) => ctx.carrier.connection?.remote.address ?? 'unknown';
 
 export interface ApiOptions {
   readonly settings: WebSettings;
@@ -55,8 +53,8 @@ export function apiHandler(options: ApiOptions): HttpHandler {
     };
   };
   const limitApi = budget();
-  const open = openRoutes({ settings, ready: options.ready, limitHealth: budget() });
   const clock = options.clock ?? systemClock;
+  const open = openRoutes({ settings, clock, ready: options.ready, limitHealth: budget() });
   const chained = chainRoutes({ invoker: options.invoker, settings, clock });
   const callOf = (request: Request, ctx: HttpContext, body: unknown) => ({
     request,
