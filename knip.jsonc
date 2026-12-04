@@ -10,7 +10,9 @@
         "*.config.{ts,mjs}",
         "tools/load/*.{mjs,js}",
         "tools/load/test/*.test.mjs",
-        "tools/compare/test/**/*.test.ts"
+        "tools/compare/test/**/*.test.ts",
+        "tools/rehearsal/part-{a,b}.ts",
+        "tools/rehearsal/test/**/*.test.ts"
       ],
       "project": ["scripts/**", "tests/**", "tools/**"],
       "ignoreDependencies": ["k6"]
