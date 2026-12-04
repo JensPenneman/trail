@@ -38,8 +38,10 @@ COPY next/package.json next/pnpm-workspace.yaml next/pnpm-lock.yaml next/.npmrc 
 COPY next/apps/trail/package.json apps/trail/
 COPY next/modules/devices/package.json modules/devices/
 COPY next/modules/people/package.json modules/people/
+COPY next/modules/processing/package.json modules/processing/
 COPY next/modules/tracks/package.json modules/tracks/
 COPY next/modules/web/package.json modules/web/
+COPY next/packages/pipeline/package.json packages/pipeline/
 # The development dependencies stay: the CLI that starts the process and the compiler are among them.
 RUN pnpm install --frozen-lockfile --prod=false
 
