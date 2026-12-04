@@ -99,14 +99,13 @@ export async function startDevices() {
     logger: recordingLogger(lines),
   });
   const operator = createLocalClient(runtime, { principal: testOperator(), tenant: 'acme' });
-  await operator.invoke('people.importPerson', {
-    personId: adaId as never,
-    timeZone: 'Europe/Brussels',
-  });
-  await operator.invoke('people.importPerson', {
-    personId: bobId as never,
-    timeZone: 'Asia/Tokyo',
-  });
+  for (const [personId, email, timeZone] of [
+    [adaId, 'ada@example.test', 'Europe/Brussels'],
+    [bobId, 'bob@example.test', 'Asia/Tokyo'],
+  ] as const) {
+    await operator.invoke('people.importPerson', { personId: personId as never, email, timeZone });
+    await operator.invoke('auth.signUp', { identifier: email, password: 'a-made-up-password-1' });
+  }
   const scope: Scope = {
     level: 'tenant',
     backendId: runtime.backendId,
@@ -114,7 +113,12 @@ export async function startDevices() {
   };
   /** The rows of an entity as the kernel reads them; archived ones only when asked for. */
   const rows = (
-    ref: 'devices.device' | 'tracks.trackHour' | 'tracks.logEntry' | 'tracks.reject',
+    ref:
+      | 'people.person'
+      | 'devices.device'
+      | 'tracks.trackHour'
+      | 'tracks.logEntry'
+      | 'tracks.reject',
     includeArchived = false,
   ) => {
     const descriptor = runtime.app.registry.entities.get(ref)?.descriptor;
@@ -126,6 +130,11 @@ export async function startDevices() {
       { readOnly: true },
     );
   };
+  /** The sign-in subject of each person (the link the sign-up made): a request names a person by id. */
+  const subjects = new Map(
+    (await rows('people.person')).map((row) => [row.id, String(row.authSubject)]),
+  );
+  const subjectOf = (who: string) => subjects.get(who) ?? who;
   /** One request as a person with a session (`as` a subject), as a credential that is no session (`token`), or as nobody. */
   const send = (
     method: string,
@@ -141,12 +150,12 @@ export async function startDevices() {
           ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
           ...(options.as === undefined
             ? {}
-            : { [sessionHeader]: JSON.stringify({ subject: options.as }) }),
+            : { [sessionHeader]: JSON.stringify({ subject: subjectOf(options.as) }) }),
           ...(options.token === undefined
             ? {}
             : {
                 'x-test-principal': JSON.stringify({
-                  subject: options.token,
+                  subject: subjectOf(options.token),
                   roles: [],
                   claims: {},
                 }),
