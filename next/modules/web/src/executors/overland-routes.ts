@@ -12,8 +12,6 @@ import { deviceTokenOf } from './overland-token.ts';
 /** Failed tokens one client address may show in ten minutes, and uploads one device may make in a minute. */
 const mostFailedTokens = 30;
 const mostUploadsPerDevice = 300;
-/** What an upload may weigh: the host's limit of 5 MiB. */
-const mostBodyBytes = 5 * 1024 * 1024;
 
 /** What the phone shows when the body is not Overland's JSON (most often the app is in OwnTracks mode). */
 const payloadShapeError =
@@ -69,7 +67,7 @@ const asIngest =
 /**
  * `/api/overland`, which the phone's app calls with its device token: `GET` is the account probe,
  * `POST` an upload; every other method is 405. The order is the app's own: the token (401), the
- * limits (429), the app of the device (403), the body (415, 413, 400). The token is hashed here and
+ * limits (429), the app of the device (403), the body (415, 400; the host's limit answers 413 before the route). The token is hashed here and
  * only its SHA-256 goes to an action. A failed token counts against its client address; a valid
  * token is looked up before any limit on failures is asked, so that no number of failures of
  * others (all visitors may share one address) refuses it. The answer of an upload is given by the
@@ -130,10 +128,8 @@ export function overlandRoutes(deps: { readonly clock: Clock }): Routes {
     if (encoding !== null && encoding.trim().toLowerCase() !== 'identity') {
       throw new ApiError(415, 'bad_request', 'Unsupported request body encoding.');
     }
+    // The host refuses a body over its limit (5 MiB) before the route runs.
     const bytes = new Uint8Array(await request.arrayBuffer());
-    if (bytes.byteLength > mostBodyBytes) {
-      throw new ApiError(413, 'payload_too_large', 'Payload too large');
-    }
     const { answer } = (await device.invoke(
       'tracks.upload',
       {
