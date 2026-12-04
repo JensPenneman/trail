@@ -1,14 +1,19 @@
 import type { WindowResult } from '@trail-next/pipeline/processing/run-pipeline';
 import { hourKey } from './hour-key.ts';
+import { segmentId } from './segment-id.ts';
 
 const round = (value: number, places: number) => Number(value.toFixed(places));
 
 /**
  * What a window's result is stored as: the kept points of each UTC hour at the averaged level
  * (`[t, lat, lon, speed, stationary, accuracy]` each, a missing point reads at the raw level) and
- * the segments of each UTC day they start on. Both as JSON texts by key.
+ * the segments of each UTC day they start on, each under its id (`segmentId`). Both as JSON texts
+ * by key.
  */
-export function rowsOfResult(result: WindowResult): {
+export function rowsOfResult(
+  result: WindowResult,
+  deviceId: string,
+): {
   hours: Map<string, string>;
   days: Map<string, string>;
 } {
@@ -30,7 +35,10 @@ export function rowsOfResult(result: WindowResult): {
   const byDay = new Map<string, unknown[]>();
   for (const segment of result.segments) {
     const key = hourKey(segment.startT).slice(0, 10);
-    byDay.set(key, [...(byDay.get(key) ?? []), segment]);
+    byDay.set(key, [
+      ...(byDay.get(key) ?? []),
+      { id: segmentId(deviceId, segment.startT), ...segment },
+    ]);
   }
   const text = (lists: Map<string, unknown[]>) =>
     new Map([...lists].map(([key, list]) => [key, JSON.stringify(list)]));

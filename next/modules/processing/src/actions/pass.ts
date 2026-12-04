@@ -4,11 +4,16 @@ import { processingBase } from '../base.ts';
 import { runPass } from '../lib/run-pass.ts';
 
 /**
- * One pass over one device (run by an operator for now): the unit of processing. It takes the
- * device's dirty rows, derives the hours and segments of their range and answers its counts.
+ * One pass over one device: the unit of processing, run by the device's timer (as the module's own
+ * service) and by an operator. It takes the device's dirty rows, derives the hours and segments of
+ * their range and answers its counts.
  */
 export const pass = defineCommand(processingBase, {
-  input: shape({ deviceId: field.ref(devices, 'device') }),
+  input: shape({
+    deviceId: field.ref(devices, 'device'),
+    /** The most dirty rows the pass takes (an operator may ask for fewer than 1,000). */
+    limit: field.integer({ min: 1, max: 1000 }).optional(),
+  }),
   output: shape({
     dirtyRows: field.integer(),
     hoursRead: field.integer(),
@@ -20,7 +25,11 @@ export const pass = defineCommand(processingBase, {
   execution: 'sync',
   principal: 'operator',
   *decide(input, ctx) {
-    const { events, counts } = yield* runPass(ctx, input.deviceId as Id<'devices.device'>);
-    return { events, result: counts };
+    const { events, effects, counts } = yield* runPass(
+      ctx,
+      input.deviceId as Id<'devices.device'>,
+      input.limit,
+    );
+    return { events, effects, result: counts };
   },
 });
