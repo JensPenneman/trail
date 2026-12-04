@@ -17,6 +17,7 @@ import { answerText } from './overland/answer-text.ts';
 import { readUpload } from './overland/read-upload.ts';
 import { randomRowId } from './random-row-id.ts';
 import { sortKeys } from './sort-keys.ts';
+import { utcDayOf } from './utc-day-of.ts';
 
 /** How many hour rows one load asks for: far below the framework's cut of 1,000 rows. */
 const hoursPerLoad = 168;
@@ -116,6 +117,7 @@ export function* ingestUpload(ctx: DecideContext<TracksBase>, message: Upload): 
       id: yield* randomRowId(ctx),
       ...owner,
       receivedAt: message.receivedAt,
+      day: utcDayOf(message.receivedAt),
       counts: JSON.stringify(counts),
     }),
   );

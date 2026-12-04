@@ -28,8 +28,8 @@ export function mountWeb(ctx: MountContext<unknown>, variables: Variables, perMi
         settings: readSettings(variables),
         clock: ctx.clock,
         log: ctx.log,
-        perMinute,
         invoker: ctx.invoker,
+        perMinute,
         surface: ctx.surface,
         ready: async () => {
           try {

@@ -6,8 +6,8 @@ import { type DeploymentDefinition, startRuntime } from '@keelwerk/core';
 import { pgliteAdapterFactory } from '@keelwerk/data/pglite';
 import { dumpDatabase, type LoggedLine, recordingLogger } from '@keelwerk/testing';
 import { afterEach } from 'vitest';
-import { enterTenant, inProcess, inTenant } from '../../ops/call.ts';
 import { backendConfigOf } from '../../ops/backend-config.ts';
+import { enterTenant, inProcess, inTenant } from '../../ops/call.ts';
 import { trailOf } from '../../src/trail-of.ts';
 
 const file = new URL('../../../../.launchway/deployment.ts', import.meta.url);

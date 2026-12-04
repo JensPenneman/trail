@@ -3144,6 +3144,120 @@
           "required": true
         },
         {
+          "kind": "string",
+          "name": "name",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "alerts-enabled",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-alerts-enabled",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "pending-preset",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "cancel-preset",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-cancel-preset",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.changeDevice",
+      "route": "call devices.changeDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "app",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "device-key",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "token-hint",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.createDevice",
+      "route": "call devices.createDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.deleteDevice",
+      "route": "call devices.deleteDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "devices.getDevice",
+      "route": "call devices.getDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
           "kind": "ref",
           "name": "person-id",
           "required": true
@@ -3163,6 +3277,47 @@
       "positionals": [],
       "ref": "devices.importDevice",
       "route": "call devices.importDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "query",
+      "positionals": [],
+      "ref": "devices.listDevices",
+      "route": "call devices.listDevices",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "token-hint",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "app",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.rotateDeviceToken",
+      "route": "call devices.rotateDeviceToken",
       "scope": "tenant"
     },
     {
@@ -3333,6 +3488,27 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "list",
+          "name": "device-ids",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "since",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.countsSince",
+      "route": "call tracks.countsSince",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "ref",
           "name": "person-id",
           "required": true
@@ -3432,6 +3608,27 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.ingestLog",
+      "route": "call tracks.ingestLog",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "instant",
           "name": "snapshot-at",
           "required": true
@@ -3513,5 +3710,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-TjEQ1mTXp05MJLNmNbYgNrsPcoj5tB92kFRbGAdCTlU"
+  "surface": "sha256-fJI-o7ZQL4C1MuIi_93x9yyosE6hfBfdI2sdJfQejQs"
 }

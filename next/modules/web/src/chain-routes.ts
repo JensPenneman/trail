@@ -1,11 +1,14 @@
+import type { Clock, Invoker } from '@keelwerk/core';
 import { ApiError } from './api-error.ts';
 import { adminUsersRoute } from './executors/admin-users-route.ts';
+import { deviceRoutes } from './executors/device-routes.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
 import { profileRoute } from './executors/profile-route.ts';
 import { resetRoute } from './executors/reset-route.ts';
 import { stubRoute } from './executors/stub-route.ts';
 import { updateMeRoute } from './executors/update-me-route.ts';
+import type { WebSettings } from './read-settings.ts';
 import type { Route, Routes } from './route-types.ts';
 import { passkeyLaterRoute } from './routes/passkey-later-route.ts';
 
@@ -39,6 +42,7 @@ const later = [
   'GET /api/v1/devices',
   'GET /api/v1/devices/:id',
   'PATCH /api/v1/devices/:id',
+  'POST /api/v1/devices/:id/mode',
   'GET /api/v1/devices/:id/location',
   'GET /api/v1/locations',
   'GET /api/v1/visits',
@@ -79,9 +83,14 @@ const passkeyLater = [
 ] as const;
 
 /** The routes behind the chain (budget, origin rules, body limits); every unit that lands adds its lines. */
-export const chainRoutes = (): Routes =>
+export const chainRoutes = (deps: {
+  readonly invoker: Invoker;
+  readonly settings: WebSettings;
+  readonly clock: Clock;
+}): Routes =>
   new Map<string, Route>([
     ...later.map((key): [string, Route] => [key, notYet]),
+    ...deviceRoutes(deps),
     ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
     ['GET /api/auth/session', profileRoute],
     ['POST /api/auth/password/login', loginRoute],

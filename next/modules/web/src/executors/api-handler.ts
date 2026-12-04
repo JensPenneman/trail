@@ -56,8 +56,8 @@ export function apiHandler(options: ApiOptions): HttpHandler {
   };
   const limitApi = budget();
   const open = openRoutes({ settings, ready: options.ready, limitHealth: budget() });
-  const chained = chainRoutes();
   const clock = options.clock ?? systemClock;
+  const chained = chainRoutes({ invoker: options.invoker, settings, clock });
   const callOf = (request: Request, ctx: HttpContext, body: unknown) => ({
     request,
     ctx,

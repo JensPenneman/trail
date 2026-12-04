@@ -8,6 +8,11 @@
       "@keelwerk/source": "./src/module.generated.ts",
       "types": "./dist/src/module.generated.d.ts",
       "default": "./dist/src/module.generated.js"
+    },
+    "./person-of": {
+      "@keelwerk/source": "./src/lib/person-of.ts",
+      "types": "./dist/src/lib/person-of.d.ts",
+      "default": "./dist/src/lib/person-of.js"
     }
   },
   "publishConfig": {
@@ -15,6 +20,10 @@
       ".": {
         "types": "./dist/src/module.generated.d.ts",
         "default": "./dist/src/module.generated.js"
+      },
+      "./person-of": {
+        "types": "./dist/src/lib/person-of.d.ts",
+        "default": "./dist/src/lib/person-of.js"
       }
     }
   },

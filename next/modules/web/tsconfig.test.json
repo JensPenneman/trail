@@ -3,6 +3,8 @@
   "compilerOptions": {
     "rootDir": "../../..",
     "outDir": "dist",
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "composite": false,
     "declaration": false,
     "declarationMap": false,
@@ -15,6 +17,15 @@
   "references": [
     {
       "path": "./tsconfig.json"
+    },
+    {
+      "path": "../people"
+    },
+    {
+      "path": "../devices"
+    },
+    {
+      "path": "../tracks"
     }
   ]
 }

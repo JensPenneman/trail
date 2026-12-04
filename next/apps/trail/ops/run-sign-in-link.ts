@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { codeOf } from '../duties/call.ts';
+import { codeOf } from './call.ts';
 import { openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
 import type { Streams } from './run-setup.ts';

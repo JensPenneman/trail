@@ -13554,6 +13554,344 @@
       "auth": "policy",
       "changedIn": [],
       "errors": [
+        "devices.no_such_device",
+        "devices.preset_for_overland_only"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "alertsEnabled": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": true,
+            "tag": 3
+          },
+          "cancelPreset": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": true,
+            "tag": 5
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "name": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          },
+          "pendingPreset": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 4,
+            "values": [
+              "balanced",
+              "balanced-plus",
+              "high-resolution",
+              "battery-saver"
+            ]
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-sRrYPjR5etf7UCyrqHvjXyKfaTwY5YvMzZ7_5I_oMns",
+      "instance": false,
+      "kind": "command",
+      "module": "devices",
+      "mount": "module",
+      "name": "changeDevice",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "devices.changeDevice",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
+        "devices.key_taken",
+        "devices.no_such_device"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "app": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 2,
+            "values": [
+              "overland",
+              "owntracks",
+              "traccar",
+              "osmand",
+              "gpslogger"
+            ]
+          },
+          "deviceKey": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "optional": false,
+            "tag": 3
+          },
+          "name": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "optional": false,
+            "tag": 1
+          },
+          "tokenHash": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "optional": false,
+            "tag": 4
+          },
+          "tokenHint": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 4,
+            "minLength": 4,
+            "optional": false,
+            "tag": 5
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-NEt2O_c7fUvtYgPSnxW7b8pDEIgPIdclJA963_VIr4s",
+      "instance": false,
+      "kind": "command",
+      "module": "devices",
+      "mount": "module",
+      "name": "createDevice",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-PVpprUOl6BLOA2DsoaEMpTDdcJRc_evwf8Ioio5ZR2c",
+      "ref": "devices.createDevice",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
+        "devices.no_such_device"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-PVpprUOl6BLOA2DsoaEMpTDdcJRc_evwf8Ioio5ZR2c",
+      "instance": false,
+      "kind": "command",
+      "module": "devices",
+      "mount": "module",
+      "name": "deleteDevice",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "devices.deleteDevice",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
+        "devices.no_such_device"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-PVpprUOl6BLOA2DsoaEMpTDdcJRc_evwf8Ioio5ZR2c",
+      "instance": false,
+      "kind": "query",
+      "module": "devices",
+      "mount": "module",
+      "name": "getDevice",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "device": {
+            "access": "read-write",
+            "fields": {
+              "alertsEnabled": {
+                "access": "read-write",
+                "kind": "boolean",
+                "optional": false,
+                "tag": 6
+              },
+              "app": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": false,
+                "tag": 3
+              },
+              "cache": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": true,
+                "tag": 9
+              },
+              "createdAt": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": false,
+                "tag": 7
+              },
+              "deviceKey": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": false,
+                "tag": 4
+              },
+              "id": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": false,
+                "tag": 1
+              },
+              "lastSeenAt": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": true,
+                "tag": 8
+              },
+              "name": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": false,
+                "tag": 2
+              },
+              "pendingPreset": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": true,
+                "tag": 11
+              },
+              "pointsTotal": {
+                "access": "read-write",
+                "kind": "integer",
+                "optional": false,
+                "tag": 10,
+                "wide": false
+              },
+              "settingsAppliedAt": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": true,
+                "tag": 12
+              },
+              "tokenHint": {
+                "access": "read-write",
+                "kind": "string",
+                "optional": false,
+                "tag": 5
+              }
+            },
+            "kind": "shape",
+            "optional": false,
+            "tag": 2
+          },
+          "timeZone": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-hDdZLMtzS7co6Znp2jYx6vccjG2aPG3QlkE7lbc3-AY",
+      "ref": "devices.getDevice",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
         "devices.already_imported",
         "devices.unknown_person"
       ],
@@ -13622,6 +13960,201 @@
       },
       "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
       "ref": "devices.importDevice",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "inputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "instance": false,
+      "kind": "query",
+      "module": "devices",
+      "mount": "module",
+      "name": "listDevices",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "devices": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "alertsEnabled": {
+                  "access": "read-write",
+                  "kind": "boolean",
+                  "optional": false,
+                  "tag": 6
+                },
+                "app": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 3
+                },
+                "cache": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": true,
+                  "tag": 9
+                },
+                "createdAt": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 7
+                },
+                "deviceKey": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 4
+                },
+                "id": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                },
+                "lastSeenAt": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": true,
+                  "tag": 8
+                },
+                "name": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 2
+                },
+                "pendingPreset": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": true,
+                  "tag": 11
+                },
+                "pointsTotal": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 10,
+                  "wide": false
+                },
+                "settingsAppliedAt": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": true,
+                  "tag": 12
+                },
+                "tokenHint": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 5
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 2
+          },
+          "timeZone": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-bGGxKvC1_lGqKzlcSEzawumTow_m5WEaPz62QORN0x4",
+      "ref": "devices.listDevices",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
+        "devices.no_such_device"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "app": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 4,
+            "values": [
+              "overland",
+              "owntracks",
+              "traccar",
+              "osmand",
+              "gpslogger"
+            ]
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "tokenHash": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "optional": false,
+            "tag": 2
+          },
+          "tokenHint": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 4,
+            "minLength": 4,
+            "optional": false,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-FZ4Rr6dRQ3XF8l7lyt9PXIDRljUy12gotB7uW9z91zA",
+      "instance": false,
+      "kind": "command",
+      "module": "devices",
+      "mount": "module",
+      "name": "rotateDeviceToken",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "devices.rotateDeviceToken",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -14289,6 +14822,95 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceIds": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "kind": "ref",
+              "optional": false,
+              "prefix": "dev",
+              "target": "devices.device"
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          },
+          "since": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "kind": "instant",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-ZNOyhUDjYwf5NPGdTS6DaXQc_yvtW9amtjg857I1RzY",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "countsSince",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "devices": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "counts": {
+                  "access": "read-write",
+                  "item": {
+                    "access": "read-write",
+                    "kind": "integer",
+                    "optional": false,
+                    "wide": false
+                  },
+                  "kind": "list",
+                  "optional": false,
+                  "tag": 2
+                },
+                "deviceId": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-37YVeAM16rEtnZkEbex_MIplS3-ttb5jRIpfiIEvHVw",
+      "ref": "tracks.countsSince",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "errors": [
         "tracks.import_recorded"
       ],
@@ -14514,6 +15136,150 @@
       },
       "outputHash": "sha256-Ksaokp56Mgc8Pn_D21PSRGr_yJOAXMm47F5fPaZiJGM",
       "ref": "tracks.ingest",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "limit": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 200,
+            "min": 1,
+            "optional": false,
+            "tag": 2,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-XEBS4vDOM7zmpY26XZ0vfK5x9Mg8ITZcbOmABFWpVFA",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "ingestLog",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "entries": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "fields": {
+                "duplicates": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 5,
+                  "wide": false
+                },
+                "durationMs": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": true,
+                  "tag": 11,
+                  "wide": false
+                },
+                "events": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 8,
+                  "wide": false
+                },
+                "id": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 1
+                },
+                "locations": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 4,
+                  "wide": false
+                },
+                "receivedAt": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": false,
+                  "tag": 2
+                },
+                "records": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 3,
+                  "wide": false
+                },
+                "rejected": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 9,
+                  "wide": false
+                },
+                "source": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": true,
+                  "tag": 10
+                },
+                "trips": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 7,
+                  "wide": false
+                },
+                "userAgent": {
+                  "access": "read-write",
+                  "kind": "string",
+                  "optional": true,
+                  "tag": 12
+                },
+                "visits": {
+                  "access": "read-write",
+                  "kind": "integer",
+                  "optional": false,
+                  "tag": 6,
+                  "wide": false
+                }
+              },
+              "kind": "shape",
+              "optional": false
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-Y-PM0SyFLYk6Ay7KS7ni0rA46m95XDkRCUs2ES0INoc",
+      "ref": "tracks.ingestLog",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -16396,6 +17162,13 @@
     },
     {
       "fields": {
+        "alertsEnabled": {
+          "access": "read-write",
+          "default": true,
+          "kind": "boolean",
+          "optional": false,
+          "tag": 8
+        },
         "app": {
           "access": "read-write",
           "kind": "enum",
@@ -16414,10 +17187,25 @@
           "kind": "instant",
           "optional": true
         },
+        "cache": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": true,
+          "personal": true,
+          "tag": 11
+        },
         "createdAt": {
           "access": "read",
           "kind": "instant",
           "optional": false
+        },
+        "deviceKey": {
+          "access": "read-write",
+          "kind": "string",
+          "maxLength": 40,
+          "optional": true,
+          "personal": true,
+          "tag": 5
         },
         "id": {
           "access": "read",
@@ -16425,6 +17213,21 @@
           "optional": false,
           "prefix": "dev",
           "target": "devices.device"
+        },
+        "lastSeenAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": true,
+          "personal": true,
+          "tag": 10
+        },
+        "name": {
+          "access": "read-write",
+          "kind": "string",
+          "maxLength": 60,
+          "optional": true,
+          "personal": true,
+          "tag": 4
         },
         "pendingPreset": {
           "access": "read-write",
@@ -16445,6 +17248,39 @@
           "prefix": "per",
           "tag": 1,
           "target": "people.person"
+        },
+        "pointsTotal": {
+          "access": "read-write",
+          "default": 0,
+          "kind": "integer",
+          "min": 0,
+          "optional": false,
+          "tag": 12,
+          "wide": false
+        },
+        "settingsAppliedAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": true,
+          "personal": true,
+          "tag": 9
+        },
+        "tokenHash": {
+          "access": "read-write",
+          "kind": "string",
+          "maxLength": 64,
+          "merge": "exclusive",
+          "minLength": 64,
+          "optional": true,
+          "tag": 6,
+          "unique": true
+        },
+        "tokenHint": {
+          "access": "read-write",
+          "kind": "string",
+          "maxLength": 4,
+          "optional": true,
+          "tag": 7
         },
         "updatedAt": {
           "access": "read",
@@ -16476,6 +17312,7 @@
           "createdAt",
           "id",
           "personId",
+          "tokenHash",
           "updatedAt"
         ]
       },
@@ -16660,6 +17497,14 @@
           "access": "read",
           "kind": "instant",
           "optional": false
+        },
+        "day": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 10,
+          "optional": true,
+          "personal": true,
+          "tag": 6
         },
         "deviceId": {
           "access": "read-write",
@@ -17441,6 +18286,24 @@
       "retryable": false
     },
     {
+      "code": "devices.key_taken",
+      "kind": "conflict",
+      "message": "You already have a device with this Device ID.",
+      "retryable": false
+    },
+    {
+      "code": "devices.no_such_device",
+      "kind": "not_found",
+      "message": "No such device.",
+      "retryable": false
+    },
+    {
+      "code": "devices.preset_for_overland_only",
+      "kind": "conflict",
+      "message": "Settings presets are for Overland only.",
+      "retryable": false
+    },
+    {
       "code": "devices.unknown_person",
       "data": {
         "access": "read-write",
@@ -17857,6 +18720,24 @@
       "name": "erased"
     },
     {
+      "data": {
+        "access": "read-write",
+        "fields": {
+          "at": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "entity": "devices.device",
+      "generated": false,
+      "name": "removed"
+    },
+    {
       "entity": "devices.device",
       "generated": true,
       "name": "restored"
@@ -17981,7 +18862,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-TjEQ1mTXp05MJLNmNbYgNrsPcoj5tB92kFRbGAdCTlU",
+  "hash": "sha256-fJI-o7ZQL4C1MuIi_93x9yyosE6hfBfdI2sdJfQejQs",
   "modules": [
     {
       "id": "auth",
