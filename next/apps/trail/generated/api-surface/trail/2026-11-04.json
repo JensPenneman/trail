@@ -15795,6 +15795,82 @@
       "input": {
         "access": "read-write",
         "fields": {
+          "after": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 40,
+            "optional": true,
+            "tag": 3
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "limit": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 5000,
+            "min": 1,
+            "optional": false,
+            "tag": 4,
+            "wide": false
+          },
+          "since": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-Lna1JCEGvwmKah-_7VuT9MySoL4xpOgt3ibu9ZHLhvI",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "positionsSince",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "items": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 1
+          },
+          "nextCursor": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-qLlcIGXnNAQWWpBnHm3oinNynlftbxyqaSZ8nwbe9bA",
+      "ref": "tracks.positionsSince",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
           "deviceId": {
             "access": "read-write",
             "kind": "ref",
@@ -20386,7 +20462,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-eIwPJYXZN7t_KX6ROJyXkT4wIXEdMeyEMjqJa2t7Lp8",
+  "hash": "sha256-cyogJuhrJae3hKyOtwgpnV58AY_inq_rkiwtpUoho5s",
   "modules": [
     {
       "id": "auth",

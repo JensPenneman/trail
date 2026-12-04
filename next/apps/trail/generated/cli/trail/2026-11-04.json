@@ -3814,6 +3814,37 @@
           "required": true
         },
         {
+          "kind": "instant",
+          "name": "since",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "after",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.positionsSince",
+      "route": "call tracks.positionsSince",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
           "kind": "integer",
           "name": "hours",
           "required": true
@@ -4051,5 +4082,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-eIwPJYXZN7t_KX6ROJyXkT4wIXEdMeyEMjqJa2t7Lp8"
+  "surface": "sha256-cyogJuhrJae3hKyOtwgpnV58AY_inq_rkiwtpUoho5s"
 }
