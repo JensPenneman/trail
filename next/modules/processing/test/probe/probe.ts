@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import process, { env as hostEnv } from 'node:process';
 import { getHeapStatistics } from 'node:v8';
 import { postgresAdapter } from '@keelwerk/adapter-postgres';
-import { defineApp } from '@keelwerk/core';
+import { defineApp, type Scope } from '@keelwerk/core';
 import { auth } from '@keelwerk/module-auth';
 import { createLocalClient, startTestRuntime, testOperator } from '@keelwerk/testing';
 import { devices } from '@trail-next/module-devices';
@@ -20,6 +20,7 @@ import { tracks } from '@trail-next/module-tracks';
 import { processing } from '../../src/module.generated.ts';
 import { madeUpHours } from '../support/made-up-hours.ts';
 import { seedDevice } from '../support/seed-device.ts';
+import { seedWorstCase } from './worst-case.ts';
 
 const [phase] = process.argv.slice(2);
 const print = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`);
@@ -65,8 +66,33 @@ const ids = {
   deviceId: '7c2e1f0a-9b3d-4c6e-a1f2-5d4c3b2a1908',
 };
 
+/** The segments the tenant holds, as the passes stored them (the worst case checks what it built). */
+const segments = async () => {
+  const descriptor = runtime.app.registry.entities.get('processing.segmentDay')?.descriptor;
+  if (descriptor === undefined) throw new Error('the app has no segment days');
+  const scope: Scope = {
+    level: 'tenant',
+    backendId: runtime.backendId,
+    tenantId: runtime.tenants.acme.id,
+  };
+  const days = await runtime.sealed.unit(
+    runtime.namespace,
+    scope,
+    async (unit) => (await unit.rows.find(descriptor, {})).rows,
+    { readOnly: true },
+  );
+  return days.flatMap(
+    (row) => JSON.parse(String(row.content)) as { kind: string; startT: number; endT: number }[],
+  );
+};
+const worst = env('P0_SCENARIO') === 'worst';
+
 try {
-  if (phase === 'seed') {
+  if (phase === 'seed' && worst) {
+    // The device's token hash is made up: the worst case only needs one that exists.
+    const seeded = await seedWorstCase(call, ids, 'a'.repeat(64), segments);
+    print({ backendId: runtime.backendId, tenantId: runtime.tenants.acme.id, ...ids, ...seeded });
+  } else if (phase === 'seed') {
     const hours = Number(env('P0_HOURS'));
     const start = '2026-12-01T00:00:00.000Z';
     const rows = madeUpHours(
@@ -108,7 +134,7 @@ try {
         counts,
       });
       const status = (await call('processing.status', {})) as { dirtyRanges: number };
-      if (status.dirtyRanges === 0 || passes.length > 50) break;
+      if (status.dirtyRanges === 0 || passes.length > 50 || worst) break;
     }
     print({
       node: process.version,
