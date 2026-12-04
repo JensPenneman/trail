@@ -1,22 +1,8 @@
-import { describe, expect, inject, test } from 'vitest';
-import { type ComposeConfig, textOf, violations } from './compose-rules.ts';
-import { composeConfig } from './roles.ts';
+import { describe, expect, test } from 'vitest';
+import { changed, config, member, text } from './compose-config.ts';
+import { type ComposeConfig, violations } from './compose-rules.ts';
 
-const file = new URL('../../../../.launchway/compose.yaml', import.meta.url);
-const text = textOf(file);
-const config = (await composeConfig(inject('postgres').passwords)) as ComposeConfig;
-/** A member of a configuration under the name `docker compose config` prints it by. */
-const member = (name: string, value: unknown) => Object.fromEntries([[name, value]]);
 const digest = `sha256:${'0'.repeat(64)}`;
-
-/** The shadow's configuration with one change: a service gets `extra`, or the whole file is changed by `edit`. */
-const changed = (name: string, extra: object): ComposeConfig => ({
-  ...config,
-  services: {
-    ...config.services,
-    [name]: { ...config.services[name], ...extra },
-  },
-});
 
 describe("the shadow's compose file, which Launchway deploys with trusted mounts on", () => {
   test('holds exactly the five services, the two volumes of the shadow and no other mount, no port, and a cap, an OOM adjustment and one pinned PostgreSQL reference for every service', () => {
@@ -53,13 +39,17 @@ describe("the shadow's compose file, which Launchway deploys with trusted mounts
           'ledger',
           { name: 'trail-db', external: false },
         ],
-        ['the ledger external', 'ledger', { name: 'trail-next_ledger', external: true }],
+        ['the ledger external', 'ledger', { name: 'launchway-trail-next_ledger', external: true }],
         ['the ledger under a name of its own', 'ledger', { name: 'other_ledger' }],
-        ['the ledger with another driver', 'ledger', { name: 'trail-next_ledger', driver: 'x' }],
+        [
+          'the ledger with another driver',
+          'ledger',
+          { name: 'launchway-trail-next_ledger', driver: 'x' },
+        ],
         [
           'the ledger as a bind of a directory',
           'ledger',
-          { name: 'trail-next_ledger', ...member('driver_opts', { o: 'bind' }) },
+          { name: 'launchway-trail-next_ledger', ...member('driver_opts', { o: 'bind' }) },
         ],
         ['the database under the name of production’s', 'db', { name: 'trail-db', external: true }],
         ['the database not external', 'db', { name: 'trail-next-db', external: false }],

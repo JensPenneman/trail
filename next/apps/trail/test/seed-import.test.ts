@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { exportLines, importInto, uploadRows } from './support/import-export.ts';
-import { receiptFor } from './support/mirror-checks.ts';
+import { at, receiptFor } from './support/mirror-checks.ts';
 import { type Shadow, startShadow } from './support/start-shadow.ts';
 import { asFloat4, okDigest, storedBy, wireOfRow } from './support/stored-by-path.ts';
 import { feature, upload } from './support/upload-kit.ts';
@@ -98,11 +98,14 @@ describe("the seed import against production's own export (made by tools/compare
       seeded: true,
       seededSnapshotAt: Temporal.Instant.from('2025-03-01T12:00:00.000Z'),
     });
-    expect(await (await shadow.post(uploadBody(first))).json()).toEqual(
-      receiptFor(first, 'seeded', 'seeded'),
+    // the later attempts are signed anew, as production does
+    const again = { ...first, sentAt: at(-30_000) };
+    expect(await (await shadow.post(uploadBody(again))).json()).toEqual(
+      receiptFor(again, 'seeded', 'seeded'),
     );
-    expect(await (await shadow.post(uploadBody(wire))).json()).toEqual(
-      receiptFor(wire, 'applied', 'ok', okDigest),
+    const retried = { ...wire, sentAt: at(-30_000) };
+    expect(await (await shadow.post(uploadBody(retried))).json()).toEqual(
+      receiptFor(retried, 'applied', 'ok', okDigest),
     );
   });
 });

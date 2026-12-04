@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { deleteDeviceWire, erasePersonWire } from './support/deletion-message.ts';
+import { at } from './support/mirror-checks.ts';
 import { answered } from './support/removal-kit.ts';
 import { bodyOf } from './support/sign-message.ts';
 import { spyDrafts } from './support/spy-drafts.ts';
@@ -95,20 +96,23 @@ describe('the directory sync', () => {
       payload: upload(feature('2026-11-30T11:00:00Z')),
       deviceId: deviceIdOf(5),
     });
-    const send = async () => {
-      const answer = (await (await current.post(bodyOf(key, wire))).json()) as {
+    // the second attempt is signed anew, as production does
+    const send = async (sentAt: number) => {
+      const answer = (await (
+        await current.post(bodyOf(key, { ...wire, sentAt: at(sentAt) }))
+      ).json()) as {
         outcome: string;
         code: string;
       };
       return `${answer.outcome} ${answer.code}`;
     };
-    expect(await send()).toBe('deferred device_unknown');
+    expect(await send(-60_000)).toBe('deferred device_unknown');
     const lines = directoryOf(
       [personLine(personId, 'Asia/Tokyo')],
       [deviceLine(deviceIdOf(1), personId, 'gpslogger'), deviceLine(deviceIdOf(5), personId)],
     );
     expect((await syncInto(current, lines)).code).toBe(0);
-    expect(await send()).toBe('applied ok');
+    expect(await send(-30_000)).toBe('applied ok');
     const versions = new Map(
       [...(await current.rows('people.person')), ...(await current.rows('devices.device'))].map(
         (row) => [row.id, Number(row.version)],

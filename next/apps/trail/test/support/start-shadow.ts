@@ -10,11 +10,14 @@ import {
 import { httpHost } from '@keelwerk/transport-http';
 import { expect } from 'vitest';
 import { inProcess } from '../../duties/call.ts';
+import { backendConfigOf } from '../../ops/backend-config.ts';
 import { trail } from '../../src/app.ts';
 import { productionVectors } from './production-vectors.ts';
 import { tenantDomain } from './tenant-domain.ts';
 
 const origin = 'http://shadow.test';
+/** The one address every request of a test comes from (the harness would give each its own): a documentation address. */
+const caller = '192.0.2.7';
 const keyId = 'test-key-1';
 
 type RowsRef =
@@ -34,6 +37,8 @@ type RowsRef =
 /** The pinned clock of the tests, two minutes after the vectors' time of sending. */
 export const clockStart = Temporal.Instant.from('2026-11-30T12:02:00.000Z');
 export const key = productionVectors.key;
+/** The key id the shadow's backend holds. */
+export const mirrorKeyId = keyId;
 /** The body limit of the deployment (13 MiB), asserted there by the liveness test. */
 export const maxBodyBytes = 13 * 1024 * 1024;
 
@@ -61,7 +66,7 @@ export async function startShadow(
     ...(options.time === undefined ? {} : { timers: options.time.timers }),
     logger: recordingLogger(lines),
     host: httpHost({ maxBodyBytes }),
-    config: { tracks: { mirrorKey: key, mirrorKeyId: keyId } },
+    config: backendConfigOf(key, keyId),
   });
   await inProcess(runtime.invoker, runtime.app.registry, 'test')(
     'core.tenant.update',
@@ -118,7 +123,20 @@ export async function startShadow(
       return digests;
     });
   };
-  /** Takes the tables as they are; the check it answers fails when one changed since, but the kernel's own bookkeeping (receipts, rate buckets). */
+  /** The number of rows of every table of the database. */
+  const rowCounts = async (): Promise<Record<string, number>> =>
+    owner.asOwner(async (database) => {
+      const counts: Record<string, number> = {};
+      const tables = await database.query(
+        "select format('%I.%I', schemaname, tablename) as tablename from pg_tables where schemaname not in ('pg_catalog', 'information_schema') order by 1",
+      );
+      for (const { tablename } of tables.rows) {
+        const [count] = (await database.query(`select count(*) as n from ${tablename}`)).rows;
+        counts[String(tablename)] = Number(count?.n);
+      }
+      return counts;
+    });
+  /** Takes the tables as they are; the check it answers fails when one changed since, but the limiter's own rows (the rate buckets of the caller's address) and the receipts of messages that production signed (retention removes them; a call without the key leaves none, which `rowCounts` shows). */
   const watch = async () => {
     const before = await tableDigests();
     return async () => {
@@ -127,14 +145,26 @@ export async function startShadow(
       expect(changed.filter((table) => !/kw_rate_buckets|command_receipt/.test(table))).toEqual([]);
     };
   };
-  const send = (path: string, init: { method?: string; body?: string | Uint8Array } = {}) =>
-    runtime.fetch(new Request(`${origin}${path}`, { method: 'POST', headers, ...init }));
+  const send = (
+    path: string,
+    init: { method?: string; body?: string | Uint8Array; headers?: Record<string, string> } = {},
+    address = caller,
+  ) =>
+    runtime.fetch(
+      new Request(`${origin}${path}`, {
+        method: 'POST',
+        ...init,
+        headers: { ...headers, ...init.headers },
+      }),
+      { remoteAddress: address },
+    );
   return {
     runtime,
     lines,
     operator,
     rows,
     watch,
+    rowCounts,
     dump,
     query,
     /** Posts a body to the mirror's route. */

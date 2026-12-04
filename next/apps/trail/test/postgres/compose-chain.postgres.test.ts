@@ -81,6 +81,24 @@ describe('the whole compose chain, as the platform deploys it', () => {
     },
   );
 
+  test('the database was made on an empty volume and started again on the kept one with only five capabilities, and answers to its alias on the backend network alone', async () => {
+    expect(await field('db', 'json .HostConfig.CapDrop')).toBe('["ALL"]');
+    expect(JSON.parse(await field('db', 'json .HostConfig.CapAdd')).sort()).toEqual([
+      'CAP_CHOWN',
+      'CAP_DAC_OVERRIDE',
+      'CAP_FOWNER',
+      'CAP_SETGID',
+      'CAP_SETUID',
+    ]);
+    const networks = await field(
+      'db',
+      'range $name, $one := .NetworkSettings.Networks}}{{$name}} {{json $one.Aliases}} {{end',
+    );
+    expect(networks.trim()).toMatch(
+      new RegExp(`^${chain.id}_backend \\[[^\\]]*"trail-next-db"[^\\]]*\\]$`),
+    );
+  });
+
   test('setup made the backend and the tenant on the first start and nothing on the second', async () => {
     expect(chain.firstSetup).toBe('{"backends":1,"tenants":1}');
     const second = await dockerLogs(await containersOf(chain.id, 'setup'));

@@ -16,8 +16,16 @@ const vectors = [
   ['erase_person', erasePerson],
 ] as const;
 
-/** What a message of an upload gets from a seeded shadow that does not know its device. */
-const deviceUnknown = (body: string) => receiptFor(wireOf(body), 'deferred', 'device_unknown');
+/** A message as a later attempt of production sends it: signed anew with a later time, so it has a MAC of its own and is decided anew. */
+const resent = (body: string) => ({ ...wireOf(body), sentAt: at(-30_000) });
+/** What the seeded shadow answers a later attempt of a message that names a device or a person it does not know. */
+const whenUnknown = (message: (typeof vectors)[number][1]) => {
+  const { outcome, code } =
+    'unknown' in message.receipts
+      ? message.receipts.unknown
+      : { outcome: 'deferred', code: 'device_unknown' };
+  return receiptFor(resent(message.body), outcome, code);
+};
 
 describe('production messages', () => {
   test('the test signer makes production MACs and receipts', () => {
@@ -39,10 +47,8 @@ describe('production messages', () => {
     }
     await current.markSeeded();
     for (const [kind, message] of vectors) {
-      const seeded = await current.post(message.body);
-      expect(await seeded.json(), kind).toEqual(
-        'unknown' in message.receipts ? message.receipts.unknown : deviceUnknown(message.body),
-      );
+      const seeded = await current.post(bodyOf(key, resent(message.body)));
+      expect(await seeded.json(), kind).toEqual(whenUnknown(message));
     }
     // The upload's content is in no log line.
     expect(JSON.stringify(current.lines)).not.toMatch(/café|device_id|Feature/);
@@ -81,7 +87,9 @@ describe('what is decided', () => {
     await current.markSeeded();
     await current.markSeeded();
     expect(await current.rows('tracks.seedState')).toHaveLength(1);
-    expect(await (await current.post(ingest.body)).json()).toEqual(deviceUnknown(ingest.body));
+    expect(await (await current.post(bodyOf(key, resent(ingest.body)))).json()).toEqual(
+      whenUnknown(ingest),
+    );
   });
 
   test('a message is refused as members when it lacks a member production always sets for its kind or has one production never sets, in every kind and for every member', async () => {

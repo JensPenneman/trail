@@ -12091,6 +12091,54 @@
       "errors": [],
       "execution": "sync",
       "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "key": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-9s7PWB498Ojrijq2ivxxDyX45CL9sxTfGry-Ez_2OUM",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "mirrorKeyIs",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "same": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-aRIdG4QiF9wB2PCgPhfkvyfo6L6a0ZMvn5EyJsRTfj0",
+      "ref": "tracks.mirrorKeyIs",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
       "idempotent": false,
       "input": {
         "access": "read-write",
@@ -15502,7 +15550,7 @@
       },
       "kind": "unauthenticated",
       "message": "The mirror message is not authentic.",
-      "retryable": false
+      "retryable": true
     },
     {
       "code": "tracks.not_seeded",
@@ -15916,7 +15964,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-rsSJVULbetP4Q0w3vUjftCJDFZKkZdlXda1WLLxpNYE",
+  "hash": "sha256-mjxn-M2ap1JpvGnvZdHaV7cyErufU1KlupUyX9gQjoc",
   "modules": [
     {
       "id": "core",

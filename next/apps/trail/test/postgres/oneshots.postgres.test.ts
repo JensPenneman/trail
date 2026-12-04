@@ -103,6 +103,21 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
     });
   });
 
+  test('setup with another key id, or with another key under the key id it holds, exits 1, prints nothing and changes nothing', async () => {
+    for (const other of [
+      ['MIRROR_KEY_ID', 'another-key'],
+      ['MIRROR_KEY', randomBytes(32).toString('base64')],
+    ] as const) {
+      expect(
+        await runProgram({ ...variables, ...Object.fromEntries([other]) }, [], [], 'setup'),
+      ).toEqual({
+        code: 1,
+        printed: [],
+      });
+    }
+    expect(await stateOf(server, database)).toEqual(seeded);
+  });
+
   test('with every statement logged, no key and no password reaches the database’s log, what the steps printed, or a command line', async () => {
     const asSuperuser = await psqlAs(
       server.containerId,

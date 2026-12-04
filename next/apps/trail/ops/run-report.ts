@@ -2,7 +2,7 @@ import { deviceTag } from '@trail-next/module-tracks/device-tag';
 import { codeOf } from '../duties/call.ts';
 import { type Invoke, openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
-import { isLineKind, lineOk } from './report-forms.ts';
+import { isLineKind, type LineKind, lineOk } from './report-forms.ts';
 
 type Line = Record<string, unknown>;
 
@@ -21,9 +21,10 @@ const iso = (instant: unknown) =>
   Temporal.Instant.from(String(instant)).toString({ fractionalSecondDigits: 3 });
 
 /**
- * Echoes production's lines as they come, each one checked (a known kind of `p.*`, its members and
- * types, `p.head` first, nothing after `p.end`, and `p.end`'s counts equal to the lines met); a
- * stream that does not end with `p.end` is refused. Throws a refusal with a code, never a value.
+ * Echoes production's lines as they come, each one only after it is checked (a known kind of `p.*`,
+ * its members and types, `p.head` first, nothing after `p.end`, no more than `dayLimit` days, and
+ * `p.end`'s counts equal to the lines met): the line that is refused is not echoed. A stream that
+ * does not end with `p.end` is refused. Throws a refusal with a code, never a value.
  */
 async function readStream(input: AsyncIterable<string>, print: (text: string) => void) {
   const stream: Stream = { snapshotAt: '', days: [], logIds: new Set() };
@@ -31,7 +32,6 @@ async function readStream(input: AsyncIterable<string>, print: (text: string) =>
   let number = 0;
   let ended = false;
   for await (const text of input) {
-    print(text);
     number += 1;
     if (ended) throw new Refusal('after_end');
     let line: Line;
@@ -45,8 +45,10 @@ async function readStream(input: AsyncIterable<string>, print: (text: string) =>
     if (!lineOk(kind, line)) throw new Refusal('line_form');
     if ((number === 1) !== (kind === 'p.head')) throw new Refusal('line_order');
     if (kind === 'p.head') stream.snapshotAt = String(line.snapshotAt);
-    if (kind === 'p.day')
+    if (kind === 'p.day') {
+      if (stream.days.length === dayLimit) throw new Refusal('too_many_days');
       stream.days.push({ deviceId: String(line.deviceId), day: String(line.day) });
+    }
     if (kind === 'p.ingest' || kind === 'p.lost') {
       if (line.logId !== null) stream.logIds.add(Number(line.logId));
     }
@@ -57,6 +59,7 @@ async function readStream(input: AsyncIterable<string>, print: (text: string) =>
       const counts = line.counts as Record<string, number>;
       if (countedKinds.some((name) => counts[name] !== met[name])) throw new Refusal('end_counts');
     }
+    print(text);
   }
   if (!ended) throw new Refusal('no_end');
   return stream;
@@ -139,6 +142,18 @@ async function answers(invoke: Invoke, stream: Stream, now: Temporal.Instant): P
 }
 
 /**
+ * The most `p.day` lines one stream may hold: each costs the shadow a query and the days are kept in
+ * memory. An hourly run plans, for each device, the run's UTC day and the day before, the days of its
+ * span that fall in the hour's slot (a 168th of the span, `compare.sql`), at most 7 late days and at
+ * most 7 loss days: about 9 a device, so with at most 1,000 devices (`directoryLimit`) about 9,000.
+ * The every-day comparison plans every day of every device's span, uncapped: healthy input of as many
+ * lines as the devices have span days, which the cap would refuse. 50,000 is 5 times the hourly
+ * figure and is not derived from production's data: the rehearsal counts the `p.day` lines of an
+ * every-day run at 1.25 times production's size before the first deploy.
+ */
+export const dayLimit = 50_000;
+
+/**
  * Mode `report` of the shadow's ops program (the comparer's hourly run reaches it by `docker exec`):
  * reads production's lines from standard input, echoes each unchanged, and once `p.end` has come
  * appends the shadow's lines (`s.*`, report-forms.ts): its state, its devices, what it holds of
@@ -157,6 +172,9 @@ export async function runReport(
     const stream = await readStream(input, print);
     operator = await (deps.open ?? openOperator)(env, 'comparer');
     const lines = await answers(operator.invoke, stream, (deps.now ?? Temporal.Now.instant)());
+    // Every line of the shadow has the form of its kind before the first is printed: a half answer is never printed.
+    for (const line of lines)
+      if (!lineOk(line.line as LineKind, line)) throw new Refusal('answer_form');
     for (const line of lines) print(JSON.stringify(line));
     return 0;
   } catch (error) {

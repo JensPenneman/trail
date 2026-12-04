@@ -126,9 +126,9 @@ describe('the roles of the shadow on a real server, as its compose file makes th
 
 const variablesInCompose = (given: typeof passwords) =>
   Object.fromEntries([
-    ['KEELWERK_OWNER_URL', `postgres://trail_owner:${given.owner}@db:5432/trail_next`],
-    ['KEELWERK_CONTROL_URL', `postgres://trail_app:${given.app}@db:5432/trail_next`],
-    ['KEELWERK_DATA_URL', `postgres://trail_app:${given.app}@db:5432/trail_next`],
+    ['KEELWERK_OWNER_URL', `postgres://trail_owner:${given.owner}@trail-next-db:5432/trail_next`],
+    ['KEELWERK_CONTROL_URL', `postgres://trail_app:${given.app}@trail-next-db:5432/trail_next`],
+    ['KEELWERK_DATA_URL', `postgres://trail_app:${given.app}@trail-next-db:5432/trail_next`],
   ]);
 
 describe("the shadow's compose file", () => {

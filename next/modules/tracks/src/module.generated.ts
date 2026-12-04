@@ -14,6 +14,7 @@ import { logCounts } from './actions/log-counts.ts';
 import { markSeeded } from './actions/mark-seeded.ts';
 import { mirrorApply } from './actions/mirror-apply.ts';
 import { mirrorDuties } from './actions/mirror-duties.ts';
+import { mirrorKeyIs } from './actions/mirror-key-is.ts';
 import { purgeRemoved } from './actions/purge-removed.ts';
 import { recheckRemovals } from './actions/recheck-removals.ts';
 import { recordImport } from './actions/record-import.ts';
@@ -33,6 +34,7 @@ import { operator as knownIdsOperator } from './policies/known-ids/operator.ts';
 import { operator as logCountsOperator } from './policies/log-counts/operator.ts';
 import { operator as markSeededOperator } from './policies/mark-seeded/operator.ts';
 import { operator as mirrorDutiesOperator } from './policies/mirror-duties/operator.ts';
+import { operator as mirrorKeyIsOperator } from './policies/mirror-key-is/operator.ts';
 import { operator as purgeRemovedOperator } from './policies/purge-removed/operator.ts';
 import { operator as recheckRemovalsOperator } from './policies/recheck-removals/operator.ts';
 import { operator as recordImportOperator } from './policies/record-import/operator.ts';
@@ -55,6 +57,7 @@ const tracksDef = defineModule(tracksBase, {
     markSeeded,
     mirrorApply,
     mirrorDuties,
+    mirrorKeyIs,
     purgeRemoved,
     recheckRemovals,
     recordImport,
@@ -75,6 +78,7 @@ const tracksDef = defineModule(tracksBase, {
     logCounts: { operator: logCountsOperator },
     markSeeded: { operator: markSeededOperator },
     mirrorDuties: { operator: mirrorDutiesOperator },
+    mirrorKeyIs: { operator: mirrorKeyIsOperator },
     purgeRemoved: { operator: purgeRemovedOperator },
     recheckRemovals: { operator: recheckRemovalsOperator },
     recordImport: { operator: recordImportOperator },

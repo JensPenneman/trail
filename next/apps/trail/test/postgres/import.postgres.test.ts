@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import type { Runtime } from '@keelwerk/core';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { runImport } from '../../ops/run-import.ts';
-import { runSetup } from '../../ops/run-setup.ts';
 import { edited } from '../support/export-edits.ts';
 import { exportLines, importNow } from '../support/import-export.ts';
+import { setupLines } from '../support/setup-lines.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
 import { runProgram } from './ops-process.ts';
 import { psql } from './psql.ts';
@@ -38,9 +38,11 @@ async function deployed(name: string) {
     ]),
   };
   await applyMigrations(variables);
-  const printed: string[] = [];
-  expect(await runSetup(variables, (text) => printed.push(text))).toBe(0);
-  expect(printed).toEqual(['{"backends":1,"tenants":1}']);
+  expect(await setupLines(variables)).toEqual({
+    code: 0,
+    printed: ['{"backends":1,"tenants":1}'],
+    errors: [],
+  });
   return { variables, app: await startReal(variables, 'all') };
 }
 

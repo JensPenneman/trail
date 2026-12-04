@@ -1,6 +1,75 @@
-import { type DeploymentDefinition, startRuntime } from '@keelwerk/core';
-import { type Call, type CallWith, enterTenant, inProcess, inTenant } from '../duties/call.ts';
+import process from 'node:process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import {
+  type DeploymentDefinition,
+  type Invoker,
+  type Logger,
+  type Registry,
+  startRuntime,
+} from '@keelwerk/core';
+import {
+  type Call,
+  type CallWith,
+  codeOf,
+  enterTenant,
+  inProcess,
+  inTenant,
+  type Wait,
+} from '../duties/call.ts';
 import { Refusal } from './refusal.ts';
+
+/** What a start writes to standard error, one JSON line each: never a url, a name or a message. */
+const stderrLine = (line: Record<string, unknown>) =>
+  process.stderr.write(`${JSON.stringify(line)}\n`);
+
+/**
+ * The logger of the start: what the runtime warns of while it starts (it is the wait for a database
+ * that does not answer) as lines of the program's standard error: its fixed text, the placement, the
+ * wait and the code of the cause, never the error's own message (it may name a host). The member
+ * `warning` holds the fixed text: the runtime warns of other things too, for the program's whole life.
+ */
+const waitLogger = (write: (line: Record<string, unknown>) => void): Logger => {
+  const logger: Logger = {
+    debug: () => {},
+    info: () => {},
+    error: () => {},
+    warn: (message, fields) =>
+      write({
+        warning: message,
+        placement: fields?.placement,
+        retryInMs: fields?.waitMs,
+        cause: fields?.cause,
+      }),
+    child: () => logger,
+  };
+  return logger;
+};
+
+/**
+ * The wait of a program's calls (`inProcess`): it sleeps the time the refusal names. The first wait
+ * of the program writes one line, `{"call":"waiting","retryInMs"}`, so that a program that goes on
+ * for minutes is seen to be waiting for its rate; later waits write none.
+ */
+export function callWait(
+  write: (line: Record<string, unknown>) => void,
+  sleeping: Wait = sleep,
+): Wait {
+  let written = false;
+  return (ms) => {
+    if (!written) write({ call: 'waiting', retryInMs: ms });
+    written = true;
+    return sleeping(ms);
+  };
+}
+
+/** The call of a program: the in-process operator under `transport`, which waits out the operator's own rate (the first wait is written as a line). */
+export const programCall = (
+  invoker: Invoker,
+  registry: Registry,
+  transport: string,
+  write: (line: Record<string, unknown>) => void,
+  sleeping?: Wait,
+) => inProcess(invoker, registry, transport, callWait(write, sleeping));
 
 export type Invoke = Call;
 
@@ -11,21 +80,47 @@ export interface Operator {
 }
 
 /**
+ * How long a program waits for the database at its start. `startRuntime` waits for ever while the
+ * database does not answer; a program that no one watches (the comparer's hourly run, setup) would
+ * then hang until the next run. 60 seconds is the limit `PGCONNECT_TIMEOUT` gives the compose
+ * file's psql steps (the database is up and answering well inside it when it is healthy).
+ */
+export const startLimitMs = 60_000;
+
+/**
  * Starts one runtime of the shadow in this process (role serve, no listener; every database url
- * from the environment, as for the app).
+ * from the environment, as for the app). Waits for a database that is not reachable, each wait
+ * written as a line to standard error, and gives up after `limitMs` (60 seconds): the start then
+ * rejects with `core.unavailable` after one more line, `{"start":"gave_up", "afterMs"}`.
  */
 export async function startOperator(
   env: Readonly<Record<string, string | undefined>>,
+  options: { limitMs?: number; write?: (line: Record<string, unknown>) => void } = {},
 ): Promise<Operator> {
+  const { limitMs = startLimitMs, write = stderrLine } = options;
   const file = new URL('../../../.launchway/deployment.ts', import.meta.url);
   const { deploymentOf } = (await import(file.href)) as {
     deploymentOf: (variables: typeof env) => DeploymentDefinition;
   };
-  const runtime = await startRuntime(deploymentOf(env), { role: 'serve', listen: false, env });
-  return {
-    call: inProcess(runtime.invoker, runtime.registry('trail'), 'ops'),
-    stop: () => runtime.stop(1000),
-  };
+  const signal = AbortSignal.timeout(limitMs);
+  try {
+    const runtime = await startRuntime(deploymentOf(env), {
+      role: 'serve',
+      listen: false,
+      env,
+      logger: waitLogger(write),
+      signal,
+    });
+    return {
+      call: programCall(runtime.invoker, runtime.registry('trail'), 'ops', write),
+      stop: () => runtime.stop(1000),
+    };
+  } catch (error) {
+    if (signal.aborted && codeOf(error) === 'core.unavailable') {
+      write({ start: 'gave_up', afterMs: limitMs });
+    }
+    throw error;
+  }
 }
 
 /**

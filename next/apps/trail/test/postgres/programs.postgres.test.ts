@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { enterTenant, inProcess, inTenant } from '../../duties/call.ts';
 import { tenantOfDomain } from '../../ops/operator.ts';
-import { runSetup } from '../../ops/run-setup.ts';
 import { exampleStream, looseText } from '../support/report-kit.ts';
+import { setupLines } from '../support/setup-lines.ts';
 import { directoryOf } from '../support/sync-kit.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
 import { runProgram } from './ops-process.ts';
@@ -35,9 +35,11 @@ beforeAll(async () => {
     ]),
   };
   await applyMigrations(variables);
-  const printed: string[] = [];
-  expect(await runSetup(variables, (text) => printed.push(text))).toBe(0);
-  expect(printed).toEqual(['{"backends":1,"tenants":1}']);
+  expect(await setupLines(variables)).toEqual({
+    code: 0,
+    printed: ['{"backends":1,"tenants":1}'],
+    errors: [],
+  });
 });
 afterAll(() => rm(ledgerDirectory, { recursive: true, force: true }));
 

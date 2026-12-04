@@ -3,24 +3,22 @@
 # only. No route and no published port: Launchway adds `app` to its proxy network under the alias
 # `trail-next-app` (the app's `proxyServices` setting), so production's `app` can reach it there.
 # The database volume is created once by hand, `docker volume create trail-next-db`, and listed
-# as trusted by the app's settings.
+# as trusted by the app's settings. The project is named as Launchway names it, so a run by hand
+# lands on the project it deploys and never on production's.
 #
 # Variables, set in the app's settings: POSTGRES_PASSWORD (the cluster's superuser, held by `db` and
 # `roles` only), TRAIL_OWNER_PASSWORD and TRAIL_APP_PASSWORD (the two roles `roles` creates; 64 hex
 # characters each, they sit inside urls), KEELWERK_MASTER_KEY, MIRROR_KEY and MIRROR_KEY_ID (production's
 # key and its id, sealed by `setup` into the backend) and TRAIL_TENANT_DOMAIN (the host name of the
 # tenant: production's messages carry it, and the ops programs find the tenant by it). The order of a
-# deploy: `db`, `roles` (creates the database and its two roles), `migrate` (applies the migration files
-# as the owner), `setup` (makes the backend and the tenant once), then `app`. Every service, the
-# one-shots too, has a memory cap that is its swap limit, a process limit and the highest OOM score
-# adjustment: under pressure in the VM it shares with production, the shadow dies first. The compose
+# deploy: `db`, `roles` (the database and its two roles), `migrate` (the migration files, as the owner),
+# `setup` (the backend and the tenant, once), then `app`. Every service has a memory cap that is its
+# swap limit, a process limit and the highest OOM score adjustment: the shadow dies first. The compose
 # test holds this file to these five services, their order, their limits, its two volumes and no port.
 
-name: trail-next
+name: launchway-trail-next
 
-x-logging: &logging
-  driver: json-file
-  options: { max-size: 10m, max-file: "5" }
+x-logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "5" } }
 
 # the image of `app`, `migrate` and `setup`
 x-image: &image
@@ -30,12 +28,11 @@ x-image: &image
 # The database addresses of a keelwerk process: the application role runs every unit and owns
 # nothing; every start provisions the control namespace, which only the owner may do.
 x-database-urls: &database-urls
-  KEELWERK_OWNER_URL: postgres://trail_owner:${TRAIL_OWNER_PASSWORD:?set TRAIL_OWNER_PASSWORD}@db:5432/trail_next
-  KEELWERK_CONTROL_URL: postgres://trail_app:${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}@db:5432/trail_next
-  KEELWERK_DATA_URL: postgres://trail_app:${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}@db:5432/trail_next
+  KEELWERK_OWNER_URL: postgres://trail_owner:${TRAIL_OWNER_PASSWORD:?set TRAIL_OWNER_PASSWORD}@trail-next-db:5432/trail_next
+  KEELWERK_CONTROL_URL: postgres://trail_app:${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}@trail-next-db:5432/trail_next
+  KEELWERK_DATA_URL: postgres://trail_app:${TRAIL_APP_PASSWORD:?set TRAIL_APP_PASSWORD}@trail-next-db:5432/trail_next
 
-# What a one-shot has beside its environment and command: no restart, no write but /tmp (and the
-# ledger, for `setup`), no capability, no health check, one CPU, 256 MiB with no swap, 128 processes.
+# A one-shot: no restart, no write but /tmp (and `setup`'s ledger), no capability, no health check, 1 CPU, 256 MiB, 128 processes.
 x-one-shot: &one-shot
   restart: "no"
   init: true
@@ -89,9 +86,8 @@ services:
       <<: *database-urls
     command: ["./node_modules/.bin/keelwerk", "db", "apply", "--config", ".launchway/deployment.ts"]
 
-  # Makes the backend of the app `trail` (the mirror key sealed into its configuration) and the tenant
-  # that holds the domain, then ends; makes nothing that is there, prints counts only. It holds the
-  # ledger's volume as `app` does.
+  # Makes the backend of the app `trail` (the mirror key sealed into it) and the tenant that holds the
+  # domain, then ends; changes nothing that is there, prints counts only. Holds the ledger as `app` does.
   setup:
     <<: [*image, *one-shot]
     depends_on:
@@ -118,7 +114,10 @@ services:
     volumes:
       # Postgres 18+ images keep the cluster below /var/lib/postgresql
       - db:/var/lib/postgresql
-    networks: [backend]
+    # an alias of this app alone, on the backend only: `db` is also the name of other apps' databases
+    networks: { backend: { aliases: [trail-next-db] } }
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID] # what the image's entrypoint and initdb need
     security_opt: ["no-new-privileges:true"]
     stop_grace_period: 60s
     # as production's database (the import, the comparer's queries), smaller
@@ -138,10 +137,10 @@ services:
 
   # Creates the database and its two roles, then ends (the superuser, from the environment only).
   # psql reads the passwords from its own environment (\getenv): they stand on no command line and in
-  # no Cmd; statement logging is off for the session, so no log holds one. `trail_owner` owns the
-  # database and applies the schema, `trail_app` owns nothing and runs every unit of work: neither is
-  # a superuser or may bypass row-level security. It makes the same state again whenever it runs; it
-  # fails if `trail_app` owns a database, a schema or a table.
+  # no Cmd, and statement logging is off for the session. `trail_owner` owns the database and applies
+  # the schema, `trail_app` owns nothing and runs every unit of work: neither is a superuser or may
+  # bypass row-level security. It makes the same state whenever it runs; it fails if `trail_app` owns
+  # a database, a schema or a table.
   roles:
     <<: *one-shot
     # the image of `db`, by the same digest; it declares a volume at the cluster's directory, so a
@@ -151,7 +150,8 @@ services:
     depends_on:
       db: { condition: service_healthy }
     environment:
-      PGHOST: db
+      PGHOST: trail-next-db
+      PGCONNECT_TIMEOUT: "60" # libpq has no limit of its own: a database that does not answer ends the step
       PGUSER: postgres
       PGDATABASE: postgres
       PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}

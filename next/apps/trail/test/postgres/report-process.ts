@@ -1,10 +1,6 @@
-import { spawn } from 'node:child_process';
-import { execPath } from 'node:process';
-import { fileURLToPath } from 'node:url';
 import { onTestFinished } from 'vitest';
 import { programEnv } from './ops-process.ts';
-
-const nextDir = fileURLToPath(new URL('../../../../', import.meta.url));
+import { spawnProgram } from './spawn-program.ts';
 
 /**
  * Runs mode `report` of the ops program as its own process, as `docker exec -i ... node
@@ -14,10 +10,7 @@ const nextDir = fileURLToPath(new URL('../../../../', import.meta.url));
  */
 export function runReportProcess(variables: Record<string, string>, input: string) {
   return new Promise<{ code: number; output: string }>((resolve, reject) => {
-    const child = spawn(execPath, ['apps/trail/ops/report.ts'], {
-      cwd: nextDir,
-      env: programEnv(variables),
-    });
+    const child = spawnProgram('apps/trail/ops/report.ts', [], programEnv(variables));
     onTestFinished(() => {
       child.kill('SIGKILL');
     });

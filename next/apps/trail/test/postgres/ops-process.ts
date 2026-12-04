@@ -1,9 +1,6 @@
-import { spawn } from 'node:child_process';
-import { execPath, env as hostEnv } from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { env as hostEnv } from 'node:process';
 import { onTestFinished } from 'vitest';
-
-const nextDir = fileURLToPath(new URL('../../../../', import.meta.url));
+import { spawnProgram } from './spawn-program.ts';
 
 /** The environment of a program: this process's, without the tenant's domain (a run that gives none has none), and the given variables. */
 export const programEnv = (variables: Record<string, string>) => ({
@@ -27,10 +24,7 @@ export function runProgram(
   program = 'import',
 ) {
   return new Promise<{ code: number; printed: Record<string, unknown>[] }>((resolve, reject) => {
-    const child = spawn(execPath, [`apps/trail/ops/${program}.ts`, ...argv], {
-      cwd: nextDir,
-      env: programEnv(variables),
-    });
+    const child = spawnProgram(`apps/trail/ops/${program}.ts`, argv, programEnv(variables));
     onTestFinished(() => {
       child.kill('SIGKILL');
     });
