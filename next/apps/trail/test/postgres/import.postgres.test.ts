@@ -66,7 +66,7 @@ describe('the ops program on a real server, with the roles of the compose file, 
       const imported = await ops(variables, [], exportLines);
       expect(imported).toMatchObject({
         code: 0,
-        printed: [{ imported: true, calls: 12, hourRows: 7 }],
+        printed: [{ imported: true, calls: 13, hourRows: 7 }],
       });
       expect(await ops(variables, [], exportLines)).toMatchObject({
         code: 1,
@@ -97,7 +97,7 @@ describe('the ops program on a real server, with the roles of the compose file, 
     try {
       expect(await runProgram(variables, [], exportLines)).toMatchObject({
         code: 0,
-        printed: [{ imported: true, calls: 12, hourRows: 7 }],
+        printed: [{ imported: true, calls: 13, hourRows: 7 }],
       });
       expect(await runProgram(variables, [], exportLines)).toMatchObject({
         code: 1,

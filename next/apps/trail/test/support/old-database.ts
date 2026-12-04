@@ -120,7 +120,7 @@ INSERT INTO mode_overrides (device_id, kind, from_at, to_at, mode, source, creat
   '2025-03-02T10:00:00Z', NULL),
  ('${oldDevices[0]?.id}', 'toggle', '2025-03-01T01:00:00Z', NULL, 'walking', 'api',
   '2025-03-02T11:00:00Z', '2025-03-02T12:00:00Z'),
- ('${oldDevices[2]?.id}', 'segment', '2025-03-01T02:00:00Z', '2025-03-01T02:30:00Z', 'driving', 'ui',
+ ('${oldDevices[2]?.id}', 'segment', '2025-03-01T02:00:00Z', '2025-03-01T02:30:00Z', 'car', 'ui',
   '2025-03-02T09:00:00Z', NULL);
 `;
 
