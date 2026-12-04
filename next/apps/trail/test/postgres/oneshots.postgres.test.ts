@@ -30,7 +30,7 @@ const marker = 'made-up-marker-of-the-log';
 
 beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), 'trail-oneshots-'));
-  server = await startServer(inject('owner'), inject('guard'), ['-c', 'log_statement=all']);
+  server = await startServer(inject('owner'), inject('guard'), 1, ['-c', 'log_statement=all']);
 });
 
 afterAll(async () => {

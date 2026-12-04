@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { exampleStream, looseText } from '../support/report-kit.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
-import { psql } from './psql.ts';
+import { createDatabase } from './budget.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
 import { runReportProcess } from './report-process.ts';
 
@@ -17,7 +17,7 @@ beforeAll(async () => {
 afterAll(() => rm(ledgerDirectory, { recursive: true, force: true }));
 
 test("as a process of its own, on a real server, with a tenant nobody has entered: standard output holds the input bytes and then the shadow's lines only, and the exit code says whether it answered", async () => {
-  await psql(server.containerId, 'create database report_process owner trail_owner');
+  await createDatabase(server.containerId, 'report_process');
   const variables = {
     ...variablesOf(server, 'report_process'),
     ...Object.fromEntries([['KEELWERK_LEDGER', join(ledgerDirectory, 'ledger.log')]]),
