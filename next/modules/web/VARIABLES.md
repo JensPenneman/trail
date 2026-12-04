@@ -43,3 +43,20 @@ says which of them a deployment sets. "Read by" names the unit of the new Trail 
 - NODE_ENV, LOG_LEVEL, LOAD_TEST, LAUNCHWAY_ENVIRONMENT: runtime, the image and the host decide.
 - PORT, HOST: runtime; the deployment reads `PORT` and `KEELWERK_HOST`.
 - WEB_DIST_DIR: runtime; the image holds the dashboard at one place (U01b).
+
+## Names of the old deployment file (`deploy/compose.yaml`)
+
+The same rule: nothing here says which of them a deployment sets.
+
+- POSTGRES_PASSWORD: carried. The new compose file takes it for the database's superuser (the app's own roles
+  have their own passwords).
+- TRUST_PROXY: carried as `TRAIL_TRUSTED_PROXIES`; PUBLIC_URL, ADDITIONAL_ORIGINS: carried (all above).
+- BACKUP_DIR, BACKUP_HOUR, BACKUP_KEEP_DAYS, BACKUP_KEEP_MONTHS, BACKUP_KEEP_YEARS, BACKUP_ON_START: not carried
+  by U01a. They belong to the old backup service; the new one is U19.
+- TZ: not carried. It set the old backup service's clock (U19 decides its own); the app's time zones are the
+  people's (`DEFAULT_TIMEZONE`, U05).
+- COMPOSE_PROFILES: not carried. It switched the old backup service on; the new compose file has no profiles.
+- TRAIL_DB_VOLUME: not carried. The new compose file names its own volume (`trail-next-db`).
+- TRAIL_IMAGE, PREDEPLOY_DUMP, LAUNCHWAY_PUBLIC_URL, LAUNCHWAY_COMMIT_SHA_SHORT: not carried. The old file's
+  local-run and pre-update-dump switches and the platform's own names; the new file tags its image with
+  `LAUNCHWAY_COMMIT_SHA_SHORT` and passes it as `GIT_SHA`.
