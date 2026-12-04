@@ -5,10 +5,13 @@ import { modules } from './modules.ts';
 /**
  * The app, the web module reading its settings from `variables`. The one rule over the general
  * endpoints: no action of any module, the framework's own included, is called there by an
- * anonymous or a signed-in caller or by a device token (a service principal) (that closes module-auth's public sign-up, login and password
- * reset). Trail's own routes (transport `web`) and the operator are the
- * only ways in; every check lives in the action a route calls. `perMinute` is the budget of a client
- * address for the API (600 unless a test lowers it).
+ * anonymous or a signed-in caller or by a device token (a service principal) (that closes
+ * module-auth's public sign-up, login and password reset). Trail's own routes (transport `web`)
+ * and the operator are the only ways in; every check lives in the action a route calls. The
+ * service principals of the modules themselves (`core.module`: the timers and reactions) are no
+ * caller at an endpoint and the rule leaves them out: a call with no transport counts as one, so
+ * no timer would ever run. `perMinute` is the budget of a client address for the API (600 unless
+ * a test lowers it).
  */
 export const trailOf = (
   variables: Readonly<Record<string, string | undefined>>,
@@ -25,6 +28,8 @@ export const trailOf = (
           effect: 'deny',
           principal: ['anonymous', 'user', 'service'],
           subject: { transports: ['http'] },
+          when: (ctx: { principal: { ref?: { resolver: string } | null } }) =>
+            ctx.principal.ref?.resolver !== 'core.module',
           actions: ['*'],
           reason:
             "Actions are called through Trail's own routes, never over the general endpoints.",

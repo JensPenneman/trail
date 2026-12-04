@@ -75,7 +75,7 @@ export const stayWalkStay: readonly Leg[] = [
 export const stayWalk: readonly Leg[] = stayWalkStay.slice(0, 2);
 
 /** What a test holds: the deployment, the cookie of each person and the shorthands of the journeys. */
-export async function transportWorld(s: Deployed) {
+export async function transportWorld(s: Pick<Deployed, 'operator' | 'web'>) {
   await s.operator('people.importPerson', {
     personId: bob.personId,
     email: bob.email,
