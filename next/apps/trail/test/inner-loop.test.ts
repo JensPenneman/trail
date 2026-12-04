@@ -124,6 +124,8 @@ test('the requeue program on imported history: it ends only when rows are proces
     hours: JSON.stringify(journeyHours(day, legs)),
   });
   expect(await w.counts()).toMatchObject({ dirtyRanges: 0, segmentDays: 0 });
+  // the queue is empty and nothing is processed: the status says what the queue alone does not
+  expect(await w.operator('processing.status', {})).toMatchObject({ staleDevices: 1 });
   const out: string[] = [];
   const err: string[] = [];
   // the deadline of the wait: a program that does not end within 100 pauses (500 seconds of the
@@ -145,7 +147,11 @@ test('the requeue program on imported history: it ends only when rows are proces
   );
   expect(err).toEqual([]);
   expect(code).toBe(0);
-  expect(JSON.parse(out[0] ?? '{}')).toMatchObject({ dirtyRanges: 0, dayMarks: 0 });
+  expect(JSON.parse(out[0] ?? '{}')).toMatchObject({
+    dirtyRanges: 0,
+    dayMarks: 0,
+    staleDevices: 0,
+  });
   // what the program called done is done
   expect((await w.shadow.rows('processing.processedHour', false)).length).toBeGreaterThan(24);
   expect(await w.counts()).toMatchObject({ dirtyRanges: 0, segmentDays: 2 });

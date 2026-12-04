@@ -19,6 +19,7 @@ const emptyReads = 3;
 
 interface Status {
   readonly dirtyRanges: number;
+  readonly staleDevices: number;
   readonly dayMarks: number;
   readonly [count: string]: unknown;
 }
@@ -28,8 +29,10 @@ interface Status {
  * processing): `[processing.requeueAll] [tracks.requeueDays]` names the steps (both, in that order,
  * when none is named), each called once as the operator; `--wait` then reads the queue (the
  * processing's dirty ranges and the tracks' live day marks) every {@link pauseMs} until both have
- * been empty {@link emptyReads} times in a row, so that the program ends only when nothing is left
- * to process. The queue is worked by the running app (this program's
+ * been empty {@link emptyReads} times in a row and, when processing's step ran, no device with
+ * hour rows is left whose last pass is older than the algorithms (`staleDevices`): the queue is
+ * empty also before the chains have run or when every one of them was refused, and the program
+ * must not end then. The queue is worked by the running app (this program's
  * own process only serves: with the app stopped a wait never ends; Ctrl-C ends it, and what is
  * queued stays queued). Safe to repeat: a day that is queued already is not queued twice, and a
  * run on a history that is processed queues the same work again and changes no row. Prints one
@@ -56,11 +59,18 @@ export async function runRequeue(
     const run = steps.filter((step) => named.length === 0 || named.includes(step));
     for (const step of run) await invoke(step, {});
     const status = async () => {
-      const ranges = (await invoke('processing.status', {})) as { dirtyRanges: number };
+      const ranges = (await invoke('processing.status', {})) as {
+        dirtyRanges: number;
+        staleDevices: number;
+      };
       const { dayMarks } = (await invoke('tracks.seedStatus', {})) as { dayMarks: number };
       return { ...ranges, dayMarks } as Status;
     };
-    const idle = (read: Status) => read.dirtyRanges === 0 && read.dayMarks === 0;
+    // processing's step is done when no device with hours is left whose last pass is older than
+    // the algorithms: an empty queue alone is also what a queue looks like before its chains ran
+    const passes = run.includes('processing.requeueAll');
+    const idle = (read: Status) =>
+      read.dirtyRanges === 0 && read.dayMarks === 0 && (!passes || read.staleDevices === 0);
     let now = await status();
     if (flags.includes('--wait')) {
       for (let empty = idle(now) ? 1 : 0; empty < emptyReads; ) {
