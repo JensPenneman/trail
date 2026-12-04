@@ -208,8 +208,6 @@ services:
     command: [*backup-script, predump, before-migration]
     # the image declares a volume at the cluster's directory: a tmpfs keeps it from making a nameless one
     tmpfs: [/tmp, /var/lib/postgresql]
-    # reads the ledger, which the app writes under its own user (the one thing added)
-    cap_add: [DAC_READ_SEARCH]
     volumes:
       - backups:/backups
       - ledger:/var/lib/keelwerk/ledger:ro
@@ -288,7 +286,6 @@ services:
     entrypoint: ["sh", "-c"]
     command: [*backup-script, backup, daily]
     tmpfs: [/tmp, /var/lib/postgresql]
-    cap_add: [DAC_READ_SEARCH]
     volumes:
       - backups:/backups
       - ledger:/var/lib/keelwerk/ledger:ro

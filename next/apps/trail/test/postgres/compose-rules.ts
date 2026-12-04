@@ -33,7 +33,7 @@ const project = 'launchway-trail-next';
 const databaseAlias = 'trail-next-db';
 /** What the database keeps of the capabilities (the rest are dropped): what the image's entrypoint and initdb need. */
 const databaseCapabilities = ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETGID', 'SETUID'];
-/** The services that dump: they keep the one capability that reads the ledger the app wrote, and only they hold the dump variables. */
+/** The services that dump: they add no capability (the ledger the app wrote is world-readable), and only they hold the dump variables. */
 const dumpers = ['predump', 'backup'];
 /** The mode of the dump script each dumping service runs (its last argument). */
 const dumpModes: Readonly<Record<string, string>> = {
@@ -194,9 +194,7 @@ export function violations(config: ComposeConfig, text: string): string[] {
     if (service.cap_drop?.join() !== 'ALL') found.push(`${name} drops no capability`);
     if (
       JSON.stringify(service.cap_add ?? []) !==
-      JSON.stringify(
-        name === 'db' ? databaseCapabilities : dumpers.includes(name) ? ['DAC_READ_SEARCH'] : [],
-      )
+      JSON.stringify(name === 'db' ? databaseCapabilities : [])
     )
       found.push(`${name} adds the capabilities ${(service.cap_add ?? []).join()}`);
     if (service.oom_score_adj !== 1000) found.push(`${name} has no OOM score adjustment of 1000`);
