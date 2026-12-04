@@ -38,6 +38,24 @@ describe("the import", () => {
     expect(error).toMatchObject({ message: "import", counts: { lines } });
   });
 
+  it("runs the import with an old-generation limit of 256 MiB", async () => {
+    const base = standIn(shadowAnswer(says({ end })));
+    const seen: string[][] = [];
+    const exec: Exec = {
+      ...base.exec,
+      pipe: async (_first, second) => {
+        seen.push(second);
+        return [done(), done(says({ end }).imported)];
+      },
+    };
+    await importStep.run(testEnv(exec).env, signal);
+    expect(seen[0]?.slice(-3)).toEqual([
+      "node",
+      "--max-old-space-size=256",
+      "apps/trail/ops/import.ts",
+    ]);
+  });
+
   it("fails by the import, with its exit code, when the app ends before the reader has", async () => {
     const base = standIn(shadowAnswer(says({ end })));
     const exec: Exec = {

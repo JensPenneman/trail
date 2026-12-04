@@ -9,6 +9,9 @@ import { type Env, Fail, type Step } from "./step.ts";
 import { baseOf, hourly } from "./uploads.ts";
 import { sql } from "./writer.ts";
 
+/** The import runs beside the server in the app's container: its old generation is capped, not left to what Node derives from the container's cap. */
+const importCommand = ["node", "--max-old-space-size=256", "apps/trail/ops/import.ts"];
+
 /** Per kind: lines and bytes (with the newline). Read from the file in the volume by a container of production's database image. */
 const awk =
   '{ k = $3; gsub(/[",]/, "", k); n[k]++; b[k] += length($0) + 1 } END { for (k in n) print k, n[k], b[k] }';
@@ -124,7 +127,7 @@ export const importStep: Step = {
         volumes: [["t24-export", "/export", true]],
         command: ["cat", "/export/export.jsonl"],
       },
-      { container: shadow.app, command: ["node", "apps/trail/ops/import.ts"] },
+      { container: shadow.app, command: importCommand },
       { signal },
     );
     const seconds = (env.now() - started) / 1000;
