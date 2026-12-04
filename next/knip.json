@@ -12,6 +12,7 @@
         "ops/report.ts",
         "ops/import.ts",
         "ops/pass.ts",
+        "ops/sign-in-link.ts",
         "ops/proof.ts",
         "ops/sync.ts",
         "ops/setup.ts"
