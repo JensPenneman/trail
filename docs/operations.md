@@ -1308,6 +1308,24 @@ The three tables stay and the earlier version ignores them. In this order:
 3. `trail mirror on`, and only after it seed the shadow anew (a seed made
    before `on` misses what lands in between, and nothing marks that).
 
+## The comparer's status
+
+When the judge's `summary` shows `stateLost` with an hour and says an every-day
+comparison is owed, a file it keeps was lost at that hour: every day not yet decided
+then is marked `state-lost` and never reads clean, and the status keeps the hour.
+Start `compare-task.ps1 -EveryDay` by hand, by day (no task runs it). The note
+leaves the status when an every-day comparison has completed with the result
+`compared`, whether or not it left a device lagging (what it leaves lagging is
+still owed), and also when that comparison itself found the loss; a run that
+was ended before it replaced the status clears nothing. A start of the task that
+finds another run live writes `busy: code 3` to `runs.log` and ends at once;
+the judge counts that line as no run. At every run, with or without a loss, a
+day's file that is gone or cannot be read, or that is missing between the last
+decided day and a later day on file, is written again as not comparable (cause
+`day-file`), never clean and never decided anew, and the status's counters and
+list are counted again over the days' files. A run that decides more than one day
+writes their files in ascending order of day.
+
 ## Request latency
 
 Every request's line in the app's log carries its route pattern (`route`),

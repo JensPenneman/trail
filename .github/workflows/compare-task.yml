@@ -1,0 +1,38 @@
+# The comparer's task script (tools/compare/compare-task.ps1) is a Windows PowerShell 5.1 script that runs on
+# the home server; nothing else in the repository parses or runs it. This workflow parses it and runs every
+# mode of it under Windows PowerShell 5.1 (`shell: powershell`) on GitHub's Windows runner, against a stand-in
+# for docker (tools/compare/test/stand-in): no container, no server and no secret is involved. Only a pull
+# request that touches tools/compare/ starts it, and the job has no permission.
+name: Compare task
+
+on:
+  pull_request:
+    paths:
+      - "tools/compare/**"
+
+permissions: {}
+
+concurrency:
+  group: compare-task-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-powershell:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Parse the task script
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          $errors = $null
+          [void][Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path tools/compare/compare-task.ps1).Path, [ref]$null, [ref]$errors)
+          $errors | ForEach-Object { Write-Host "$($_.Extent.StartLineNumber): $($_.Message)" }
+          if ($errors.Count -gt 0) { exit 1 }
+      - name: Run every mode against the stand-in
+        shell: powershell
+        run: ./tools/compare/test/stand-in/run-modes.ps1
