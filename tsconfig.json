@@ -19,6 +19,7 @@
     "tools/load/lib/**/*.js",
     "tests/**/*.ts",
     "tools/compare/**/*.ts",
+    "tools/rehearsal/**/*.ts",
     "*.config.ts",
     "*.config.mjs",
     "vitest.shared.ts",

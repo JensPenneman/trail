@@ -1,0 +1,40 @@
+# The rehearsal's override of the shadow's compose file (next/.launchway/compose.yaml), run as the
+# project t24-rehearsal: `docker compose -p t24-rehearsal -f <that file> -f this file ...`. It sets the
+# rehearsal's own image tag on the three services that run it, names the database volume (made by the
+# rehearsal's script, labelled with its owner), joins `app` to the internal network t24-proxy under the
+# Studio's own alias, and labels everything that compose makes with its owner. T24_TAG and T24_PART come
+# from the script's environment.
+
+x-owner: &owner
+  t24-rehearsal-owner: ${T24_PART:?set T24_PART}
+
+services:
+  app:
+    image: t24-next:${T24_TAG:?set T24_TAG}
+    labels: *owner
+    networks:
+      proxy:
+        aliases: [t24-shadow]
+  migrate:
+    image: t24-next:${T24_TAG:?set T24_TAG}
+    labels: *owner
+  setup:
+    image: t24-next:${T24_TAG:?set T24_TAG}
+    labels: *owner
+  db:
+    labels: *owner
+  roles:
+    labels: *owner
+
+networks:
+  backend:
+    labels: *owner
+  proxy:
+    external: true
+    name: t24-proxy
+
+volumes:
+  db:
+    name: t24-shadow-db
+  ledger:
+    labels: *owner
