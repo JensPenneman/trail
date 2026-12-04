@@ -6,6 +6,7 @@
  * Made-up positions only. Never run in the check: its figures depend on the machine.
  */
 import { journeyHours } from '../support/journey.ts';
+import { madeUpHours } from '../support/made-up-hours.ts';
 import type { Call } from '../support/seed-device.ts';
 
 const hourMs = 3_600_000;
@@ -22,20 +23,20 @@ const hourText = (hour: number) => new Date(begin + hour * hourMs).toISOString()
 const at = (hour: number, tail: string) => `${hourText(hour)}${tail}`;
 
 /** One made-up Overland record with the properties a phone sends (about 400 bytes stored). */
-const feature = (when: number) =>
+const feature = (when: number, place?: { lat: number; lon: number; speed: number }) =>
   ({
     type: 'Feature',
-    geometry: { type: 'Point', coordinates: [10.0001, 20.0001] },
+    geometry: { type: 'Point', coordinates: [place?.lon ?? 10.0001, place?.lat ?? 20.0001] },
     properties: Object.fromEntries([
       ['timestamp', new Date(when).toISOString()],
       ['altitude', 21.4],
-      ['speed', 0.1],
+      ['speed', place?.speed ?? 0.1],
       ['horizontal_accuracy', 8.5],
       ['vertical_accuracy', 6.1],
       ['course', 0],
       ['course_accuracy', 20],
       ['speed_accuracy', 1.5],
-      ['motion', ['stationary']],
+      ['motion', [(place?.speed ?? 0) > 3 ? 'automotive' : 'stationary']],
       ['battery_level', 0.82],
       ['battery_state', 'unplugged'],
       ['wifi', 'MadeUpNet-5G'],
@@ -66,6 +67,7 @@ export interface Seeded {
  */
 export async function seedWorstCase(
   call: Call,
+  moving: boolean,
   ids: { personId: string; deviceId: string },
   tokenHash: string,
   segments: () => Promise<{ kind: string; startT: number; endT: number }[]>,
@@ -105,15 +107,36 @@ export async function seedWorstCase(
       candidate.endT >= (begin + (window.to + 20) * hourMs) / 1000,
   );
   if (stop === undefined) throw new Error('no stop runs 20 hours out of the window on each side');
+  // With `moving` the hours of the window hold the day of `made-up-hours.ts` (drives between its
+  // places, over the tiles of the map import) instead of the stop's own place.
+  const day = moving
+    ? madeUpHours(
+        at(window.from, ':00:00.000Z'),
+        window.to - window.from + 1,
+        (window.to - window.from + 1) * (perHourInWindow - 360),
+      )
+    : [];
   // The phone's buffered positions arrive in the same hours: one upload an hour.
   for (let hour = first; hour <= last; hour += 1) {
     const inWindow = hour >= window.from && hour <= window.to;
     const count = (inWindow ? perHourInWindow : perHourAround) - 360;
     const base = begin + hour * hourMs;
+    const placed = moving && inWindow ? day[hour - window.from] : undefined;
+    const locations =
+      placed === undefined
+        ? extraSeconds(count).map((second) => feature(base + second * 1000))
+        : (
+            JSON.parse(placed.content).positions as {
+              recordedAt: string;
+              lat: number;
+              lon: number;
+              speed: number;
+            }[]
+          ).map((position) => feature(Date.parse(position.recordedAt), position));
     await call('tracks.ingest', {
       ...ids,
       payload: JSON.stringify({
-        locations: extraSeconds(count).map((second) => feature(base + second * 1000)),
+        locations,
       }),
       receivedAt: Temporal.Instant.from('2026-12-05T00:00:00.000Z'),
     });

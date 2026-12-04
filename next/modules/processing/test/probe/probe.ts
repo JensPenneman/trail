@@ -84,16 +84,49 @@ const segments = async () => {
     { readOnly: true },
   );
   return days.flatMap(
-    (row) => JSON.parse(String(row.content)) as { kind: string; startT: number; endT: number }[],
+    (row) =>
+      JSON.parse(String(row.content)) as {
+        kind: string;
+        startT: number;
+        endT: number;
+        features: { wayKinds: unknown };
+      }[],
   );
 };
 const worst = env('P0_SCENARIO') === 'worst';
+/** The tiles of the day's route (home, work, lunch, gym), as dense as asked; the sizes, or nothing when none are asked for. */
+async function importTiles() {
+  const tileWays = Number(env('P0_TILE_WAYS'));
+  if (!(tileWays > 0)) return undefined;
+  let tileBytes = 0;
+  let largestTileBytes = 0;
+  const wanted = rowsOf(
+    tilesCovering([-1500, 8000], [-1500, 7000]).map(([x, y]) => ({
+      key: `14/${x}/${y}`,
+      ways: denseWays(x, y, tileWays, Number(env('P0_TILE_VERTICES')), 1),
+    })),
+    (text) => createHash('sha256').update(text).digest('hex'),
+  );
+  for (const row of wanted) {
+    tileBytes += row.content.length;
+    largestTileBytes = Math.max(largestTileBytes, row.content.length);
+    await call('processing.importMapTiles', { rows: JSON.stringify([row]) });
+  }
+  return { tileBytes, largestTileBytes };
+}
 
 try {
   if (phase === 'seed' && worst) {
     // The device's token hash is made up: the worst case only needs one that exists.
-    const seeded = await seedWorstCase(call, ids, 'a'.repeat(64), segments);
-    print({ backendId: runtime.backendId, tenantId: runtime.tenants.acme.id, ...ids, ...seeded });
+    const tiles = await importTiles();
+    const seeded = await seedWorstCase(call, tiles !== undefined, ids, 'a'.repeat(64), segments);
+    print({
+      backendId: runtime.backendId,
+      tenantId: runtime.tenants.acme.id,
+      tiles,
+      ...ids,
+      ...seeded,
+    });
   } else if (phase === 'seed') {
     const hours = Number(env('P0_HOURS'));
     const start = '2026-12-01T00:00:00.000Z';
@@ -107,29 +140,9 @@ try {
     const bytes = rows.reduce((sum, row) => sum + Buffer.byteLength(row.content), 0);
     const end = new Date(Date.parse(start) + hours * 3_600_000 - 1000).toISOString();
     await seedDevice(call, ids, rows, { from: start, to: end });
-    // the tiles of the day's route (home, work, lunch, gym), as dense as asked
-    const tileWays = Number(env('P0_TILE_WAYS'));
-    let tileBytes = 0;
-    let largestTileBytes = 0;
-    if (tileWays > 0) {
-      const covering = tilesCovering([-1500, 8000], [-1500, 7000]);
-      const wanted = rowsOf(
-        covering.map(([x, y]) => ({
-          key: `14/${x}/${y}`,
-          ways: denseWays(x, y, tileWays, Number(env('P0_TILE_VERTICES')), 1),
-        })),
-        (text) => createHash('sha256').update(text).digest('hex'),
-      );
-      for (let at = 0; at < wanted.length; at += 1) {
-        const row = wanted[at];
-        if (row === undefined) continue;
-        tileBytes += row.content.length;
-        largestTileBytes = Math.max(largestTileBytes, row.content.length);
-        await call('processing.importMapTiles', { rows: JSON.stringify([row]) });
-      }
-    }
+    const tiles = await importTiles();
     print({
-      tiles: tileWays > 0 ? { tileBytes, largestTileBytes } : undefined,
+      tiles,
       backendId: runtime.backendId,
       tenantId: runtime.tenants.acme.id,
       hours,
@@ -160,7 +173,16 @@ try {
       const status = (await call('processing.status', {})) as { dirtyRanges: number };
       if (status.dirtyRanges === 0 || passes.length > 50 || worst) break;
     }
+    // The worst case says what the pass made of its moves (after the figures were taken).
+    const made = worst ? await segments() : [];
+    const moves = made.filter((segment) => segment.kind === 'move');
     print({
+      moves: worst
+        ? {
+            all: moves.length,
+            mapped: moves.filter((move) => move.features.wayKinds !== null).length,
+          }
+        : undefined,
       node: process.version,
       heapLimitMiB: mib(getHeapStatistics().heap_size_limit),
       before,
