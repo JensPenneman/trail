@@ -33,7 +33,8 @@
   "dependencies": {
     "@keelwerk/core": "0.3.0",
     "@trail-next/module-devices": "workspace:*",
-    "@trail-next/module-people": "workspace:*"
+    "@trail-next/module-people": "workspace:*",
+    "@trail-next/pipeline": "workspace:*"
   },
   "devDependencies": {
     "@keelwerk/module-auth": "0.3.0",
