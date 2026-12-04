@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Exec, Run } from "../exec.ts";
 import { names } from "../names.ts";
-import { build } from "../prepare.ts";
+import { build, source } from "../prepare.ts";
 import { limited } from "../step.ts";
 import { removeOut, standIn, testEnv } from "./support/standin.ts";
 
@@ -59,5 +59,22 @@ describe("the first step", () => {
     expect(await hanging.promise).toBeDefined();
     pass(build.limitS * 1000);
     await expect(running).rejects.toMatchObject({ message: "limit", counts: { limitS: 3600 } });
+  });
+});
+
+describe("the second step", () => {
+  it("makes t24-proxy, the stand-in for the platform's network, an internal network", async () => {
+    // the creation of the volumes fails, so the step ends right after the networks and volumes are made
+    const base = standIn((args) => (args[0] === "volume" ? { code: 1 } : undefined));
+    const { env } = testEnv(base.exec);
+    await expect(source.run(env, signal)).rejects.toMatchObject({ message: "create" });
+    const created = base.calls
+      .map(({ args }) => args)
+      .filter(([noun, verb]) => noun === "network" && verb === "create")
+      .map((args) => ({ name: args.at(-1), internal: args.includes("--internal") }));
+    expect(created).toEqual([
+      { name: "t24-net", internal: false },
+      { name: "t24-proxy", internal: true },
+    ]);
   });
 });

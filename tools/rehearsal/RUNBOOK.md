@@ -6,9 +6,18 @@ Two scripts, `part-a.ts` (part A) and `part-b.ts` (part B, which carries B9, the
 
 ## Before a part
 
-- The gate: no Trail check is running on the machine; Docker has 30 GB free (read by the first step); no container, volume, network or image of the rehearsal's names exists (`names.ts` is the whole list; the first step refuses when any is there).
+- The gate: no Trail check is running on the machine; Docker has 30 GiB free (read by the first step); no container, volume, network or image of the rehearsal's names exists (`names.ts` is the whole list; the first step refuses when any is there).
+- The free space: the first step (`build`) runs a throwaway container of production's database image and reads the free space of its root file system (`df -Pk /`, fourth column, in KiB), which is the free space of Docker's own disk; below 30 GiB (31,457,280 KiB) it fails with `disk`.
 - The counts file lies outside the repository (`--counts <file>`, JSON: see `counts.ts` for the members). The results folder is new (`--out <folder>`: the first step refuses a folder that holds files); each part writes into `<folder>/<part>/`.
 - Part B's step `later` needs `--later <checkout>`: the commit's checkout plus one migration, prepared by hand; `erase` and `teardown` need it too, so that they find the later image. `--tree <checkout>` names the shadow's code when it is not this repository's own; `later` refuses when the running app is not built from it.
+
+## A small run
+
+`counts.smoke.json` is a made-up set for a run that proves the steps before real size: 60 days, 200 positions and a few visits, trips and log rows. Its `end` must be at most seven days before the run, and its days must reach back past the last clock change of its zone (60 days do until 24 Dec 2026; a later run needs a copy with more days). The file is copied outside the repository with `end` set from the machine's clock, and part A runs from the copy, one step per call as below (`<folder>` is new):
+
+`sed "s/\"end\": \"[^\"]*\"/\"end\": \"$(date -u +%Y-%m-%dT00:00:00.000Z)\"/" tools/rehearsal/counts.smoke.json > <folder>/counts.json`
+
+`node tools/rehearsal/part-a.ts run <step> --counts <folder>/counts.json --out <folder>/out`
 
 ## One step
 

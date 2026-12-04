@@ -6,7 +6,7 @@ import { type Env, Fail, type Step } from "./step.ts";
 import { baseOf } from "./uploads.ts";
 
 const gib = 1024 * 1024;
-/** Docker's free disk the part needs (assumed 30 GB; read here, before anything is created). */
+/** Docker's free disk the part needs (assumed 30 GiB; read here, before anything is created). */
 const freeKb = 30 * gib;
 
 export const waitFor = async (
