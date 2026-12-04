@@ -14951,6 +14951,270 @@
       "errors": [],
       "execution": "sync",
       "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "personId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "per",
+            "tag": 1,
+            "target": "people.person"
+          },
+          "rows": {
+            "access": "read-write",
+            "kind": "text",
+            "maxLength": 16777216,
+            "optional": false,
+            "personal": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-MkSslWMMF4uXMZt6kn3vNgeOB3IoHCdhk-u-DBtYUrw",
+      "instance": false,
+      "kind": "command",
+      "module": "processing",
+      "mount": "module",
+      "name": "importModeOverrides",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "processing.importModeOverrides",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "kind": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": false,
+            "tag": 2,
+            "values": [
+              "live",
+              "repair",
+              "backfill"
+            ]
+          },
+          "rangeFrom": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 3
+          },
+          "rangeTo": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 4
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-UaYnDJb1JWus4IRSi1F1RqYMzIh-9tInR6E9AhqpSMg",
+      "instance": false,
+      "kind": "command",
+      "module": "processing",
+      "mount": "module",
+      "name": "markDirty",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "processing.markDirty",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "limit": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 1000,
+            "min": 1,
+            "optional": true,
+            "tag": 2,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-tSHfrpYavAI83d3wnmhPD17ec2g65WCUH15plk7PmDA",
+      "instance": false,
+      "kind": "command",
+      "module": "processing",
+      "mount": "module",
+      "name": "pass",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "daysWritten": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 5,
+            "wide": false
+          },
+          "dirtyRows": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          },
+          "hoursRead": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 2,
+            "wide": false
+          },
+          "hoursWritten": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 4,
+            "wide": false
+          },
+          "points": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 3,
+            "wide": false
+          },
+          "segments": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 6,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-Ra7V4X0MugHTmfQ7T6LQEAtIeafp90ZLonR74zvVcz0",
+      "ref": "processing.pass",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "inputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "instance": false,
+      "kind": "query",
+      "module": "processing",
+      "mount": "module",
+      "name": "status",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "dirtyRanges": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 4,
+            "wide": false
+          },
+          "modeOverrides": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          },
+          "processedHours": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 2,
+            "wide": false
+          },
+          "segmentDays": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 3,
+            "wide": false
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-utifu9MNXntvLu1lqSjX0UU1NH0J01JY-SBfDV3dpeY",
+      "ref": "processing.status",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
       "idempotent": true,
       "input": {
         "access": "read-write",
@@ -17678,6 +17942,521 @@
           "kind": "instant",
           "optional": true
         },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "drg",
+          "target": "processing.dirtyRange"
+        },
+        "kind": {
+          "access": "read-write",
+          "kind": "enum",
+          "optional": false,
+          "tag": 3,
+          "values": [
+            "live",
+            "repair",
+            "backfill"
+          ]
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "rangeFrom": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 4
+        },
+        "rangeTo": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 5
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "processing",
+      "name": "dirtyRange",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "drg",
+      "ref": "processing.dirtyRange",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "fromAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 5
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "mov",
+          "target": "processing.modeOverride"
+        },
+        "kind": {
+          "access": "read-write",
+          "kind": "enum",
+          "optional": false,
+          "tag": 4,
+          "values": [
+            "segment",
+            "toggle"
+          ]
+        },
+        "madeAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 9
+        },
+        "mode": {
+          "access": "read-write",
+          "kind": "enum",
+          "optional": false,
+          "tag": 7,
+          "values": [
+            "stationary",
+            "walking",
+            "running",
+            "cycling",
+            "car",
+            "bus",
+            "tram",
+            "metro",
+            "train",
+            "boat",
+            "plane"
+          ]
+        },
+        "month": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 7,
+          "optional": false,
+          "personal": true,
+          "tag": 3
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "revokedAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": true,
+          "personal": true,
+          "tag": 10
+        },
+        "source": {
+          "access": "read-write",
+          "kind": "enum",
+          "optional": false,
+          "tag": 8,
+          "values": [
+            "ui",
+            "api",
+            "mcp"
+          ]
+        },
+        "toAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": true,
+          "personal": true,
+          "tag": 6
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "chain",
+      "module": "processing",
+      "name": "modeOverride",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "mov",
+      "ref": "processing.modeOverride",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "content": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": false,
+          "personal": true,
+          "tag": 4
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "hour": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 40,
+          "optional": false,
+          "personal": true,
+          "tag": 3
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "prh",
+          "target": "processing.processedHour"
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "processing",
+      "name": "processedHour",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "prh",
+      "ref": "processing.processedHour",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "averaged": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 2,
+          "wide": false
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "pst",
+          "target": "processing.processingState"
+        },
+        "inferred": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 4,
+          "wide": false
+        },
+        "lastPassAt": {
+          "access": "read-write",
+          "kind": "instant",
+          "optional": false,
+          "personal": true,
+          "tag": 5
+        },
+        "mapped": {
+          "access": "read-write",
+          "kind": "integer",
+          "optional": false,
+          "tag": 3,
+          "wide": false
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "processing",
+      "name": "processingState",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "pst",
+      "ref": "processing.processingState",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
+        "content": {
+          "access": "read-write",
+          "kind": "text",
+          "optional": false,
+          "personal": true,
+          "tag": 4
+        },
+        "createdAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "day": {
+          "access": "read-write",
+          "kind": "text",
+          "maxLength": 40,
+          "optional": false,
+          "personal": true,
+          "tag": 3
+        },
+        "deviceId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "dev",
+          "tag": 2,
+          "target": "devices.device"
+        },
+        "id": {
+          "access": "read",
+          "kind": "id",
+          "optional": false,
+          "prefix": "sgd",
+          "target": "processing.segmentDay"
+        },
+        "personId": {
+          "access": "read-write",
+          "kind": "ref",
+          "optional": false,
+          "prefix": "per",
+          "tag": 1,
+          "target": "people.person"
+        },
+        "updatedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": false
+        },
+        "version": {
+          "access": "read",
+          "kind": "integer",
+          "optional": false,
+          "wide": false
+        }
+      },
+      "generated": [],
+      "history": "state",
+      "module": "processing",
+      "name": "segmentDay",
+      "origin": {},
+      "page": {
+        "defaultSize": 50,
+        "defaultSort": [
+          {
+            "direction": "asc",
+            "field": "id"
+          }
+        ],
+        "maxSize": 500,
+        "sortable": [
+          "createdAt",
+          "deviceId",
+          "id",
+          "updatedAt"
+        ]
+      },
+      "prefix": "sgd",
+      "ref": "processing.segmentDay",
+      "relations": {},
+      "tenancy": "tenant"
+    },
+    {
+      "fields": {
+        "archivedAt": {
+          "access": "read",
+          "kind": "instant",
+          "optional": true
+        },
         "counts": {
           "access": "read-write",
           "kind": "text",
@@ -18987,6 +19766,31 @@
       "name": "timeZoneChanged"
     },
     {
+      "entity": "processing.modeOverride",
+      "generated": true,
+      "name": "archived"
+    },
+    {
+      "entity": "processing.modeOverride",
+      "generated": true,
+      "name": "changed"
+    },
+    {
+      "entity": "processing.modeOverride",
+      "generated": true,
+      "name": "created"
+    },
+    {
+      "entity": "processing.modeOverride",
+      "generated": true,
+      "name": "erased"
+    },
+    {
+      "entity": "processing.modeOverride",
+      "generated": true,
+      "name": "restored"
+    },
+    {
       "entity": "tracks.logEntry",
       "generated": true,
       "name": "archived"
@@ -19097,7 +19901,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-cH1VaUtCjR9nWJa7fZ-7yhDhWGHNaPpW79QNwvs-Iik",
+  "hash": "sha256-miDrHG_tFzWM3XX981vAOWA4tEAWBg-48r4-1Fzw1Q4",
   "modules": [
     {
       "id": "auth",
@@ -19113,6 +19917,10 @@
     },
     {
       "id": "people",
+      "version": "0.1.0"
+    },
+    {
+      "id": "processing",
       "version": "0.1.0"
     },
     {

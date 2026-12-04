@@ -1,55 +1,55 @@
-import type { DecideContext, Draft, Gen, Id } from '@keelwerk/core';
+import type { DecideContext, Draft, EffectDraft, Gen, Id } from '@keelwerk/core';
 import { defaultProcessingConfig } from '@trail-next/pipeline/processing/processing-config';
 import { processingVersions } from '@trail-next/pipeline/processing/processing-version';
 import { runPipeline } from '@trail-next/pipeline/processing/run-pipeline';
 import type { ProcessingBase } from '../base.ts';
+import { armPass } from './arm-pass.ts';
 import { chunksOf } from './chunks-of.ts';
 import { frameLimit } from './frame-limit.ts';
 import { hoursBetween } from './hours-between.ts';
 import { hoursPerLoad } from './hours-per-load.ts';
+import { overridesOf } from './overrides-of.ts';
 import { noPass, type PassCounts } from './pass-counts.ts';
 import { randomRowId } from './random-row-id.ts';
-import { rawPointsOf } from './raw-points-of.ts';
+import { readWindow } from './read-window.ts';
 import { rowsOfResult } from './rows-of-result.ts';
+import { noTiles } from './tile-source.ts';
 
 /**
  * One pass over one device, in the one unit of the caller: it takes the device's dirty rows (at
- * most 1,000), reads the hour rows of the range they span, runs the pipeline over all of it (no
- * map data, no visits, trips or corrections yet), replaces the processed hours and segment days
- * of the range whole (a row that is no longer needed is overwritten, then archived, so that its
- * place is free), archives the dirty rows it took and writes the device's state.
+ * most `limit`, 1,000 by default), reads the hour rows of the range they span a few at a time
+ * (`readWindow`), runs the pipeline over the points, visits, trips and corrections of the range
+ * (no map data yet), replaces the processed hours and segment days of the range whole (a row that is
+ * no longer needed is overwritten, then archived, so that its place is free), archives the dirty
+ * rows it took and writes the device's state. A dirty row written after it took its own stays for
+ * the next pass; when `limit` rows were taken more may wait, and it arms the next pass.
  */
 export function* runPass(
   ctx: DecideContext<ProcessingBase>,
   deviceId: Id<'devices.device'>,
-): Gen<{ events: Draft[]; counts: PassCounts }> {
+  limit = frameLimit,
+): Gen<{ events: Draft[]; effects: EffectDraft[]; counts: PassCounts }> {
   const device = yield* ctx.load.devices.device.byId(deviceId);
-  const dirty = yield* ctx.load.processing.dirtyRange.many({
-    where: { deviceId },
-    limit: frameLimit,
-  });
-  if (device === undefined || dirty.length === 0) return { events: [], counts: noPass };
+  const dirty = yield* ctx.load.processing.dirtyRange.many({ where: { deviceId }, limit });
+  if (device === undefined || dirty.length === 0)
+    return { events: [], effects: [], counts: noPass };
   const owner = { personId: device.personId, deviceId };
   const from = Math.min(...dirty.map((row) => row.rangeFrom.epochMilliseconds)) / 1000;
   const to = Math.max(...dirty.map((row) => row.rangeTo.epochMilliseconds)) / 1000;
   const keys = hoursBetween(from, to);
   const days = [...new Set(keys.map((key) => key.slice(0, 10)))];
 
-  const { trackHour } = ctx.load.tracks;
+  const records = yield* readWindow(ctx, deviceId, keys);
   const { processedHour, segmentDay } = ctx.load.processing;
-  const [read, hoursStored, daysStored, state] = yield* ctx.all([
+  const overrides = yield* overridesOf(ctx, deviceId, from, to);
+  const [hoursStored, daysStored, state] = yield* ctx.all([
     ctx.all(
-      chunksOf(keys).map((hour) =>
-        trackHour.many({ where: { deviceId, hour: { in: hour } }, limit: hoursPerLoad }),
-      ),
-    ),
-    ctx.all(
-      chunksOf(keys).map((hour) =>
+      chunksOf(keys, hoursPerLoad).map((hour) =>
         processedHour.many({ where: { deviceId, hour: { in: hour } }, limit: hoursPerLoad }),
       ),
     ),
     ctx.all(
-      chunksOf(days).map((day) =>
+      chunksOf(days, hoursPerLoad).map((day) =>
         segmentDay.many({ where: { deviceId, day: { in: day } }, limit: hoursPerLoad }),
       ),
     ),
@@ -57,15 +57,14 @@ export function* runPass(
       deviceId as string as Id<'processing.processingState'>,
     ),
   ]);
-  const hourRows = read.flat();
-  const points = rawPointsOf(hourRows.map((row) => row.content));
+  const tiles = noTiles;
   const result = runPipeline(
-    points,
-    [],
-    { trips: [], overrides: [], map: null, available: new Set() },
+    records.points,
+    records.visits,
+    { trips: records.trips, overrides, map: tiles.map, available: tiles.available },
     defaultProcessingConfig,
   );
-  const wanted = rowsOfResult(result);
+  const wanted = rowsOfResult(result, deviceId);
 
   const events: Draft[] = [];
   const writes = ctx.write.processing;
@@ -112,7 +111,8 @@ export function* runPass(
     );
   }
   for (const row of dirty) events.push(writes.dirtyRange.archive(row));
-  const versions = { ...processingVersions, lastPassAt: ctx.clock.now() };
+  const now = ctx.clock.now();
+  const versions = { ...processingVersions, lastPassAt: now };
   events.push(
     state === undefined
       ? writes.processingState.create({
@@ -124,10 +124,11 @@ export function* runPass(
   );
   return {
     events,
+    effects: dirty.length === limit ? [armPass(deviceId, now, undefined)] : [],
     counts: {
       dirtyRows: dirty.length,
-      hoursRead: hourRows.length,
-      points: points.length,
+      hoursRead: records.hours,
+      points: records.points.length,
       hoursWritten: wanted.hours.size,
       daysWritten: wanted.days.size,
       segments: result.segments.length,

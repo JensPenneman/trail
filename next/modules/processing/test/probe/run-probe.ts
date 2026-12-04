@@ -1,5 +1,5 @@
 /*
- * Probe P0, the driver: `node run-probe.ts <hours> <points>` on this machine, through the test lock.
+ * Probe P0, the driver: `node run-probe.ts <hours> <points> [bytes a position]` on this machine, through the test lock.
  * It starts a throwaway PostgreSQL container (the image of the shadow's compose file, data on tmpfs,
  * reachable on the loopback address only, labelled with this process), makes the two roles and a
  * database, seeds made-up hour rows (probe.ts seed), runs ONE pass in a container of the app's
@@ -13,7 +13,7 @@ import process, { env as hostEnv } from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const print = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`);
-const [hours = '36', total = '83000'] = process.argv.slice(2);
+const [hours = '36', total = '83000', positionBytes = '0'] = process.argv.slice(2);
 const owner = String(process.pid);
 const nextDir = fileURLToPath(new URL('../../../../', import.meta.url));
 const probe = 'modules/processing/test/probe/probe.ts';
@@ -148,6 +148,7 @@ grant connect on database probe to trail_app;`,
     ...Object.fromEntries([
       ['P0_HOURS', hours],
       ['P0_TOTAL', total],
+      ['P0_POSITION_BYTES', positionBytes],
     ]),
   });
   const passEnv = {

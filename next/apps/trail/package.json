@@ -9,6 +9,7 @@
     "@keelwerk/module-auth": "0.3.0",
     "@trail-next/module-devices": "workspace:*",
     "@trail-next/module-people": "workspace:*",
+    "@trail-next/module-processing": "workspace:*",
     "@trail-next/module-tracks": "workspace:*",
     "@trail-next/module-web": "workspace:*",
     "pg": "8.23.1"

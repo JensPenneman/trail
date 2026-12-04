@@ -3554,6 +3554,89 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "text",
+          "name": "rows",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.importModeOverrides",
+      "route": "call processing.importModeOverrides",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "range-from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "range-to",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.markDirty",
+      "route": "call processing.markDirty",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.pass",
+      "route": "call processing.pass",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.status",
+      "route": "call processing.status",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "list",
           "name": "device-ids",
           "required": true
@@ -3802,5 +3885,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-cH1VaUtCjR9nWJa7fZ-7yhDhWGHNaPpW79QNwvs-Iik"
+  "surface": "sha256-miDrHG_tFzWM3XX981vAOWA4tEAWBg-48r4-1Fzw1Q4"
 }
