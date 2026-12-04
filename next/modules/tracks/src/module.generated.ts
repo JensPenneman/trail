@@ -3,12 +3,14 @@ import { defineModule, type ModuleType } from '@keelwerk/core';
 import { applyRangeDeletions } from './actions/apply-range-deletions.ts';
 import { compareDay } from './actions/compare-day.ts';
 import { compareDevices } from './actions/compare-devices.ts';
+import { countsSince } from './actions/counts-since.ts';
 import { erasureCommand } from './actions/erasure-command.ts';
 import { erasuresDue } from './actions/erasures-due.ts';
 import { importDeliveries } from './actions/import-deliveries.ts';
 import { importHours } from './actions/import-hours.ts';
 import { importLogEntries } from './actions/import-log-entries.ts';
 import { importRejects } from './actions/import-rejects.ts';
+import { ingestLog } from './actions/ingest-log.ts';
 import { knownIds } from './actions/known-ids.ts';
 import { logCounts } from './actions/log-counts.ts';
 import { markSeeded } from './actions/mark-seeded.ts';
@@ -18,18 +20,21 @@ import { mirrorKeyIs } from './actions/mirror-key-is.ts';
 import { purgeRemoved } from './actions/purge-removed.ts';
 import { recheckRemovals } from './actions/recheck-removals.ts';
 import { recordImport } from './actions/record-import.ts';
+import { removeDeviceRows } from './actions/remove-device-rows.ts';
 import { seedStatus } from './actions/seed-status.ts';
 import { syncDirectory } from './actions/sync-directory.ts';
 import { tracksBase } from './base.ts';
 import { operator as applyRangeDeletionsOperator } from './policies/apply-range-deletions/operator.ts';
 import { operator as compareDayOperator } from './policies/compare-day/operator.ts';
 import { operator as compareDevicesOperator } from './policies/compare-devices/operator.ts';
+import { signedIn as countsSinceSignedIn } from './policies/counts-since/signed-in.ts';
 import { operator as erasureCommandOperator } from './policies/erasure-command/operator.ts';
 import { operator as erasuresDueOperator } from './policies/erasures-due/operator.ts';
 import { operator as importDeliveriesOperator } from './policies/import-deliveries/operator.ts';
 import { operator as importHoursOperator } from './policies/import-hours/operator.ts';
 import { operator as importLogEntriesOperator } from './policies/import-log-entries/operator.ts';
 import { operator as importRejectsOperator } from './policies/import-rejects/operator.ts';
+import { signedIn as ingestLogSignedIn } from './policies/ingest-log/signed-in.ts';
 import { operator as knownIdsOperator } from './policies/known-ids/operator.ts';
 import { operator as logCountsOperator } from './policies/log-counts/operator.ts';
 import { operator as markSeededOperator } from './policies/mark-seeded/operator.ts';
@@ -38,20 +43,24 @@ import { operator as mirrorKeyIsOperator } from './policies/mirror-key-is/operat
 import { operator as purgeRemovedOperator } from './policies/purge-removed/operator.ts';
 import { operator as recheckRemovalsOperator } from './policies/recheck-removals/operator.ts';
 import { operator as recordImportOperator } from './policies/record-import/operator.ts';
+import { system } from './policies/remove-device-rows/system.ts';
 import { operator as seedStatusOperator } from './policies/seed-status/operator.ts';
 import { operator as syncDirectoryOperator } from './policies/sync-directory/operator.ts';
+import { deviceRemoved } from './reactions/device-removed.ts';
 
 const tracksDef = defineModule(tracksBase, {
   actions: {
     applyRangeDeletions,
     compareDay,
     compareDevices,
+    countsSince,
     erasureCommand,
     erasuresDue,
     importDeliveries,
     importHours,
     importLogEntries,
     importRejects,
+    ingestLog,
     knownIds,
     logCounts,
     markSeeded,
@@ -61,6 +70,7 @@ const tracksDef = defineModule(tracksBase, {
     purgeRemoved,
     recheckRemovals,
     recordImport,
+    removeDeviceRows,
     seedStatus,
     syncDirectory,
   },
@@ -68,12 +78,14 @@ const tracksDef = defineModule(tracksBase, {
     applyRangeDeletions: { operator: applyRangeDeletionsOperator },
     compareDay: { operator: compareDayOperator },
     compareDevices: { operator: compareDevicesOperator },
+    countsSince: { signedIn: countsSinceSignedIn },
     erasureCommand: { operator: erasureCommandOperator },
     erasuresDue: { operator: erasuresDueOperator },
     importDeliveries: { operator: importDeliveriesOperator },
     importHours: { operator: importHoursOperator },
     importLogEntries: { operator: importLogEntriesOperator },
     importRejects: { operator: importRejectsOperator },
+    ingestLog: { signedIn: ingestLogSignedIn },
     knownIds: { operator: knownIdsOperator },
     logCounts: { operator: logCountsOperator },
     markSeeded: { operator: markSeededOperator },
@@ -82,9 +94,11 @@ const tracksDef = defineModule(tracksBase, {
     purgeRemoved: { operator: purgeRemovedOperator },
     recheckRemovals: { operator: recheckRemovalsOperator },
     recordImport: { operator: recordImportOperator },
+    removeDeviceRows: { system },
     seedStatus: { operator: seedStatusOperator },
     syncDirectory: { operator: syncDirectoryOperator },
   },
+  reactions: { deviceRemoved },
   migrations: new URL('../migrations/', import.meta.url),
 });
 

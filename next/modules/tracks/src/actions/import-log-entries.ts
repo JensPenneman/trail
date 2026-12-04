@@ -5,6 +5,7 @@ import { alreadySeeded } from '../errors/already-seeded.ts';
 import { importRecorded } from '../errors/import-recorded.ts';
 import { randomRowId } from '../lib/random-row-id.ts';
 import { refuseAfterImport } from '../lib/refuse-after-import.ts';
+import { utcDayOf } from '../lib/utc-day-of.ts';
 
 /**
  * Takes in ingest log entries of the seed of one person, as a list in JSON of `{ sourceLogId,
@@ -35,6 +36,7 @@ export const importLogEntries = defineCommand(tracksBase, {
           deviceId: row.deviceId as Id<'devices.device'>,
           sourceLogId: BigInt(row.sourceLogId),
           receivedAt: Temporal.Instant.from(row.receivedAt),
+          day: utcDayOf(Temporal.Instant.from(row.receivedAt)),
           counts: JSON.stringify(row.counts),
         }),
       );

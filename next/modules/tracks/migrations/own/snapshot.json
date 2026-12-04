@@ -117,6 +117,49 @@
           "tag": 5,
           "unique": false
         },
+        "day": {
+          "codec": null,
+          "column": "day",
+          "constraints": {
+            "maxLength": 10
+          },
+          "hidden": false,
+          "indexed": true,
+          "inner": null,
+          "kind": "text",
+          "maskable": false,
+          "merge": "lww",
+          "optional": true,
+          "personal": {
+            "keys": "tenant",
+            "normalize": {
+              "id": "nfc",
+              "version": 1
+            },
+            "params": {
+              "contains": {
+                "bits": 12
+              },
+              "eq": {
+                "bits": 128
+              },
+              "order": {
+                "bytes": 16
+              },
+              "prefix": {
+                "max": 32,
+                "min": 3
+              }
+            },
+            "queries": ["eq"],
+            "subject": "personId"
+          },
+          "ref": null,
+          "sealed": false,
+          "stateOnly": true,
+          "tag": 6,
+          "unique": false
+        },
         "deviceId": {
           "codec": null,
           "column": "device_id",
@@ -1351,6 +1394,27 @@
           "kind": "sealed",
           "name": "counts",
           "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "field": "day",
+          "kind": "sealed",
+          "name": "day",
+          "nullable": true
+        },
+        {
+          "constraints": {},
+          "default": null,
+          "derived": {
+            "kind": "binary",
+            "query": "eq",
+            "unicode": "17.0"
+          },
+          "field": "day",
+          "kind": "tags",
+          "name": "day__eq",
+          "nullable": true
         }
       ],
       "foreignKeys": [
@@ -1389,6 +1453,13 @@
             "op": "isNull",
             "value": true
           }
+        },
+        {
+          "columns": ["tenant_id", "day__eq"],
+          "method": "btree",
+          "name": "tracks__log_entry__day__eq_ix",
+          "unique": false,
+          "where": null
         }
       ],
       "name": "tracks__log_entry",
@@ -2333,5 +2404,5 @@
     }
   ],
   "track": "tracks",
-  "version": 2
+  "version": 3
 }

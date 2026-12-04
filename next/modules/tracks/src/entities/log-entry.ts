@@ -13,6 +13,8 @@ const logEntryDef = defineEntity({
     sourceLogId: field.integer({ wide: true }).unique().optional(),
     receivedAt: field.instant().personal().stateOnly().optional(),
     counts: field.text().personal().stateOnly(),
+    /** The UTC day of `receivedAt` as `YYYY-MM-DD`: a person's log is read by device and day. */
+    day: field.text({ maxLength: 10 }).personal().stateOnly().index().optional(),
   },
   generated: { get: false, query: false, changes: false, queryChanges: false, set: false },
 });

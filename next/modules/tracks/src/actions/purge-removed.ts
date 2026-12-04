@@ -47,7 +47,7 @@ export const purgeRemoved = defineCommand(tracksBase, {
           reject.archive(row),
         ]),
         ...entries.flatMap((row) => [
-          logEntry.update(row, { counts: '', receivedAt: null }),
+          logEntry.update(row, { counts: '', receivedAt: null, day: null }),
           logEntry.archive(row),
         ]),
         ...deletions.flatMap((row) => [
