@@ -10,6 +10,7 @@ import { rawRoutes } from './executors/raw-routes.ts';
 import { resetRoute } from './executors/reset-route.ts';
 import { stubRoute } from './executors/stub-route.ts';
 import { updateMeRoute } from './executors/update-me-route.ts';
+import { v1Routes } from './executors/v1-routes.ts';
 import type { WebSettings } from './read-settings.ts';
 import type { Route, Routes } from './route-types.ts';
 import { passkeyLaterRoute } from './routes/passkey-later-route.ts';
@@ -51,6 +52,7 @@ const later = [
   'GET /api/v1/visits',
   'GET /api/v1/trips',
   'GET /api/v1/stats/days',
+  'GET /api/v1/stats/modes',
   'GET /api/v1/stats/activity',
   'GET /api/v1/heatmap',
   'GET /api/v1/insights/overview',
@@ -95,6 +97,7 @@ export const chainRoutes = (deps: {
     ...later.map((key): [string, Route] => [key, notYet]),
     ...deviceRoutes(deps),
     ...rawRoutes(deps),
+    ...v1Routes(),
     ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
     ['GET /api/events', eventsRoute(deps.clock)],
     ['GET /api/auth/session', profileRoute],
