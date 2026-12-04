@@ -2,6 +2,7 @@ import type { Clock, Invoker } from '@keelwerk/core';
 import { ApiError } from './api-error.ts';
 import { adminUsersRoute } from './executors/admin-users-route.ts';
 import { deviceRoutes } from './executors/device-routes.ts';
+import { eventsRoute } from './executors/events-route.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
 import { profileRoute } from './executors/profile-route.ts';
@@ -94,6 +95,7 @@ export const chainRoutes = (deps: {
     ...deviceRoutes(deps),
     ...rawRoutes(deps),
     ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
+    ['GET /api/events', eventsRoute(deps.clock)],
     ['GET /api/auth/session', profileRoute],
     ['POST /api/auth/password/login', loginRoute],
     ['POST /api/auth/password/reset', resetRoute],

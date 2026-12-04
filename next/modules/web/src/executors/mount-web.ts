@@ -1,4 +1,4 @@
-import type { HttpHandler, MountContext } from '@keelwerk/core';
+import type { HttpHandler, MountContext, RouteSpec } from '@keelwerk/core';
 import { ApiError } from '../api-error.ts';
 import { errorResponse } from '../error-response.ts';
 import { interimRoutes } from '../interim/interim-routes.ts';
@@ -7,6 +7,7 @@ import { SettingsError } from '../settings-error.ts';
 import { securityHeaders } from '../static/security-headers.ts';
 import { siteHandler } from '../static/site-handler.ts';
 import type { StaticFile } from '../static/static-file.ts';
+import { withoutTrailingSlashes } from '../without-trailing-slashes.ts';
 import { apiHandler } from './api-handler.ts';
 import { listFiles } from './static/list-files.ts';
 import { withHeaders } from './static/with-headers.ts';
@@ -24,8 +25,11 @@ export async function mountWeb(
   variables: Variables,
   perMinute: number,
 ) {
-  const route = (prefix: string, handler: HttpHandler) =>
-    ctx.host.route({ app: ctx.app, transport: 'web', prefix }, handler);
+  const route = (prefix: string, handler: HttpHandler, streams?: RouteSpec['streams']) =>
+    ctx.host.route(
+      { app: ctx.app, transport: 'web', prefix, ...(streams === undefined ? {} : { streams }) },
+      handler,
+    );
   const directory = variables.WEB_DIST_DIR?.trim() ?? '';
   const files: ReadonlyMap<string, StaticFile> =
     directory === '' ? new Map() : await listFiles(directory);
@@ -73,7 +77,12 @@ export async function mountWeb(
     opened ??= open();
     return opened;
   };
-  route('/api', (request, call) => now().api(request, call));
+  // The only long-lived answer under `/api` is the event stream: the host holds its slot and ends it with the session.
+  route(
+    '/api',
+    (request, call) => now().api(request, call),
+    (request, path) => request.method === 'GET' && withoutTrailingSlashes(path) === '/events',
+  );
   for (const [path, handler] of interimRoutes) {
     route(path, (request, call) => now().interim(handler)(request, call));
   }

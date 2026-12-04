@@ -43,6 +43,17 @@ test('the host trusts no proxy unless TRAIL_TRUSTED_PROXIES names its network, a
   ).toEqual(['172.18.0.0/16', 'fd00::/8']);
 });
 
+test('the host bounds the event streams: ten for one person, 5,000 in all', () => {
+  const options = deploymentOf({}).infrastructure as readonly {
+    kind?: string;
+    options?: { live?: unknown };
+  }[];
+  expect(options.find((entry) => entry.kind === 'httpHost')?.options?.live).toEqual({
+    maxStreamsPerPrincipal: 10,
+    maxStreams: 5000,
+  });
+});
+
 test('a host or a range that trusts everything is refused as a trusted proxy: the edge is named by its network', () => {
   const hosts = ['172.18.0.2', '172.18.0.2/32', '::1', '::1/128', '::ffff:172.18.0.2/128'];
   const everything = [
