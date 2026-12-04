@@ -21,6 +21,7 @@ type RowsRef =
   | 'core.commandReceipt'
   | 'devices.device'
   | 'people.person'
+  | 'processing.modeOverride'
   | 'tracks.logEntry'
   | 'tracks.reject'
   | 'tracks.trackHour';

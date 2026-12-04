@@ -62,8 +62,12 @@ describe('the seed import against a made-up export', () => {
 
   test('the import records itself last, equal to the export', async () => {
     const shadow = await started();
-    const end = ofKind('end')[0]?.counts as Record<string, number>;
+    const { modeOverride, ...end } = (ofKind('end')[0] as { counts: Record<string, number> })
+      .counts;
     await importInto(shadow, [], exportLines);
+    expect(await shadow.operator.invoke('processing.status', {})).toMatchObject({
+      modeOverrides: modeOverride,
+    });
     expect(await shadow.operator.invoke('tracks.seedStatus', {})).toMatchObject({
       recordedAt: Temporal.Instant.from('2025-03-01T12:00:00.000Z'),
       recordedCounts: end,

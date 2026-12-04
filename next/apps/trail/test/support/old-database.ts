@@ -44,6 +44,10 @@ CREATE TABLE ingest_log (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   duplicates integer NOT NULL, visits integer NOT NULL, trips integer NOT NULL,
   events integer NOT NULL, rejected integer NOT NULL, duration_ms integer NOT NULL,
   user_agent text);
+CREATE TABLE mode_overrides (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  device_id uuid NOT NULL REFERENCES devices (id), kind text NOT NULL, from_at timestamptz NOT NULL,
+  to_at timestamptz, mode text NOT NULL, source text NOT NULL, created_at timestamptz NOT NULL,
+  revoked_at timestamptz);
 `;
 
 /** The made-up people, devices and tokens of the old database (ids of the form the new app takes). */
@@ -111,6 +115,13 @@ SELECT (SELECT id FROM devices ORDER BY id OFFSET i % 3 LIMIT 1),
   CASE WHEN i % 3 = 1 THEN 'owntracks' ELSE 'overland' END, 10 + i, 8 + i, 2, 0, 0, 0, 0,
   12 + i, CASE WHEN i % 2 = 0 THEN 'Overland/1.0 (made-up)' END
 FROM generate_series(0, 14) AS i;
+INSERT INTO mode_overrides (device_id, kind, from_at, to_at, mode, source, created_at, revoked_at) VALUES
+ ('${oldDevices[0]?.id}', 'segment', '2025-03-01T00:10:00Z', '2025-03-01T00:25:00Z', 'cycling', 'ui',
+  '2025-03-02T10:00:00Z', NULL),
+ ('${oldDevices[0]?.id}', 'toggle', '2025-03-01T01:00:00Z', NULL, 'walking', 'api',
+  '2025-03-02T11:00:00Z', '2025-03-02T12:00:00Z'),
+ ('${oldDevices[2]?.id}', 'segment', '2025-03-01T02:00:00Z', '2025-03-01T02:30:00Z', 'driving', 'ui',
+  '2025-03-02T09:00:00Z', NULL);
 `;
 
 /** The current app's database in memory, filled with made-up rows, as the export reads it (one connection, which `end` closes). */

@@ -22,6 +22,7 @@ const countedKinds = [
   'event',
   'reject',
   'log',
+  'modeOverride',
 ] as const;
 /** The order of the kinds of line; the four record kinds come mixed. */
 const rank = {
@@ -34,7 +35,8 @@ const rank = {
   event: 3,
   reject: 4,
   log: 5,
-  end: 6,
+  modeOverride: 6,
+  end: 7,
 };
 
 const recordOf = (line: Line): Row =>
@@ -61,7 +63,7 @@ export interface ReadSummary {
 /**
  * Reads the whole export line by line, refuses what is not exactly the export's form and order,
  * and hands every batch to `send` as the command that takes it in: people, devices, the hour rows of
- * a device (one UTC hour of the four kinds of record at a time), rejects and log entries of a person
+ * a device (one UTC hour of the four kinds of record at a time), rejects, log entries and mode corrections of a person
  * (500 a call). Memory is one hour, the device map and one batch. Nothing
  * is written before `atState` has judged the `state` line, and at `end` the counts are checked
  * against what was read and what was placed in hour rows. A refusal names a kind of line and its number.
@@ -85,6 +87,7 @@ export async function readExport(
   const hours = deviceHours(call, placed, stats);
   const rejects = rowBatches('tracks.importRejects', call);
   const entries = rowBatches('tracks.importLogEntries', call);
+  const overrides = rowBatches('processing.importModeOverrides', call);
   let lastRejectDevice: string | undefined;
   let lastLogId = 0;
   let snapshotAt = '';
@@ -175,9 +178,16 @@ export async function readExport(
             },
           });
         }
+      } else if (kind === 'modeOverride') {
+        counts.modeOverride += 1;
+        const personId = devicePerson.get(String(line.deviceId));
+        if (personId === undefined) throw new Refusal('unknown_device', at);
+        const { line: _kind, ...row } = line;
+        await overrides.add(personId, row);
       } else {
         await rejects.flush();
         await entries.flush();
+        await overrides.flush();
         const end = line.counts as Counts;
         const differs = countedKinds.some(
           (name) =>

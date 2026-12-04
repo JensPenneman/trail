@@ -1,11 +1,12 @@
 import type { StandardSchemaV1 } from '@keelwerk/core';
 import { devices } from '@trail-next/module-devices';
 import { people } from '@trail-next/module-people';
+import { processing } from '@trail-next/module-processing';
 import { tracks } from '@trail-next/module-tracks';
 import { storedJson } from './line-forms.ts';
 import { readExport } from './read-export.ts';
 
-const modules = { people, devices, tracks } as const;
+const modules = { people, devices, tracks, processing } as const;
 
 /** The rules a call breaks: the action's own input shape (its fields: time zone, lists of allowed values, caps on text) judges the input, as the invoker does before the action runs. */
 async function broken(action: string, input: unknown) {

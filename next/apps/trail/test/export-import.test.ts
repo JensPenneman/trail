@@ -149,6 +149,38 @@ describe('a round trip of a database of the current app through the export into 
   });
 });
 
+describe('the mode corrections of the owner', () => {
+  test('all of them cross, the revoked ones too, and the end count is judged against the count in the target', async () => {
+    const { old, path } = await exported();
+    const shadow = await started();
+    expect((await importInto(shadow, ['--file', path], [])).code).toBe(0);
+    const { rows } = await old.db.query<Row>(
+      `SELECT device_id, kind, to_char(from_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS from_at, mode, source,
+        revoked_at IS NOT NULL AS revoked FROM mode_overrides`,
+    );
+    const kept = await shadow.rows('processing.modeOverride');
+    const key = (row: unknown) => JSON.stringify(Object.values(row as object));
+    expect(rows).toHaveLength(3);
+    expect(
+      kept
+        .map((row) => [
+          row.deviceId,
+          row.kind,
+          Temporal.Instant.from(String(row.fromAt)).toString({ fractionalSecondDigits: 3 }),
+          row.mode,
+          row.source,
+          row.revokedAt !== undefined && row.revokedAt !== null,
+        ])
+        .map(key)
+        .sort(),
+    ).toEqual(rows.map(key).sort());
+    expect(await shadow.operator.invoke('processing.status', {})).toMatchObject({
+      modeOverrides: 3,
+    });
+    await old.db.close();
+  });
+});
+
 describe('what the import refuses', () => {
   const sealed = async (path: string, text: string) => {
     await writeFile(path, text);

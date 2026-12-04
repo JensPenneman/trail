@@ -16,7 +16,17 @@ const refused = refusedOn(useShadow());
 
 describe('the import refuses a stream that is not the export once it has begun, leaving no import record', () => {
   const total = exportLines.length;
-  const endKinds = ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log'];
+  const endKinds = [
+    'person',
+    'device',
+    'position',
+    'visit',
+    'trip',
+    'event',
+    'reject',
+    'log',
+    'modeOverride',
+  ];
 
   test.each(endKinds)(
     'an end that counts one %s too many (read through the check-only run)',

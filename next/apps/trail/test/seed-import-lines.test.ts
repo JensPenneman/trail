@@ -27,7 +27,7 @@ const noteLines = [
   `{"line":"visit","deviceId":"${device}","recordedAt":"2025-03-01T09:00:00.000Z","arrivedAt":"2025-03-01T08:40:00.000Z","departedAt":null,"lat":10.5,"lon":20.25,"horizontalAccuracy":12,"extra":null}`,
   `{"line":"reject","deviceId":"${device}","receivedAt":"2025-03-01T08:16:10.250Z","reason":"made-up reason","record":{"type":"Feature"}}`,
   `{"line":"log","sourceLogId":4711,"deviceId":"${device}","receivedAt":"2025-03-01T08:16:10.250Z","counts":{"records":3,"locations":1,"duplicates":0,"visits":1,"trips":0,"events":1,"rejected":0},"source":"overland","durationMs":9,"userAgent":null}`,
-  '{"line":"end","counts":{"person":1,"device":1,"position":1,"visit":1,"trip":1,"event":1,"reject":1,"log":1}}',
+  '{"line":"end","counts":{"person":1,"device":1,"position":1,"visit":1,"trip":1,"event":1,"reject":1,"log":1,"modeOverride":0}}',
 ];
 
 describe('the lines of the export', () => {
@@ -122,6 +122,7 @@ describe('the calls the import makes', () => {
         event: 0,
         reject: 0,
         log: 0,
+        modeOverride: 0,
       },
     },
   ];

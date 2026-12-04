@@ -27,12 +27,15 @@ const form = {
   log: spec(
     'sourceLogId:integer deviceId:uuid receivedAt:instant counts:json source:text durationMs:integer userAgent:text?',
   ),
+  modeOverride: spec(
+    'deviceId:uuid kind:text fromAt:instant toAt:instant? mode:text source:text createdAt:instant revokedAt:instant?',
+  ),
   end: spec('counts:json'),
 } as const;
 
 const counted: Partial<Record<keyof typeof form, readonly string[]>> = {
   log: ['records', 'locations', 'duplicates', 'visits', 'trips', 'events', 'rejected'],
-  end: ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log'],
+  end: ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log', 'modeOverride'],
 };
 
 const isHex = (text: string) => [...text].every((char) => '0123456789abcdef'.includes(char));

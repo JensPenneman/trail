@@ -10,22 +10,30 @@ interface Status {
   readonly [count: string]: unknown;
 }
 
-const countersOf = (status: Status) => ({
+const countersOf = (status: Status, processing: Status) => ({
   person: status.persons,
   device: status.devices,
   reject: status.rejects,
   log: status.logEntries,
+  modeOverride: processing.modeOverrides,
 });
 const tables = ['persons', 'devices', 'hours', 'rejects', 'logEntries'];
+const processingTables = ['modeOverrides', 'processedHours', 'segmentDays', 'dirtyRanges'];
 
 /** Whether the tenant's rows differ from the counts of the export. */
-const differs = (status: Status, counts: Record<string, number>) =>
-  Object.entries(countersOf(status)).some(([name, count]) => count !== counts[name]);
+const differs = (status: Status, processing: Status, counts: Record<string, number>) =>
+  Object.entries(countersOf(status, processing)).some(([name, count]) => count !== counts[name]);
 
 async function atState(invoke: Invoke) {
   const status = (await invoke('tracks.seedStatus', {})) as Status;
   if (status.recordedAt !== undefined) throw new Refusal('import_recorded');
-  if (tables.some((table) => status[table] !== 0)) throw new Refusal('tenant_not_empty');
+  const processing = (await invoke('processing.status', {})) as Status;
+  if (
+    tables.some((table) => status[table] !== 0) ||
+    processingTables.some((table) => processing[table] !== 0)
+  ) {
+    throw new Refusal('tenant_not_empty');
+  }
 }
 
 /** The export's lines and the SHA-256 they must have: `--file <path>` reads the file after its digest equals the one in `<path>.sha256`, else the lines are the input and `--sha256 <hex>` names the digest. */
@@ -66,10 +74,13 @@ export async function runImport(
     const summary: ReadSummary = await readExport(read.lines, invoke, () => atState(invoke));
     if (read.digest() !== source.digest) throw new Refusal('checksum_differs');
     const after = (await invoke('tracks.seedStatus', {})) as Status;
-    if (differs(after, summary.counts)) throw new Refusal('status_differs');
+    const processing = (await invoke('processing.status', {})) as Status;
+    if (differs(after, processing, summary.counts)) throw new Refusal('status_differs');
+    // the mode corrections are judged against processing's own count above; tracks records its eight
+    const { modeOverride: _judged, ...recorded } = summary.counts;
     await invoke('tracks.recordImport', {
       snapshotAt: Temporal.Instant.from(summary.snapshotAt),
-      counts: summary.counts,
+      counts: recorded,
     });
     print(JSON.stringify({ imported: true, ...summary }));
     return 0;

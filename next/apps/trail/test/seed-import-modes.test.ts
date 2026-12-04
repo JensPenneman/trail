@@ -26,7 +26,7 @@ describe('--check-only', () => {
     const { imported: done, ...same } = imported.printed[0] ?? {};
     expect([checkOnly, done]).toEqual([true, true]);
     expect(counted).toEqual(same);
-    expect(counted).toMatchObject({ calls: 12, hourRows: 7, counts: { position: 9 } });
+    expect(counted).toMatchObject({ calls: 13, hourRows: 7, counts: { position: 9 } });
     expect([refused, nonShortestNumbers]).toEqual([{}, 0]);
   });
 

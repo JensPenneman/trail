@@ -21,9 +21,9 @@ const cache = `json_build_object(
 export const stateLine = `SELECT json_build_object('line', 'state',
   'snapshotAt', to_char(clock_timestamp(), ${fmt}))::text AS line`;
 
-/** How many other sessions the role of the export holds: the current app's own, which must be gone. */
+/** How many other sessions the role of the export holds on this database: the current app's own, which must be gone. */
 export const openSessions = `SELECT count(*)::int AS n FROM pg_stat_activity
-  WHERE usename = current_user AND pid <> pg_backend_pid()`;
+  WHERE usename = current_user AND datname = current_database() AND pid <> pg_backend_pid()`;
 
 /** The statements that answer the lines between `state` and `end`, in order. */
 export const lineStatements: readonly string[] = [
@@ -72,6 +72,10 @@ export const lineStatements: readonly string[] = [
     'locations', locations, 'duplicates', duplicates, 'visits', visits, 'trips', trips,
     'events', events, 'rejected', rejected), 'source', source, 'durationMs', duration_ms,
     'userAgent', user_agent)::text AS line FROM ingest_log ORDER BY id`,
+  `SELECT json_build_object('line', 'modeOverride', 'deviceId', device_id, 'kind', kind,
+    'fromAt', to_char(from_at, ${fmt}), 'toAt', to_char(to_at, ${fmt}), 'mode', mode,
+    'source', source, 'createdAt', to_char(created_at, ${fmt}),
+    'revokedAt', to_char(revoked_at, ${fmt}))::text AS line FROM mode_overrides ORDER BY created_at, id`,
 ];
 
 /** The last line: the counts of every kind, taken in the same snapshot. */
@@ -80,4 +84,5 @@ export const endLine = `SELECT json_build_object('line', 'end', 'counts', json_b
   'position', (SELECT count(*) FROM locations), 'visit', (SELECT count(*) FROM visits),
   'trip', (SELECT count(*) FROM trips), 'event', (SELECT count(*) FROM device_events),
   'reject', (SELECT count(*) FROM ingest_rejects),
-  'log', (SELECT count(*) FROM ingest_log)))::text AS line`;
+  'log', (SELECT count(*) FROM ingest_log),
+  'modeOverride', (SELECT count(*) FROM mode_overrides)))::text AS line`;
