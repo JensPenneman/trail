@@ -8,8 +8,8 @@ import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { productionVectors } from '../support/production-vectors.ts';
 import { clockStart } from '../support/start-shadow.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
+import { createDatabase } from './budget.ts';
 import { runProgram } from './ops-process.ts';
-import { psql } from './psql.ts';
 import { applyMigrations, deploymentFor, variablesOf } from './real-runtime.ts';
 
 const server = inject('postgres');
@@ -48,7 +48,7 @@ afterAll(async () => {
 });
 
 test("through the real listener on a real server, the tenant is found from the Host alone: production's own message gets the receipt production verifies, an unknown Host gets none, and no key or payload is logged", async () => {
-  await psql(server.containerId, 'create database listener_real owner trail_owner');
+  await createDatabase(server.containerId, 'listener_real');
   const variables = {
     ...variablesOf(server, 'listener_real'),
     ...Object.fromEntries([

@@ -8,7 +8,7 @@ import { enterTenant, inProcess, inTenant } from '../../duties/call.ts';
 import { runPass } from '../../ops/run-pass.ts';
 import { runProof } from '../../ops/run-proof.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
-import { psql } from './psql.ts';
+import { createDatabase } from './budget.ts';
 import { applyMigrations, deploymentFor, startReal, variablesOf } from './real-runtime.ts';
 
 const server = inject('postgres');
@@ -28,7 +28,7 @@ async function untilLedgerHolds(file: string, text: string) {
 }
 
 test('a runtime that starts while an erasure is unfinished finds the tenant unavailable until it completes: the pass and the proof by hand exit 1 with that code, then 0', async () => {
-  await psql(server.containerId, 'create database duties_hold owner trail_owner');
+  await createDatabase(server.containerId, 'duties_hold');
   const ledger = join(directory, 'ledger.log');
   const variables = {
     ...variablesOf(server, 'duties_hold'),

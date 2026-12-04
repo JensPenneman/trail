@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { maxConnections } from './budget.ts';
 import { docker } from './docker.ts';
 import { labelArguments } from './lane.ts';
 import type { Passwords } from './roles.ts';
@@ -35,13 +36,16 @@ export const stopServer = (containerId: string) => docker(['stop', containerId])
 /**
  * Starts the plain PostgreSQL container of the shadow's compose file (its image and initdb arguments,
  * read from the file, data on tmpfs, reachable on the loopback address only), with a superuser and
- * no other role: the compose file's `roles` service makes those. `settings` are server settings given
- * on its command line (`['-c', 'log_statement=all']`). The wait for it has no count of its own:
+ * no other role: the compose file's `roles` service makes those. The server's connection limit is the
+ * lane's budget for `workers` test files at once (budget.ts: one for a server that a single file
+ * starts); `settings` are further server settings given on its command line (`['-c', 'log_statement=all']`).
+ * The wait for it has no count of its own:
  * `deadlineMs`, the guard for hooks, ends it.
  */
 export async function startServer(
   owner: number,
   deadlineMs: number,
+  workers: number,
   settings: readonly string[] = [],
 ): Promise<PostgresServer> {
   const { image, initdb } = composeDatabase();
@@ -54,7 +58,14 @@ export async function startServer(
     ...['run', '--detach', '--rm', ...labelArguments(owner)],
     ...['--env', `POSTGRES_PASSWORD=${passwords.superuser}`],
     ...['--env', `POSTGRES_INITDB_ARGS=${initdb}`],
-    ...['--tmpfs', '/var/lib/postgresql:rw', '--publish', '127.0.0.1::5432', image, ...settings],
+    ...[
+      '--tmpfs',
+      '/var/lib/postgresql:rw',
+      '--publish',
+      '127.0.0.1::5432',
+      image,
+      ...['-c', `max_connections=${maxConnections(workers)}`, ...settings],
+    ],
   ]);
   try {
     // The image starts a throwaway server first; only the final one answers on the network address.

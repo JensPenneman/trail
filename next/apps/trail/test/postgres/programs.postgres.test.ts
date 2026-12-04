@@ -8,8 +8,8 @@ import { exampleStream, looseText } from '../support/report-kit.ts';
 import { setupLines } from '../support/setup-lines.ts';
 import { directoryOf } from '../support/sync-kit.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
+import { createDatabase } from './budget.ts';
 import { runProgram } from './ops-process.ts';
-import { psql } from './psql.ts';
 import { psqlAs } from './psql-as.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
 import { runReportProcess } from './report-process.ts';
@@ -24,7 +24,7 @@ let ledgerDirectory = '';
 
 beforeAll(async () => {
   ledgerDirectory = await mkdtemp(join(tmpdir(), 'trail-programs-'));
-  await psql(server.containerId, `create database ${database} owner trail_owner`);
+  await createDatabase(server.containerId, database);
   variables = {
     ...variablesOf(server, database),
     ...Object.fromEntries([

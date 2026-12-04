@@ -6,7 +6,10 @@ import { startServer, stopServer } from './server.ts';
 
 test('with the server logging every statement, roles leaves no password in its log, in what the container printed or in its command, whether it succeeds or fails', async () => {
   // statement logging is on for the server: only roles' own switch keeps a password out of the log
-  const server = await startServer(inject('owner'), inject('guard'), ['-c', 'log_statement=all']);
+  const server = await startServer(inject('owner'), inject('guard'), 1, [
+    '-c',
+    'log_statement=all',
+  ]);
   const { containerId, passwords } = server;
   try {
     const asSuperuser = (sql: string) =>
