@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { env as hostEnv } from 'node:process';
 import { onTestFinished } from 'vitest';
 import { spawnProgram } from './spawn-program.ts';
 
 /** The environment of a program: this process's, without the tenant's domain (a run that gives none has none), and the given variables. */
-export const programEnv = (variables: Record<string, string>) => ({
+const programEnv = (variables: Record<string, string>) => ({
   ...hostEnv,
   ...Object.fromEntries([['TRAIL_TENANT_DOMAIN', undefined]]),
   ...variables,
@@ -24,7 +25,14 @@ export function runProgram(
   program = 'import',
 ) {
   return new Promise<{ code: number; printed: Record<string, unknown>[] }>((resolve, reject) => {
-    const child = spawnProgram(`apps/trail/ops/${program}.ts`, argv, programEnv(variables));
+    const text = lines.map((line) => `${line}\n`).join('');
+    const sums = program === 'import' && !argv.includes('--sha256') && !argv.includes('--file');
+    const given = sums ? ['--sha256', createHash('sha256').update(text).digest('hex')] : [];
+    const child = spawnProgram(
+      `apps/trail/ops/${program}.ts`,
+      [...argv, ...given],
+      programEnv(variables),
+    );
     onTestFinished(() => {
       child.kill('SIGKILL');
     });
@@ -42,6 +50,6 @@ export function runProgram(
           .map((line) => JSON.parse(line) as Record<string, unknown>),
       }),
     );
-    child.stdin.end(lines.map((line) => `${line}\n`).join(''));
+    child.stdin.end(text);
   });
 }

@@ -1,12 +1,12 @@
 import type { StandardSchemaV1 } from '@keelwerk/core';
 import { devices } from '@trail-next/module-devices';
 import { people } from '@trail-next/module-people';
+import { processing } from '@trail-next/module-processing';
 import { tracks } from '@trail-next/module-tracks';
 import { storedJson } from './line-forms.ts';
 import { readExport } from './read-export.ts';
-import { stateChecks } from './state-checks.ts';
 
-const modules = { people, devices, tracks } as const;
+const modules = { people, devices, tracks, processing } as const;
 
 /** The rules a call breaks: the action's own input shape (its fields: time zone, lists of allowed values, caps on text) judges the input, as the invoker does before the action runs. */
 async function broken(action: string, input: unknown) {
@@ -21,7 +21,7 @@ async function broken(action: string, input: unknown) {
  * `--check-only`: reads the whole export as the import does (form, order, counts, the builder's
  * hours, the batches) and writes nothing, starts no runtime. Every call the import would make is
  * judged by the rules of its action instead, and refusals are counted by rule (`action.field`).
- * Prints the import's counts, the state checks as passed or failed, the refusals by rule, and how
+ * Prints the import's counts, the refusals by rule, and how
  * many numbers in the JSON members of its lines (not its plain number columns) would be stored in
  * another form than they are written (the text of the number is not its shortest form, as
  * `JSON.stringify` prints it). Exit 1 when a rule refuses a value.
@@ -29,24 +29,15 @@ async function broken(action: string, input: unknown) {
 export async function checkOnly(
   input: AsyncIterable<string>,
   print: (text: string) => void,
-  now: () => Temporal.Instant,
 ): Promise<number> {
   const refused: Record<string, number> = {};
-  let state: Record<string, string> = {};
   let nonShortestNumbers = 0;
   const summary = await readExport(
     input,
     async (action, call) => {
       for (const rule of await broken(action, call)) refused[rule] = (refused[rule] ?? 0) + 1;
     },
-    async (line) => {
-      state = Object.fromEntries(
-        Object.entries(stateChecks(line, now())).map(([name, ok]) => [
-          name,
-          ok ? 'passed' : 'failed',
-        ]),
-      );
-    },
+    async () => {},
     (text) => {
       // A number in a plain column of the line is compared by value, not stored as text: only a number
       // inside a JSON member (or that member itself) counts.
@@ -66,6 +57,6 @@ export async function checkOnly(
       return parsed;
     },
   );
-  print(JSON.stringify({ checkOnly: true, state, ...summary, refused, nonShortestNumbers }));
+  print(JSON.stringify({ checkOnly: true, ...summary, refused, nonShortestNumbers }));
   return Object.keys(refused).length === 0 ? 0 : 1;
 }

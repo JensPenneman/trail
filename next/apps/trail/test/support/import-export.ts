@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runImport } from '../../ops/run-import.ts';
 import type { Shadow } from './start-shadow.ts';
@@ -11,30 +12,34 @@ async function* asLines(lines: Iterable<string>) {
   yield* lines;
 }
 
-/** The lines of the whole export made by the comparer's export on production's own database (see the data's maker in the progress sheet). */
-export const exportLines: readonly string[] = read('seed-export.ndjson');
-/** The mirror messages (outbox rows) of the same uploads, with the same ids. */
-export const uploadRows = read('seed-uploads.ndjson').map(
-  (line) => JSON.parse(line) as Record<string, string | number | null>,
-);
-/** The time the tests run the import at: after the snapshot of the made-up export. */
-export const importNow = Temporal.Instant.from('2025-03-01T12:30:00.000Z');
+/** The SHA-256 of the lines as an export file holds them (each with its line end). */
+const digestOf = (lines: Iterable<string>) =>
+  createHash('sha256')
+    .update([...lines].map((line) => `${line}\n`).join(''))
+    .digest('hex');
 
+/** The lines of a made-up export. */
+export const exportLines: readonly string[] = read('seed-export.ndjson');
+/** The uploads of the same made-up devices, in the order they came. */
+export const uploadRows = read('seed-uploads.ndjson').map(
+  (line) => JSON.parse(line) as Record<'personId' | 'deviceId' | 'payload' | 'receivedAt', string>,
+);
 /** Runs the import program on `lines` against the shadow (none: the program may start no runtime, as `--check-only`), as the ops program would; answers its exit code and what it printed. */
 export async function importInto(
   shadow: Shadow | undefined,
   argv: readonly string[],
   lines: Iterable<string>,
-  now = importNow,
 ) {
   const printed: string[] = [];
+  const all = [...lines];
+  // a real import needs the digest of its input: the one of these lines unless the case gives its own
+  const given = argv.some((arg) => ['--check-only', '--file', '--sha256'].includes(arg));
   const code = await runImport(
-    argv,
-    asLines(lines),
+    given ? argv : [...argv, '--sha256', digestOf(all)],
+    asLines(all),
     (text) => printed.push(text),
     {},
     {
-      now: () => now,
       open: async () => {
         if (shadow === undefined) throw new Error('This run starts no runtime.');
         return {

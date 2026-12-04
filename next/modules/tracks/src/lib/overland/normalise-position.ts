@@ -1,4 +1,6 @@
 import { asRecord } from './as-record.ts';
+import { batteryLevelOf } from './battery-level-of.ts';
+import { batteryStateOf } from './battery-state-of.ts';
 import { extraOf } from './extra-of.ts';
 import { nonNegativeRealOrNull } from './non-negative-real-or-null.ts';
 import { parsePointGeometry } from './parse-point-geometry.ts';
@@ -7,14 +9,6 @@ import { recordTime } from './record-time.ts';
 import { type Normalised, type Position, rejected } from './records.ts';
 import { storableText } from './storable-text.ts';
 import { textOrNull } from './text-or-null.ts';
-
-const batteryStates = ['unknown', 'charging', 'full', 'unplugged'];
-
-/** Battery level 0..1; -1 (unknown) and anything out of range become null. */
-const batteryLevelOf = (value: unknown): number | null => {
-  const level = nonNegativeRealOrNull(value);
-  return level !== null && level <= 1 ? level : null;
-};
 
 const stringArrayOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item) => typeof item === 'string').map(storableText) : [];
@@ -65,7 +59,7 @@ export function normalisePosition(record: unknown, receivedAt: Date): Normalised
       courseAccuracy: nonNegativeRealOrNull(properties.course_accuracy),
       motion: stringArrayOf(properties.motion),
       batteryLevel: batteryLevelOf(properties.battery_level),
-      batteryState: batteryStates.find((state) => state === properties.battery_state) ?? null,
+      batteryState: batteryStateOf(properties.battery_state),
       // Overland sends an empty string when not on Wi-Fi.
       wifi: textOrNull(properties.wifi),
       extra: extraOf(properties, mapped),

@@ -106,7 +106,7 @@ describe('what the compose file shows a deploy: the project, the alias of the da
 
   test('requires exactly the seven variables of the deploy, no other', () => {
     expect(violations(config, `${text}\n    x: \${NEW_SECRET:?set it}`)).toContain(
-      'the file requires KEELWERK_MASTER_KEY, MIRROR_KEY, MIRROR_KEY_ID, NEW_SECRET, POSTGRES_PASSWORD, TRAIL_APP_PASSWORD, TRAIL_OWNER_PASSWORD, TRAIL_TENANT_DOMAIN',
+      'the file requires KEELWERK_MASTER_KEY, NEW_SECRET, POSTGRES_PASSWORD, PUBLIC_URL, TRAIL_APP_PASSWORD, TRAIL_OWNER_PASSWORD, TRAIL_TENANT_DOMAIN, TRAIL_TRUSTED_PROXIES',
     );
     expect(requiredVariables).toHaveLength(7);
   });

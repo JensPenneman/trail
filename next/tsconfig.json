@@ -20,10 +20,22 @@
       "path": "modules/tracks/tsconfig.test.json"
     },
     {
+      "path": "modules/processing"
+    },
+    {
+      "path": "modules/processing/tsconfig.test.json"
+    },
+    {
       "path": "modules/web"
     },
     {
       "path": "modules/web/tsconfig.test.json"
+    },
+    {
+      "path": "packages/pipeline"
+    },
+    {
+      "path": "packages/pipeline/tsconfig.test.json"
     },
     {
       "path": "apps/trail"

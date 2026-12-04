@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { DeploymentDefinition, EventWorker } from '@keelwerk/core';
 import { expect, test, vi } from 'vitest';
 
@@ -25,4 +26,65 @@ test("the deployment's erasure worker polls the ledger every 60 seconds", async 
 
 test('the deployment holds retention with its defaults', () => {
   expect(part('events.retention')).toBeDefined();
+});
+
+const hostOptions = (variables: Record<string, string>) =>
+  (
+    deploymentOf(variables).infrastructure as readonly {
+      kind?: string;
+      options?: { trustedProxies?: readonly string[] };
+    }[]
+  ).find((entry) => entry.kind === 'httpHost')?.options;
+
+test('the host trusts no proxy unless TRAIL_TRUSTED_PROXIES names its network, and then exactly those ranges', () => {
+  expect(hostOptions({})?.trustedProxies).toEqual([]);
+  expect(
+    hostOptions(Object.fromEntries([['TRAIL_TRUSTED_PROXIES', ' 172.18.0.0/16 , fd00::/8 ,']]))
+      ?.trustedProxies,
+  ).toEqual(['172.18.0.0/16', 'fd00::/8']);
+});
+
+test('the host bounds the event streams: ten for one person, 5,000 in all', () => {
+  const options = deploymentOf({}).infrastructure as readonly {
+    kind?: string;
+    options?: { live?: unknown };
+  }[];
+  expect(options.find((entry) => entry.kind === 'httpHost')?.options?.live).toEqual({
+    maxStreamsPerPrincipal: 10,
+    maxStreams: 5000,
+  });
+});
+
+test('a host or a range that trusts everything is refused as a trusted proxy: the edge is named by its network', () => {
+  const hosts = ['172.18.0.2', '172.18.0.2/32', '::1', '::1/128', '::ffff:172.18.0.2/128'];
+  const everything = [
+    '172.18.0.0/',
+    '::/',
+    '0.0.0.0/0',
+    '::/0',
+    '172.18.0.0/+16',
+    '172.18.0.0/1e1',
+  ];
+  for (const host of [...hosts, ...everything]) {
+    expect(() => deploymentOf(Object.fromEntries([['TRAIL_TRUSTED_PROXIES', host]])), host).toThrow(
+      /is not a network/,
+    );
+  }
+  expect(
+    hostOptions(Object.fromEntries([['TRAIL_TRUSTED_PROXIES', '172.18.0.0/31,fd00::/127']]))
+      ?.trustedProxies,
+  ).toEqual(['172.18.0.0/31', 'fd00::/127']);
+});
+
+test("the deploy description holds the app's memory cap of 1,536 MiB and the database's limit of 200 connections", () => {
+  const compose = readFileSync(
+    new URL('../../../.launchway/compose.yaml', import.meta.url),
+    'utf8',
+  );
+  const lines = compose.split('\n').map((line) => line.trim());
+  expect(lines.filter((line) => line === 'mem_limit: 1536m')).toHaveLength(1);
+  expect(lines.filter((line) => line === 'memswap_limit: 1536m')).toHaveLength(1);
+  expect(
+    lines.filter((line) => line === 'command: ["postgres", "-c", "max_connections=200"]'),
+  ).toHaveLength(1);
 });

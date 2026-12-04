@@ -8,10 +8,12 @@
     "declarationMap": false,
     "sourceMap": false,
     "noEmit": true,
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "rewriteRelativeImportExtensions": false,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "ops", "duties", "test"],
+  "include": ["src", "ops", "test"],
   "references": [
     {
       "path": "./tsconfig.json"
@@ -26,7 +28,13 @@
       "path": "../../modules/tracks"
     },
     {
+      "path": "../../modules/processing"
+    },
+    {
       "path": "../../modules/web"
+    },
+    {
+      "path": "../../packages/pipeline"
     }
   ]
 }

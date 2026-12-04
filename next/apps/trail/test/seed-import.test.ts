@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { exportLines, importInto, uploadRows } from './support/import-export.ts';
-import { at, receiptFor } from './support/mirror-checks.ts';
 import { type Shadow, startShadow } from './support/start-shadow.ts';
-import { asFloat4, okDigest, storedBy, wireOfRow } from './support/stored-by-path.ts';
-import { feature, upload } from './support/upload-kit.ts';
-import { outboxIdOf, uploadBody, uploadWire } from './support/upload-message.ts';
+import { asFloat4, storedBy } from './support/stored-by-path.ts';
+import { ingest } from './support/upload-kit.ts';
 
 const running: Shadow[] = [];
 afterEach(async () => {
@@ -18,7 +16,7 @@ const started = async () => {
 const parsed = exportLines.map((line) => JSON.parse(line) as Record<string, unknown>);
 const ofKind = (kind: string) => parsed.filter((line) => line.line === kind);
 
-/** The shadow as the live path makes it: the people and devices of the export, the seed marked, then every ingest message of production's queue. */
+/** The tenant as the upload path makes it: the people and devices of the export, then every upload of its devices. */
 async function live() {
   const shadow = await started();
   for (const { personId, timeZone } of ofKind('person')) {
@@ -35,77 +33,48 @@ async function live() {
       ...(pendingPreset === null ? {} : { pendingPreset }),
     } as never);
   }
-  await shadow.markSeeded();
-  for (const row of uploadRows.filter((message) => message.kind === 'ingest')) {
-    const wire = wireOfRow(row);
-    expect(await (await shadow.post(uploadBody(wire))).json()).toMatchObject({
-      outcome: 'applied',
-    });
+  for (const { personId, deviceId, payload, receivedAt } of uploadRows) {
+    await ingest(shadow, payload, { personId, deviceId, receivedAt });
   }
   return shadow;
 }
 
-describe("the seed import against production's own export (made by tools/compare/export.sql on production's database)", () => {
-  test('after the import the shadow holds what the live path holds for the same uploads: keys, marks, content with its extras, rejects, log entries', async () => {
+describe('the seed import against a made-up export', () => {
+  test('after the import the tenant holds what the upload path holds for the same uploads: keys, content with its extras, rejects, log entries', async () => {
     const imported = await started();
     const answer = await importInto(imported, [], exportLines);
     expect(answer).toMatchObject({ code: 0, printed: [{ imported: true }] });
     const [seed, uploaded] = [await storedBy(imported), await storedBy(await live(), asFloat4)];
     expect(Object.keys(seed.hours).length).toBeGreaterThan(5);
-    expect(seed).toEqual(uploaded);
+    // what the upload path does not record of an upload (the app, how long it took, who sent it) the export carries
+    const sevenCounts = (log: unknown[]) => [
+      ...log.slice(0, 2),
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(JSON.parse(String(log[2]))).filter(
+            ([name]) => !['source', 'durationMs', 'userAgent'].includes(name),
+          ),
+        ),
+      ),
+    ];
+    expect({ ...seed, logs: seed.logs.map(sevenCounts) }).toEqual(uploaded);
   });
 
-  test('the import records itself last, equal to the export; deliveries are answered seeded and the shadow stays unseeded until --mark', async () => {
+  test('the import records itself last, equal to the export', async () => {
     const shadow = await started();
-    const end = ofKind('end')[0]?.counts as Record<string, number>;
+    const { modeOverride, ...end } = (ofKind('end')[0] as { counts: Record<string, number> })
+      .counts;
     await importInto(shadow, [], exportLines);
+    expect(await shadow.operator.invoke('processing.status', {})).toMatchObject({
+      modeOverrides: modeOverride,
+    });
     expect(await shadow.operator.invoke('tracks.seedStatus', {})).toMatchObject({
-      seeded: false,
       recordedAt: Temporal.Instant.from('2025-03-01T12:00:00.000Z'),
       recordedCounts: end,
       persons: end.person,
       devices: end.device,
       rejects: end.reject,
       logEntries: end.log,
-      deliveries: end.outbox,
     });
-    const deliveries = await shadow.rows('tracks.mirrorDelivery');
-    expect(
-      deliveries.map((row) => [row.id, row.kind, row.outcome, row.code, row.answerSha256]).sort(),
-    ).toEqual(
-      ofKind('outbox')
-        .map((line) => [line.outboxId, line.kind, 'seeded', 'seeded', ''])
-        .sort(),
-    );
-    const later = uploadWire(900, {
-      payload: upload(feature('2025-03-01T13:00:00Z')),
-      deviceId: String(ofKind('device')[1]?.deviceId),
-    });
-    const wire = {
-      ...later,
-      outboxId: outboxIdOf(900),
-      personId: String(ofKind('person')[0]?.personId),
-    };
-    expect(await (await shadow.post(uploadBody(wire))).json()).toEqual(
-      receiptFor(wire, 'deferred', 'not_seeded'),
-    );
-    const first = wireOfRow(uploadRows[0] ?? {});
-    expect(await (await shadow.post(uploadBody(first))).json()).toEqual(
-      receiptFor(first, 'seeded', 'seeded'),
-    );
-    expect((await importInto(shadow, ['--mark'], [])).code).toBe(0);
-    expect(await shadow.operator.invoke('tracks.seedStatus', {})).toMatchObject({
-      seeded: true,
-      seededSnapshotAt: Temporal.Instant.from('2025-03-01T12:00:00.000Z'),
-    });
-    // the later attempts are signed anew, as production does
-    const again = { ...first, sentAt: at(-30_000) };
-    expect(await (await shadow.post(uploadBody(again))).json()).toEqual(
-      receiptFor(again, 'seeded', 'seeded'),
-    );
-    const retried = { ...wire, sentAt: at(-30_000) };
-    expect(await (await shadow.post(uploadBody(retried))).json()).toEqual(
-      receiptFor(retried, 'applied', 'ok', okDigest),
-    );
   });
 });

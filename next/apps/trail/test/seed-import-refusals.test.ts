@@ -6,9 +6,6 @@ import { type Shadow, startShadow } from './support/start-shadow.ts';
 import { useShadow } from './support/use-shadow.ts';
 
 const started = useShadow();
-const snapshot = Temporal.Instant.from('2025-03-01T12:00:00.000Z');
-const secondsBefore = (seconds: number) =>
-  snapshot.subtract({ seconds }).toString({ fractionalSecondDigits: 3 });
 const refused = refusedOn(started);
 
 describe('the import refuses on what the tenant holds, before it writes', () => {
@@ -25,12 +22,6 @@ describe('the import refuses on what the tenant holds, before it writes', () => 
     });
   });
 
-  test('a tenant that is already seeded', async () => {
-    await refused(edited(), refusedAt('already_seeded', 'state', 1), (current) =>
-      current.markSeeded(),
-    );
-  });
-
   test('an import already recorded: a second run writes nothing', async () => {
     const shadow = await started();
     await importInto(shadow, [], exportLines);
@@ -40,14 +31,6 @@ describe('the import refuses on what the tenant holds, before it writes', () => 
       printed: [refusedAt('import_recorded', 'state', 1)],
     });
     await unchanged();
-  });
-
-  test('a snapshot a second more than two minutes after the switch-on, with a sign of life exactly two minutes before it, is taken', async () => {
-    const shadow = await started();
-    const lines = edited(
-      changing('state', { changedAt: secondsBefore(121), heartbeatAt: secondsBefore(120) }),
-    );
-    expect((await importInto(shadow, [], lines)).code).toBe(0);
   });
 });
 
@@ -62,29 +45,6 @@ describe('the import refuses what the first lines show, and writes nothing', () 
     await refusedBy(shadow, lines, expected);
     await unchanged();
   };
-
-  test.each([
-    ['the mirror was off', { enabled: false }, 'state_enabled'],
-    ['production reports a failed write', { failedWrites: 1 }, 'state_failedWrites'],
-    [
-      'the snapshot is exactly two minutes after the switch-on',
-      { changedAt: secondsBefore(120) },
-      'state_afterOn',
-    ],
-    [
-      "the app's sign of life is two minutes and a second before the snapshot",
-      { heartbeatAt: secondsBefore(121) },
-      'state_heartbeat',
-    ],
-    ['the app has given no sign of life', { heartbeatAt: null }, 'state_heartbeat'],
-    [
-      'the snapshot lies in the future',
-      { snapshotAt: '2025-03-01T12:30:00.001Z', heartbeatAt: '2025-03-01T12:29:30.000Z' },
-      'state_notFuture',
-    ],
-  ])('%s', async (_name, change, code) => {
-    await nothingWritten(edited(changing('state', change)), refusedAt(code, 'state', 1));
-  });
 
   test.each([
     ['a person with a member missing', { timeZone: undefined }],

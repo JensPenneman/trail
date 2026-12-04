@@ -1,7 +1,7 @@
 import { describe, expect, inject, test } from 'vitest';
 import { psqlAs } from './psql-as.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
-import { composeServices, holdersOfMirrorKey, runRoles } from './roles.ts';
+import { composeServices, runRoles } from './roles.ts';
 
 const server = inject('postgres');
 const { containerId, passwords } = server;
@@ -132,13 +132,18 @@ const variablesInCompose = (given: typeof passwords) =>
   ]);
 
 describe("the shadow's compose file", () => {
-  test("no service but db and roles holds the superuser's password, the roles hold no urls, and app, migrate and setup hold the three urls with the two roles", async () => {
+  test("no service but db, roles and the two dumpers holds the superuser's password, the roles hold no urls, and app, migrate and setup hold the three urls with the two roles", async () => {
     const services = await composeServices(passwords);
-    const names = ['app', 'db', 'migrate', 'roles', 'setup'];
+    const names = ['app', 'backup', 'db', 'migrate', 'predump', 'roles', 'setup'];
     expect(Object.keys(services).sort()).toEqual(names);
     const holds = (service: string, text: string) =>
       JSON.stringify(services[service]).includes(text);
-    expect(names.filter((name) => holds(name, passwords.superuser))).toEqual(['db', 'roles']);
+    expect(names.filter((name) => holds(name, passwords.superuser))).toEqual([
+      'backup',
+      'db',
+      'predump',
+      'roles',
+    ]);
     expect(names.filter((name) => holds(name, passwords.owner))).toEqual([
       'app',
       'migrate',
@@ -151,12 +156,10 @@ describe("the shadow's compose file", () => {
       'roles',
       'setup',
     ]);
-    // the mirror key is in the one-shot that seals it into the backend, and nowhere else
-    expect(await holdersOfMirrorKey(passwords)).toEqual(['setup']);
     for (const name of ['app', 'migrate', 'setup']) {
       const urls = Object.fromEntries(
-        Object.entries(services[name]?.environment ?? {}).filter(([variable]) =>
-          variable.endsWith('_URL'),
+        Object.entries(services[name]?.environment ?? {}).filter(
+          ([variable]) => variable.startsWith('KEELWERK_') && variable.endsWith('_URL'),
         ),
       );
       // the urls the tests use: the owner for schema changes, the application role for everything else, one database

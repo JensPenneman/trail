@@ -8,6 +8,16 @@
       "@keelwerk/source": "./src/module.generated.ts",
       "types": "./dist/src/module.generated.d.ts",
       "default": "./dist/src/module.generated.js"
+    },
+    "./preference-choices": {
+      "@keelwerk/source": "./src/lib/preference-choices.ts",
+      "types": "./dist/src/lib/preference-choices.d.ts",
+      "default": "./dist/src/lib/preference-choices.js"
+    },
+    "./by-session": {
+      "@keelwerk/source": "./src/lib/by-session.ts",
+      "types": "./dist/src/lib/by-session.d.ts",
+      "default": "./dist/src/lib/by-session.js"
     }
   },
   "publishConfig": {
@@ -15,6 +25,14 @@
       ".": {
         "types": "./dist/src/module.generated.d.ts",
         "default": "./dist/src/module.generated.js"
+      },
+      "./preference-choices": {
+        "types": "./dist/src/lib/preference-choices.d.ts",
+        "default": "./dist/src/lib/preference-choices.js"
+      },
+      "./by-session": {
+        "types": "./dist/src/lib/by-session.d.ts",
+        "default": "./dist/src/lib/by-session.js"
       }
     }
   },
@@ -22,7 +40,9 @@
     "dist"
   ],
   "dependencies": {
-    "@keelwerk/core": "0.3.0"
+    "@keelwerk/core": "0.3.0",
+    "@keelwerk/module-auth": "0.3.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@keelwerk/events": "0.3.0",

@@ -1,90 +1,86 @@
-import { codeOf } from '../duties/call.ts';
+import { codeOf } from './call.ts';
 import { checkOnly } from './check-only.ts';
+import { givenDigest, hashedLines, verifiedFile } from './checksum.ts';
 import { type Invoke, openOperator } from './operator.ts';
 import { type ReadSummary, readExport } from './read-export.ts';
 import { Refusal } from './refusal.ts';
-import { stateChecks } from './state-checks.ts';
 
 interface Status {
-  readonly seeded: boolean;
   readonly recordedAt?: Temporal.Instant;
-  readonly recordedCounts?: Record<string, number>;
   readonly [count: string]: unknown;
 }
 
-const countersOf = (status: Status) => ({
+const countersOf = (status: Status, processing: Status) => ({
   person: status.persons,
   device: status.devices,
   reject: status.rejects,
   log: status.logEntries,
-  outbox: status.deliveries,
+  modeOverride: processing.modeOverrides,
 });
-const tables = [
-  'persons',
-  'devices',
-  'hours',
-  'rejects',
-  'logEntries',
-  'deliveries',
-  'rangeDeletions',
-  'removals',
-  'requests',
-];
+const tables = ['persons', 'devices', 'hours', 'rejects', 'logEntries'];
+const processingTables = ['modeOverrides', 'processedHours', 'segmentDays', 'dirtyRanges'];
 
 /** Whether the tenant's rows differ from the counts of the export. */
-const differs = (status: Status, counts: Record<string, number>) =>
-  Object.entries(countersOf(status)).some(([name, count]) => count !== counts[name]);
+const differs = (status: Status, processing: Status, counts: Record<string, number>) =>
+  Object.entries(countersOf(status, processing)).some(([name, count]) => count !== counts[name]);
 
-async function atState(invoke: Invoke, state: Record<string, unknown>, now: Temporal.Instant) {
+async function atState(invoke: Invoke) {
   const status = (await invoke('tracks.seedStatus', {})) as Status;
-  if (status.seeded) throw new Refusal('already_seeded');
   if (status.recordedAt !== undefined) throw new Refusal('import_recorded');
-  if (tables.some((table) => status[table] !== 0)) throw new Refusal('tenant_not_empty');
-  for (const [name, ok] of Object.entries(stateChecks(state, now))) {
-    if (!ok) throw new Refusal(`state_${name}`);
+  const processing = (await invoke('processing.status', {})) as Status;
+  if (
+    tables.some((table) => status[table] !== 0) ||
+    processingTables.some((table) => processing[table] !== 0)
+  ) {
+    throw new Refusal('tenant_not_empty');
   }
 }
 
+/** The export's lines and the SHA-256 they must have: `--file <path>` reads the file after its digest equals the one in `<path>.sha256`, else the lines are the input and `--sha256 <hex>` names the digest. */
+async function sourceOf(argv: readonly string[], input: AsyncIterable<string>) {
+  const at = argv.indexOf('--file');
+  if (at < 0) return { lines: input, digest: givenDigest(argv) };
+  const path = argv[at + 1];
+  if (path === undefined) throw new Refusal('no_file');
+  return verifiedFile(path);
+}
+
 /**
- * The seed import (the shadow's ops program): the comparer's whole export on standard input, its
- * lines refused unless exactly the comparer's form. Without a flag it takes the export into the tenant
- * (empty, unseeded, no import recorded; the `state` line shows a mirror that missed nothing) and
- * records the import. `--check-only` reads and checks the same way and writes nothing: it starts no
- * runtime and reports the state checks instead of refusing on them. `--mark` seeds the shadow from
- * the recorded import. Prints one line of counts or `{ code, kind, line }`, never a value.
+ * The seed import (an ops program): the export's whole text on standard input (or `--file <path>`),
+ * its lines refused unless exactly the export's form. Without a flag it takes the export into the
+ * tenant (empty, no import recorded) and records the import, only when the SHA-256 of what it read
+ * is the one given (`--sha256 <hex>`, or the file's sidecar): a file is judged before anything is
+ * written, a stream before the import is recorded. `--check-only` reads and checks the same way (a
+ * file against its sidecar) and writes nothing: it starts no runtime. Prints one line of counts or
+ * `{ code, kind, line }`, never a value.
  */
 export async function runImport(
   argv: readonly string[],
   input: AsyncIterable<string>,
   print: (text: string) => void,
   env: Readonly<Record<string, string | undefined>>,
-  deps: { now?: () => Temporal.Instant; open?: typeof openOperator } = {},
+  deps: { open?: typeof openOperator } = {},
 ): Promise<number> {
-  const now = deps.now ?? Temporal.Now.instant;
   let operator: Awaited<ReturnType<typeof openOperator>> | undefined;
   try {
-    if (argv.includes('--check-only')) return await checkOnly(input, print, now);
+    if (argv.includes('--check-only')) {
+      const file = argv.indexOf('--file');
+      return await checkOnly(file < 0 ? input : (await sourceOf(argv, input)).lines, print);
+    }
+    const source = await sourceOf(argv, input);
+    const read = hashedLines(source.lines);
     operator = await (deps.open ?? openOperator)(env, 'seed import');
     const { invoke } = operator;
-    const status = async () => (await invoke('tracks.seedStatus', {})) as Status;
-    if (argv.includes('--mark')) {
-      const recorded = await status();
-      if (recorded.seeded) throw new Refusal('already_seeded');
-      if (recorded.recordedAt === undefined || recorded.recordedCounts === undefined)
-        throw new Refusal('not_recorded');
-      if (differs(recorded, recorded.recordedCounts)) throw new Refusal('status_differs');
-      await invoke('tracks.markSeeded', { snapshotAt: recorded.recordedAt });
-      print(JSON.stringify({ seeded: true }));
-      return 0;
-    }
-    const summary: ReadSummary = await readExport(input, invoke, (line) =>
-      atState(invoke, line, now()),
-    );
-    const after = await status();
-    if (differs(after, summary.counts)) throw new Refusal('status_differs');
+    const summary: ReadSummary = await readExport(read.lines, invoke, () => atState(invoke));
+    if (read.digest() !== source.digest) throw new Refusal('checksum_differs');
+    const after = (await invoke('tracks.seedStatus', {})) as Status;
+    const processing = (await invoke('processing.status', {})) as Status;
+    if (differs(after, processing, summary.counts)) throw new Refusal('status_differs');
+    // the mode corrections are judged against processing's own count above; tracks records its eight
+    const { modeOverride: _judged, ...recorded } = summary.counts;
     await invoke('tracks.recordImport', {
       snapshotAt: Temporal.Instant.from(summary.snapshotAt),
-      counts: summary.counts,
+      counts: recorded,
     });
     print(JSON.stringify({ imported: true, ...summary }));
     return 0;

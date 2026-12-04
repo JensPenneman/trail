@@ -4,8 +4,8 @@ import { Refusal } from './refusal.ts';
 
 /**
  * The most characters one line of a program's input may hold. The largest legitimate line is a
- * record of an upload, which production's mirror takes to 6 MiB, spelled with every character
- * escaped (12 MiB); 16 MiB leaves a third as margin. A longer line is refused before it is read to
+ * record of an upload, which the host takes to 5 MiB, spelled with every character
+ * escaped (10 MiB); 16 MiB leaves margin. A longer line is refused before it is read to
  * its end, so a stream with no line end cannot fill the memory.
  */
 export const lineLimit = 16 * 1024 * 1024;

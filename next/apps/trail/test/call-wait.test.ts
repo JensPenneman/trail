@@ -1,7 +1,7 @@
 import type { Clock, Invoker, Outcome } from '@keelwerk/core';
 import { pinnedLiveTimers } from '@keelwerk/testing';
 import { describe, expect, test } from 'vitest';
-import { enterTenant, inProcess, inTenant, type Wait } from '../duties/call.ts';
+import { enterTenant, inProcess, inTenant, type Wait } from '../ops/call.ts';
 import { callWait, programCall } from '../ops/operator.ts';
 import { clockStart } from './support/start-shadow.ts';
 import { useShadow } from './support/use-shadow.ts';
@@ -89,7 +89,7 @@ const answering = (outcomes: Outcome<unknown>[]) => {
 };
 const refusal = (code: string, retryAfter?: number) =>
   ({ ok: false, error: { code, kind: 'rate_limited', retryAfter } }) as unknown as Outcome<unknown>;
-const registry = { actions: new Map([['tracks.markSeeded', { kind: 'command' }]]) } as never;
+const registry = { actions: new Map([['tracks.recordImport', { kind: 'command' }]]) } as never;
 
 describe('which refusals a program waits for', () => {
   test('a refusal at the count of invocations is waited for as long as it names, and the same command is made again with the same command id', async () => {
@@ -100,7 +100,7 @@ describe('which refusals a program waits for', () => {
     ]);
     const waits: number[] = [];
     const call = inProcess(invoker, registry, 'program', async (ms) => void waits.push(ms));
-    expect(await call('tracks.markSeeded', {}, {})).toBe('done');
+    expect(await call('tracks.recordImport', {}, {})).toBe('done');
     expect(waits).toEqual([1000, 3000]);
     expect(asked).toHaveLength(3);
     expect(new Set(asked.map((one) => one.commandId)).size).toBe(1);
@@ -111,7 +111,7 @@ describe('which refusals a program waits for', () => {
     const { invoker, asked } = answering([refusal('core.queue_full', 1)]);
     const waits: number[] = [];
     const call = inProcess(invoker, registry, 'program', async (ms) => void waits.push(ms));
-    await expect(call('tracks.markSeeded', {}, {})).rejects.toMatchObject({
+    await expect(call('tracks.recordImport', {}, {})).rejects.toMatchObject({
       code: 'core.queue_full',
     });
     expect(waits).toEqual([]);

@@ -5,13 +5,15 @@
     {
       "changes": [],
       "modules": {
+        "auth": "0.1.0",
         "core": "0.0.0",
         "devices": "0.1.0",
         "people": "0.1.0",
+        "processing": "0.1.0",
         "tracks": "0.1.0",
         "web": "0.0.0"
       },
-      "surfaceHash": "sha256-mjxn-M2ap1JpvGnvZdHaV7cyErufU1KlupUyX9gQjoc",
+      "surfaceHash": "sha256-xt7qMVO4UVIOoljnwFlu8oH-7glkjozNYV_bKLnqUDE",
       "version": "2026-11-04"
     }
   ]

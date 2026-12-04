@@ -2,22 +2,23 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { findPlaintext } from '@keelwerk/testing';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { exportLines } from '../support/import-export.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
 import { docker, dockerLogs } from './docker.ts';
+import { inVolume, makeVolume, runDump } from './dump-run.ts';
 import { runProgram } from './ops-process.ts';
 import { psqlAs } from './psql-as.ts';
 import { applyMigrations, variablesOf } from './real-runtime.ts';
-import { runRoles } from './roles.ts';
+import { composeServices, runRoles } from './roles.ts';
 import { type PostgresServer, startServer, stopServer } from './server.ts';
 import { stateOf } from './table-state.ts';
 
 // This file runs a server of its own, with statement logging on, through the whole chain of the
-// shadow (roles, migrate, setup, the seed import and its mark) in its first case, and the other cases
+// app (roles, migrate, setup and the seed import) in its first case, and the other cases
 // run the steps again: the first case is slower than the others of the lane, which share a server.
 const secrets = {
-  mirrorKey: randomBytes(32).toString('base64'),
   masterKey: randomBytes(32).toString('base64'),
 };
 let directory = '';
@@ -39,7 +40,7 @@ afterAll(async () => {
 });
 
 describe('the one-shot steps on a server that holds a seeded shadow', () => {
-  test('the chain runs in its order on the empty server and ends with the made-up export imported and marked', async () => {
+  test('the chain runs in its order on the empty server and ends with the made-up export imported', async () => {
     const roles = await runRoles(server);
     expect(roles.code, roles.output).toBe(0);
     variables = {
@@ -47,8 +48,6 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
       ...Object.fromEntries([
         ['KEELWERK_MASTER_KEY', secrets.masterKey],
         ['KEELWERK_LEDGER', join(directory, 'ledger.log')],
-        ['MIRROR_KEY', secrets.mirrorKey],
-        ['MIRROR_KEY_ID', 'made-up-key'],
         ['TRAIL_TENANT_DOMAIN', tenantDomain],
       ]),
     };
@@ -56,18 +55,14 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
     const setup = await runProgram(variables, [], [], 'setup');
     expect(setup).toEqual({ code: 0, printed: [{ backends: 1, tenants: 1 }] });
     printed = [JSON.stringify(setup)];
-    // the shadow holds the made-up export and is marked as seeded
+    // the tenant holds the made-up export
     expect((await runProgram(variables, [], exportLines)).code).toBe(0);
-    expect(await runProgram(variables, ['--mark'], [])).toEqual({
-      code: 0,
-      printed: [{ seeded: true }],
-    });
     seeded = await stateOf(server, database);
   });
 
   test('the state to hold still is a real one: the made-up seed is in the tables, the backend, the tenant and its domain, and the roles are there', () => {
     expect(seeded.tables).toBeGreaterThanOrEqual(12);
-    expect(seeded.rows).toContain('trail.tracks__seed_state');
+    expect(seeded.rows).toContain('trail.tracks__seed_import');
     expect(seeded.rows).toContain('kw__control.core__domain');
     expect(seeded.roles).toContain('trail_app');
   });
@@ -96,25 +91,22 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
     expect(again).toEqual({ code: 0, printed: [{ backends: 0, tenants: 0 }] });
     printed.push(JSON.stringify(again));
     expect(await stateOf(server, database)).toEqual(seeded);
-    // the tenant is the one the import filled: the program finds it by the domain alone and says it is seeded
-    expect(await runProgram(variables, ['--mark'], [])).toMatchObject({
+    // the tenant is the one the import filled: the program finds it by the domain alone and says it is recorded
+    expect(await runProgram(variables, [], exportLines)).toMatchObject({
       code: 1,
-      printed: [{ code: 'already_seeded' }],
+      printed: [{ code: 'import_recorded' }],
     });
   });
 
-  test('setup with another key id, or with another key under the key id it holds, exits 1, prints nothing and changes nothing', async () => {
-    for (const other of [
-      ['MIRROR_KEY_ID', 'another-key'],
-      ['MIRROR_KEY', randomBytes(32).toString('base64')],
-    ] as const) {
-      expect(
-        await runProgram({ ...variables, ...Object.fromEntries([other]) }, [], [], 'setup'),
-      ).toEqual({
-        code: 1,
-        printed: [],
-      });
-    }
+  test('setup with another domain exits 1, prints nothing and changes nothing', async () => {
+    expect(
+      await runProgram(
+        { ...variables, ...Object.fromEntries([['TRAIL_TENANT_DOMAIN', 'another-app']]) },
+        [],
+        [],
+        'setup',
+      ),
+    ).toEqual({ code: 1, printed: [] });
     expect(await stateOf(server, database)).toEqual(seeded);
   });
 
@@ -132,7 +124,6 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
     expect(log.includes(marker)).toBe(true);
     expect(/insert into/i.test(log)).toBe(true);
     const secretValues = [
-      secrets.mirrorKey,
       secrets.masterKey,
       server.passwords.superuser,
       server.passwords.owner,
@@ -149,5 +140,38 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
       '{"code":0,"printed":[{"backends":1,"tenants":1}]}',
       '{"code":0,"printed":[{"backends":0,"tenants":0}]}',
     ]);
+  });
+
+  test('a dump of the seeded database holds no position, name, address or key in the clear, and its one plain fingerprint of the device token once', async () => {
+    const volumes = {
+      backups: await makeVolume(server.owner, `oneshots-backups-${server.owner}`),
+      ledger: await makeVolume(server.owner, `oneshots-ledger-${server.owner}`),
+    };
+    const image = (await composeServices(server.passwords)).predump?.image ?? '';
+    const taken = await runDump(server, volumes, 'before-migration', {
+      database,
+      settings: [['BACKUP_NOW', '20261204T120000Z']],
+    });
+    expect(taken.code, taken.output).toBe(0);
+    expect(JSON.parse(taken.output).entries).toBeGreaterThan(10);
+    const text = await inVolume(
+      image,
+      volumes.backups,
+      'pg_restore --file=- /v/pre-migrate/trail-20261204T120000Z-unknown.dump',
+    );
+    expect(text).toContain('COPY');
+    const canaries = [
+      'MadeUpNet',
+      'ada@example.test',
+      'Ada Example',
+      "Ada's phone",
+      'ada-phone',
+      '20.25',
+      '90.5',
+      secrets.masterKey,
+    ];
+    expect(findPlaintext(text, canaries)).toEqual([]);
+    const tokenHash = '2f9a7c238cef00a87a5a3d56101907fa636fd68c44347d32038feabb0f902ab9';
+    expect(text.split(tokenHash).length - 1).toBe(1);
   });
 });

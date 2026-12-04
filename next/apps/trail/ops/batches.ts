@@ -5,7 +5,7 @@ type Row = Record<string, unknown>;
 type Lists = Record<(typeof recordLists)[keyof typeof recordLists], Row[]>;
 
 /** The limits of one call of the shadow's commands. */
-const callLimits = { hours: 168, hourBytes: 4 * 1024 * 1024, rows: 500, deliveries: 1000 };
+const callLimits = { hours: 168, hourBytes: 4 * 1024 * 1024, rows: 500 };
 
 const newLists = (): Lists => ({ positions: [], visits: [], trips: [], events: [] });
 
@@ -78,7 +78,11 @@ export function deviceHours(call: Send, placed: Placed, stats: Stats) {
     ) {
       await sendHours();
     }
-    device.pending.push({ hour: device.hour, content });
+    device.pending.push({
+      hour: device.hour,
+      content,
+      positions: device.lists.positions.length,
+    });
     device.bytes += size;
     device.lists = newLists();
   };
@@ -132,19 +136,4 @@ export function rowBatches(action: string, call: Send) {
     if (rows.length >= callLimits.rows) await flush(personId);
   };
   return { add, flush: () => flush() };
-}
-
-/** Delivery rows (the outbox lines), sent as `tracks.importDeliveries` 1,000 at a time. */
-export function deliveryBatches(call: Send) {
-  let rows: Row[] = [];
-  const send = async () => {
-    if (rows.length === 0) return;
-    await call('tracks.importDeliveries', { rows: JSON.stringify(rows) });
-    rows = [];
-  };
-  const add = async (row: Row) => {
-    rows.push(row);
-    if (rows.length >= callLimits.deliveries) await send();
-  };
-  return { add, send };
 }

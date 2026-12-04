@@ -1,5 +1,6 @@
 import { defineApp, deriveSurface, type Scope } from '@keelwerk/core';
 import { erasure } from '@keelwerk/events';
+import { auth } from '@keelwerk/module-auth';
 import {
   createLocalClient,
   dumpDatabase,
@@ -11,7 +12,7 @@ import {
 import { afterEach, describe, expect, test } from 'vitest';
 import { people } from '../src/module.generated.ts';
 
-const app = defineApp({ id: 'people-alone', modules: [people] as const });
+const app = defineApp({ id: 'people-alone', modules: [auth, people] as const });
 const ada = '01900000-0000-7000-8000-000000000001';
 const bob = '01900000-0000-7000-8000-000000000002';
 // A zone name no other text of the runtime holds, so a scan for it can only find the person's value.
@@ -151,4 +152,98 @@ describe('the time zone is personal data of the person', () => {
     // Another person is left alone.
     expect(afterwards.find((row) => row.id === bob)).toMatchObject({ timeZone: 'Asia/Tokyo' });
   });
+});
+
+describe('the profile and the link to the sign-in', () => {
+  const email = 'ada@example.test';
+  // Long and unlikely: the dump is searched in every reading, so a short needle can turn up by chance.
+  const displayName = 'Ada Canary Lovelace';
+
+  test('a person is imported with the address, the name and the preferences production holds, sealed at rest', async () => {
+    const { runtime: current, operator, rows } = await started();
+    await operator.invoke('people.importPerson', {
+      personId: ada as never,
+      timeZone: zone,
+      email,
+      displayName,
+      isAdmin: true,
+      joinedAt: Temporal.Instant.from('2026-01-01T10:00:00Z'),
+      mapStyle: 'dark',
+      showOwnActivity: true,
+    });
+    expect(await rows('acme')).toMatchObject([
+      {
+        id: ada,
+        email,
+        displayName,
+        isAdmin: true,
+        mapStyle: 'dark',
+        showOwnActivity: true,
+      },
+    ]);
+    const query = (sql: string) =>
+      (
+        current.adapter as unknown as {
+          asOwner<T>(
+            fn: (database: {
+              query(text: string): Promise<{ rows: readonly Record<string, unknown>[] }>;
+            }) => Promise<T>,
+          ): Promise<T>;
+        }
+      ).asOwner(async (database) => (await database.query(sql)).rows);
+    expect(findPlaintext(await dumpDatabase(query), [email, displayName])).toEqual([]);
+  });
+
+  test('the credential made for the address of a person links to them; any other credential links to nobody', async () => {
+    const { operator, rows } = await started();
+    await operator.invoke('people.importPerson', {
+      personId: ada as never,
+      timeZone: zone,
+      email,
+    });
+    await operator.invoke('people.importPerson', {
+      personId: bob as never,
+      timeZone: zone,
+      email: 'bob@example.test',
+    });
+    await operator.invoke('auth.signUp', {
+      identifier: 'eve@example.test',
+      password: 'a-made-up-password-1',
+    });
+    expect((await rows('acme')).map((row) => row.authSubject)).toEqual([undefined, undefined]);
+    await operator.invoke('auth.signUp', { identifier: email, password: 'a-made-up-password-1' });
+    const linked = (await rows('acme')).filter((row) => row.authSubject !== undefined);
+    expect(linked).toMatchObject([{ id: ada }]);
+    // The subject is the credential's own opaque one, never the person's id.
+    expect(linked[0]?.authSubject).toMatch(/^[0-9a-f]{32}$/);
+    expect(await operator.invoke('people.signInOf', { email })).toEqual({ linked: true });
+    expect(await operator.invoke('people.signInOf', { email: 'bob@example.test' })).toEqual({
+      linked: false,
+    });
+    expect(await operator.attempt('people.signInOf', { email: 'eve@example.test' })).toMatchObject({
+      ok: false,
+      error: { code: 'people.no_person' },
+    });
+  });
+
+  test.each([
+    ['people.me', {}],
+    ['people.updateMe', { displayName: 'X' }],
+    ['people.listUsers', {}],
+  ])(
+    '%s is for a person signed in with a session of module-auth: another credential, and nobody, are refused',
+    async (action, input) => {
+      const { runtime: current } = await started();
+      for (const [principal, kind] of [
+        [testPrincipal('01900000-0000-7000-8000-0000000000ff'), 'forbidden'],
+        [testPrincipal(null), 'unauthenticated'],
+      ] as const) {
+        const client = createLocalClient(current, { principal, tenant: 'acme' });
+        expect(await client.attempt(action as never, input as never)).toMatchObject({
+          ok: false,
+          error: { kind },
+        });
+      }
+    },
+  );
 });

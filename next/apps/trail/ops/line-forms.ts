@@ -1,16 +1,18 @@
-import { membersOk, spec } from './member-form.ts';
+import { isRecord, membersOk, spec } from './member-form.ts';
 import { Refusal } from './refusal.ts';
 
 /**
- * The form of the whole export's lines, exactly the comparer's note (6.1): for each kind its members
- * and their types, `?` where a member may be null. A line holds these members and no other.
+ * The form of the export's lines: for each kind its members and their types, `?` where a member may
+ * be null. A line holds these members and no other.
  */
 const form = {
-  state: spec(
-    'snapshotAt:instant enabled:bool changedAt:instant heartbeatAt:instant? failedWrites:integer',
+  state: spec('snapshotAt:instant'),
+  person: spec(
+    'personId:uuid timeZone:text email:text displayName:text isAdmin:bool preferences:object joinedAt:instant',
   ),
-  person: spec('personId:uuid timeZone:text'),
-  device: spec('deviceId:uuid personId:uuid app:text pendingPreset:text?'),
+  device: spec(
+    'deviceId:uuid personId:uuid app:text pendingPreset:text? name:text deviceKey:text tokenHash:hash tokenHint:text alertsEnabled:bool settingsAppliedAt:instant? lastSeenAt:instant? cache:object pointsTotal:integer',
+  ),
   position: spec(
     'deviceId:uuid recordedAt:instant lat:number lon:number altitude:number? speed:number? course:number? horizontalAccuracy:number? verticalAccuracy:number? speedAccuracy:number? courseAccuracy:number? motion:texts batteryLevel:number? batteryState:text? wifi:text? extra:json?',
   ),
@@ -22,52 +24,40 @@ const form = {
   ),
   event: spec('deviceId:uuid recordedAt:instant action:text lat:number? lon:number? extra:json?'),
   reject: spec('deviceId:uuid receivedAt:instant reason:text record:json?'),
-  log: spec('sourceLogId:integer deviceId:uuid receivedAt:instant counts:json'),
-  outbox: spec('outboxId:uuid kind:kind'),
+  log: spec(
+    'sourceLogId:integer deviceId:uuid receivedAt:instant counts:json source:text durationMs:integer userAgent:text?',
+  ),
+  modeOverride: spec(
+    'deviceId:uuid kind:text fromAt:instant toAt:instant? mode:text source:text createdAt:instant revokedAt:instant?',
+  ),
   end: spec('counts:json'),
 } as const;
 
-const counted = {
+const counted: Partial<Record<keyof typeof form, readonly string[]>> = {
   log: ['records', 'locations', 'duplicates', 'visits', 'trips', 'events', 'rejected'],
-  end: ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log', 'outbox'],
-} as const;
+  end: ['person', 'device', 'position', 'visit', 'trip', 'event', 'reject', 'log', 'modeOverride'],
+};
 
-/** The two exports: the whole one (the import) and the directory one (the sync: people and devices only). */
-const exports = {
-  whole: { form, counted },
-  directory: {
-    form: {
-      state: spec('snapshotAt:instant'),
-      person: form.person,
-      device: form.device,
-      end: form.end,
-    },
-    counted: { end: ['person', 'device'] },
-  },
-} as const;
-type Export = keyof typeof exports;
-
+const isHex = (text: string) => [...text].every((char) => '0123456789abcdef'.includes(char));
 const isInteger = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
 
 /** The kind a parsed line names, if it is one of the export's. */
-function kindOf(line: Record<string, unknown>, which: Export = 'whole'): string | undefined {
+function kindOf(line: Record<string, unknown>): string | undefined {
   const kind = line.line;
-  return typeof kind === 'string' && Object.hasOwn(exports[which].form, kind) ? kind : undefined;
+  return typeof kind === 'string' && Object.hasOwn(form, kind) ? kind : undefined;
 }
 
 /** Whether the members of a line are exactly those of its kind, each of its type. */
-function formOk(kind: string, line: Record<string, unknown>, which: Export = 'whole'): boolean {
-  const members: readonly (readonly [string, string])[] =
-    exports[which].form[kind as keyof (typeof exports)[Export]['form']];
-  const countNames: readonly string[] | undefined =
-    exports[which].counted[kind as keyof (typeof exports)[Export]['counted']];
+function formOk(kind: string, line: Record<string, unknown>): boolean {
+  const members = form[kind as keyof typeof form];
+  const countNames = counted[kind as keyof typeof form];
   return (
     membersOk(members, line, ['line'], types) &&
     (countNames === undefined || hasCounts(line.counts, countNames))
   );
 }
 
-export const types: Record<string, (value: unknown) => boolean> = {
+const types: Record<string, (value: unknown) => boolean> = {
   // Version 4 or 7, the ones keelwerk takes as row ids
   uuid: (value) =>
     typeof value === 'string' &&
@@ -79,13 +69,14 @@ export const types: Record<string, (value: unknown) => boolean> = {
   bool: (value) => typeof value === 'boolean',
   text: (value) => typeof value === 'string',
   texts: (value) => Array.isArray(value) && value.every((item) => typeof item === 'string'),
-  kind: (value) =>
-    ['ingest', 'delete_range', 'delete_device', 'erase_person'].includes(String(value)),
   json: (value) => value !== undefined,
+  object: isRecord,
+  // A SHA-256 as 64 lower-case hex digits, how the current app keeps a device's token
+  hash: (value) => typeof value === 'string' && value.length === 64 && isHex(value),
 };
 
 /** Whether `counts` names exactly the given counters, each a whole number. */
-export const hasCounts = (counts: unknown, names: readonly string[]) =>
+const hasCounts = (counts: unknown, names: readonly string[]) =>
   typeof counts === 'object' &&
   counts !== null &&
   !Array.isArray(counts) &&
@@ -100,7 +91,6 @@ export const hasCounts = (counts: unknown, names: readonly string[]) =>
 export function readLine(
   text: string,
   number: number,
-  which: Export = 'whole',
   parse: (text: string) => unknown = JSON.parse,
 ) {
   let parsed: unknown;
@@ -111,10 +101,10 @@ export function readLine(
   }
   const line =
     typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
-  const kind = kindOf(line, which);
+  const kind = kindOf(line);
   if (kind === undefined) throw new Refusal('unknown_kind', { kind: '?', number });
   const at = { kind, number };
-  if (!formOk(kind, line, which)) throw new Refusal('bad_form', at);
+  if (!formOk(kind, line)) throw new Refusal('bad_form', at);
   return { kind, line, at };
 }
 

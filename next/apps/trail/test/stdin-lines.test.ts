@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { runImport } from '../ops/run-import.ts';
-import { runReport } from '../ops/run-report.ts';
-import { runSync } from '../ops/run-sync.ts';
 import { lineLimit, linesOf } from '../ops/stdin-lines.ts';
-import { exampleStream, line } from './support/report-kit.ts';
 
 async function* chunked(text: string, size: number) {
   for (let from = 0; from < text.length; from += size) yield text.slice(from, from + size);
@@ -65,20 +62,8 @@ describe('the reader of a program standard input', () => {
     expect(read).toBe(lineLimit / (1 << 20) + 1);
   });
 
-  test('a line over the limit is a refusal of the report (nothing of it echoed), of the sync and of the import, each with its own line', async () => {
-    const printed: string[] = [];
-    const tooLong = `${JSON.stringify(line('p.head'))}\n${'x'.repeat(lineLimit + 1)}\n`;
-    expect(
-      await runReport(linesOf(chunked(tooLong, 1 << 20)), (text) => printed.push(text), {}),
-    ).toBe(1);
-    expect(printed).toEqual([
-      JSON.stringify(exampleStream()[0]),
-      JSON.stringify({ line: 's.error', code: 'line_too_long' }),
-    ]);
+  test('a line over the limit is a refusal of the import, naming the line', async () => {
     const long = `${'x'.repeat(lineLimit + 1)}\n`;
-    const synced: string[] = [];
-    expect(await runSync(linesOf(chunked(long, 1 << 20)), (text) => synced.push(text), {})).toBe(1);
-    expect(synced).toEqual([JSON.stringify({ code: 'line_too_long' })]);
     const imported: string[] = [];
     expect(
       await runImport(

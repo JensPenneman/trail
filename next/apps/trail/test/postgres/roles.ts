@@ -12,6 +12,7 @@ interface Service {
   readonly command: readonly string[];
   readonly environment: Readonly<Record<string, string>>;
   readonly readOnly: boolean;
+  readonly capAdd: readonly string[];
   readonly capDrop: readonly string[];
   readonly securityOpt: readonly string[];
   readonly tmpfs: readonly string[];
@@ -20,11 +21,8 @@ interface Service {
 
 /** The names `docker compose config` prints for what `Service` calls readOnly, capDrop and securityOpt. */
 type Names = { readonly [Field in 'read_only']?: boolean } & {
-  readonly [Field in 'cap_drop' | 'security_opt']?: readonly string[];
+  readonly [Field in 'cap_add' | 'cap_drop' | 'security_opt']?: readonly string[];
 };
-
-/** The mirror key the compose file is read with (made up); only `setup` may hold it. */
-const mirrorKeyOfTheFile = 'made-up-mirror-key';
 
 /** The environment a compose file of the shadow needs to be read: the variables of its settings. */
 const composeEnv = (passwords: Passwords): NodeJS.ProcessEnv =>
@@ -34,9 +32,9 @@ const composeEnv = (passwords: Passwords): NodeJS.ProcessEnv =>
     ['TRAIL_OWNER_PASSWORD', passwords.owner],
     ['TRAIL_APP_PASSWORD', passwords.app],
     ['KEELWERK_MASTER_KEY', 'made-up-master-key'],
-    ['MIRROR_KEY', mirrorKeyOfTheFile],
-    ['MIRROR_KEY_ID', 'made-up-key-id'],
     ['TRAIL_TENANT_DOMAIN', 'made-up-domain'],
+    ['PUBLIC_URL', 'https://made-up-domain'],
+    ['TRAIL_TRUSTED_PROXIES', '172.16.0.0/12'],
   ]);
 
 /** The passwords of a server of the tests (made up for the run): its superuser, `trail_owner` and `trail_app`. */
@@ -58,7 +56,10 @@ export async function composeConfig(passwords: Passwords) {
 /** The services of the shadow's compose file as `docker compose config` reads them. */
 export async function composeServices(passwords: Passwords) {
   const { services } = (await composeConfig(passwords)) as {
-    services: Record<string, Omit<Service, 'readOnly' | 'capDrop' | 'securityOpt'> & Names>;
+    services: Record<
+      string,
+      Omit<Service, 'readOnly' | 'capAdd' | 'capDrop' | 'securityOpt'> & Names
+    >;
   };
   return Object.fromEntries(
     Object.entries(services).map(([name, service]) => [
@@ -66,6 +67,7 @@ export async function composeServices(passwords: Passwords) {
       {
         ...service,
         readOnly: service.read_only === true,
+        capAdd: service.cap_add ?? [],
         capDrop: service.cap_drop ?? [],
         securityOpt: service.security_opt ?? [],
         tmpfs: service.tmpfs ?? [],
@@ -130,12 +132,4 @@ export async function runRoles({ containerId, owner, passwords }: PostgresServer
   } finally {
     await docker(['rm', '--force', '--volumes', created]);
   }
-}
-
-/** The services of the compose file that hold the mirror key (read with a made-up one). */
-export async function holdersOfMirrorKey(passwords: Passwords) {
-  const services = await composeServices(passwords);
-  return Object.keys(services)
-    .sort()
-    .filter((name) => JSON.stringify(services[name]).includes(mirrorKeyOfTheFile));
 }

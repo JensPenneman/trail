@@ -1,11 +1,11 @@
-import { randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { runImport } from '../../ops/run-import.ts';
 import { edited } from '../support/export-edits.ts';
-import { exportLines, importNow } from '../support/import-export.ts';
+import { exportLines } from '../support/import-export.ts';
 import { setupLines } from '../support/setup-lines.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
 import { createDatabase } from './budget.ts';
@@ -14,7 +14,6 @@ import { psql } from './psql.ts';
 import { applyMigrations, startReal, variablesOf } from './real-runtime.ts';
 
 const server = inject('postgres');
-const key = randomBytes(32).toString('base64');
 let ledgerDirectory = '';
 beforeAll(async () => {
   ledgerDirectory = await mkdtemp(join(tmpdir(), 'trail-import-'));
@@ -25,15 +24,13 @@ async function* asLines(lines: readonly string[]) {
   yield* lines;
 }
 
-/** A database of its own, migrated as the `migrate` service does and set up as `setup` does (a backend with a made-up mirror key, a tenant that holds the domain), with the app's process running on it. */
+/** A database of its own, migrated as the `migrate` service does and set up as `setup` does (a backend, a tenant that holds the domain), with the app's process running on it. */
 async function deployed(name: string) {
   await createDatabase(server.containerId, name);
   const variables = {
     ...variablesOf(server, name),
     ...Object.fromEntries([
       ['KEELWERK_LEDGER', join(ledgerDirectory, 'ledger.log')],
-      ['MIRROR_KEY', key],
-      ['MIRROR_KEY_ID', 'made-up-key'],
       ['TRAIL_TENANT_DOMAIN', tenantDomain],
     ]),
   };
@@ -49,14 +46,20 @@ async function deployed(name: string) {
 /** The ops program as the image runs it, in this process: its own runtime beside the app's, the real deployment file and the environment of the app. */
 async function ops(variables: Record<string, string>, argv: string[], lines: readonly string[]) {
   const printed: string[] = [];
-  const code = await runImport(argv, asLines(lines), (text) => printed.push(text), variables, {
-    now: () => importNow,
-  });
+  const digest = createHash('sha256')
+    .update(lines.map((line) => `${line}\n`).join(''))
+    .digest('hex');
+  const code = await runImport(
+    [...argv, '--sha256', digest],
+    asLines(lines),
+    (text) => printed.push(text),
+    variables,
+  );
   return { code, printed: printed.map((text) => JSON.parse(text) as Record<string, unknown>) };
 }
 
 describe('the ops program on a real server, with the roles of the compose file, beside the running app', () => {
-  test('the import, the check-only run and --mark go through the real deployment, and what is recorded stays between runs', async () => {
+  test('the import and the check-only run go through the real deployment, and what is recorded stays between runs', async () => {
     const { variables, app } = await deployed('import_real');
     try {
       expect((await ops(variables, ['--check-only'], exportLines)).code).toBe(0);
@@ -68,14 +71,6 @@ describe('the ops program on a real server, with the roles of the compose file, 
       expect(await ops(variables, [], exportLines)).toMatchObject({
         code: 1,
         printed: [{ code: 'import_recorded' }],
-      });
-      expect(await ops(variables, ['--mark'], [])).toEqual({
-        code: 0,
-        printed: [{ seeded: true }],
-      });
-      expect(await ops(variables, ['--mark'], [])).toMatchObject({
-        code: 1,
-        printed: [{ code: 'already_seeded' }],
       });
     } finally {
       await app.stop(1000);
@@ -107,24 +102,6 @@ describe('the ops program on a real server, with the roles of the compose file, 
       expect(await runProgram(variables, [], exportLines)).toMatchObject({
         code: 1,
         printed: [{ code: 'import_recorded' }],
-      });
-    } finally {
-      await deployment.app.stop(1000);
-    }
-  });
-
-  test('as a process of its own, as T28 runs it, --mark ends with exit code 0 for what it did and 1 for a refusal', async () => {
-    const deployment = await deployed('import_mark_process');
-    const { variables } = deployment;
-    try {
-      expect((await ops(variables, [], exportLines)).code).toBe(0);
-      expect(await runProgram(variables, ['--mark'], [])).toEqual({
-        code: 0,
-        printed: [{ seeded: true }],
-      });
-      expect(await runProgram(variables, ['--mark'], [])).toMatchObject({
-        code: 1,
-        printed: [{ code: 'already_seeded' }],
       });
     } finally {
       await deployment.app.stop(1000);

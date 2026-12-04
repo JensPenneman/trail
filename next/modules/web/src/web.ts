@@ -1,26 +1,23 @@
 import { contracts, defineTransportModule } from '@keelwerk/core';
-import { mirrorRoute } from './executors/mirror-route.ts';
+import { mountWeb } from './executors/mount-web.ts';
+import type { Variables } from './read-settings.ts';
 
 /**
- * Trail's own transport: the routes that are not the framework's API. In the first stage only the
- * receiving end of production's mirror, `/_mirror/v1`. It holds no key and writes nothing: the
- * action it invokes checks and decides.
+ * Trail's own transport: every HTTP path of the dashboard's API under `/api` (the request chain,
+ * the error body, health and configuration). The settings come from the environment `variables`
+ * (names as production Trail's configuration has them); `perMinute` is the budget of one client
+ * address, 600 unless a test lowers it.
  */
-export const web = defineTransportModule({
-  id: 'web',
-  requires: [contracts.httpHost],
-  transport: {
-    name: 'web',
-    capabilities: { streaming: [], batching: false, binary: false },
-    static: {},
-    check: () => [],
-    artifacts: () => [],
-    mount: (ctx) => {
-      ctx.host.route(
-        { app: ctx.app, transport: 'web', prefix: '/_mirror/v1' },
-        mirrorRoute(ctx.invoker, ctx.log),
-      );
-      return Promise.resolve({ close: () => Promise.resolve() });
+export const createWeb = (variables: Variables, perMinute = 600) =>
+  defineTransportModule({
+    id: 'web',
+    requires: [contracts.httpHost],
+    transport: {
+      name: 'web',
+      capabilities: { streaming: [], batching: false, binary: false },
+      static: {},
+      check: () => [],
+      artifacts: () => [],
+      mount: (ctx) => mountWeb(ctx, variables, perMinute),
     },
-  },
-});
+  });

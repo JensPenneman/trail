@@ -7,12 +7,13 @@
     "apps/trail": {
       "entry": [
         "src/**/*.test-d.ts",
+        "src/app.ts",
         "src/keelwerk.generated.ts",
-        "ops/report.ts",
+        "ops/export.ts",
         "ops/import.ts",
-        "ops/pass.ts",
-        "ops/proof.ts",
-        "ops/sync.ts",
+        "ops/map-export.ts",
+        "ops/map-import.ts",
+        "ops/sign-in-link.ts",
         "ops/setup.ts"
       ],
       "project": ["src/**/*.ts", "test/**/*.ts"]
@@ -21,12 +22,19 @@
       "entry": ["src/**/*.test-d.ts"],
       "project": ["src/**/*.ts"]
     },
+    "modules/processing": {
+      "entry": ["src/**/*.test-d.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "modules/tracks": {
       "entry": ["src/**/*.test-d.ts"],
       "project": ["src/**/*.ts"]
     },
     "modules/web": {
-      "project": ["src/**/*.ts"]
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/pipeline": {
+      "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "modules/people": {
       "entry": ["src/**/*.test-d.ts"],

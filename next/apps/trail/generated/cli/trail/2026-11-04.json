@@ -9,6 +9,668 @@
         {
           "kind": "string",
           "name": "since",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "partition",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.credential.changes",
+      "route": "call auth.credential.changes",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "list",
+          "name": "ids",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "properties",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "include-archived",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-include-archived",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "as-of",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.credential.get",
+      "route": "call auth.credential.get",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "json",
+          "name": "filter-json",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "sort",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "first",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "after",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "last",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "before",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "total",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-total",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "include-archived",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-include-archived",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "properties",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.credential.query",
+      "route": "call auth.credential.query",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "json",
+          "name": "filter-json",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "sort",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "since-query-state",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-changes",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.credential.queryChanges",
+      "route": "call auth.credential.queryChanges",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "reason",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [
+        {
+          "kind": "ref",
+          "name": "id",
+          "required": false
+        }
+      ],
+      "ref": "auth.credential.revoke",
+      "route": "call auth.credential.revoke",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "session-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "seen-at",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "auth.extendSession",
+      "route": "call auth.extendSession",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "identifier",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "auth.issueResetLink",
+      "route": "call auth.issueResetLink",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "identifier",
+          "required": true
+        },
+        {
+          "kind": "secret",
+          "name": "password-stdin",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "auth.login",
+      "route": "call auth.login",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "command",
+      "positionals": [],
+      "ref": "auth.logout",
+      "route": "call auth.logout",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "secret",
+          "name": "password-stdin",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "auth.reauthenticate",
+      "route": "call auth.reauthenticate",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "identifier",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "auth.requestPasswordReset",
+      "route": "call auth.requestPasswordReset",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "secret",
+          "name": "token-stdin",
+          "required": false
+        },
+        {
+          "kind": "secret",
+          "name": "new-password-stdin",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "auth.resetPassword",
+      "route": "call auth.resetPassword",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "since",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "partition",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.resetToken.changes",
+      "route": "call auth.resetToken.changes",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "list",
+          "name": "ids",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "properties",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "include-archived",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-include-archived",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.resetToken.get",
+      "route": "call auth.resetToken.get",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "json",
+          "name": "filter-json",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "sort",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "first",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "after",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "last",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "before",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "total",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-total",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "include-archived",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-include-archived",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "properties",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.resetToken.query",
+      "route": "call auth.resetToken.query",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "json",
+          "name": "filter-json",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "sort",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "since-query-state",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-changes",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.resetToken.queryChanges",
+      "route": "call auth.resetToken.queryChanges",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "since",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "partition",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.session.changes",
+      "route": "call auth.session.changes",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "list",
+          "name": "ids",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "properties",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "include-archived",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-include-archived",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.session.get",
+      "route": "call auth.session.get",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "json",
+          "name": "filter-json",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "sort",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "first",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "after",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "last",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "before",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "total",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-total",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "include-archived",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-include-archived",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "properties",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.session.query",
+      "route": "call auth.session.query",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "json",
+          "name": "filter-json",
+          "required": false
+        },
+        {
+          "kind": "list",
+          "name": "sort",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "since-query-state",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-changes",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.session.queryChanges",
+      "route": "call auth.session.queryChanges",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "command",
+      "positionals": [
+        {
+          "kind": "ref",
+          "name": "id",
+          "required": false
+        }
+      ],
+      "ref": "auth.session.revoke",
+      "route": "call auth.session.revoke",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "identifier",
+          "required": true
+        },
+        {
+          "kind": "secret",
+          "name": "password-stdin",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "display-name",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "auth.signUp",
+      "route": "call auth.signUp",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "query",
+      "positionals": [],
+      "ref": "auth.whoami",
+      "route": "call auth.whoami",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "since",
           "required": false
         },
         {
@@ -2482,6 +3144,136 @@
           "required": true
         },
         {
+          "kind": "string",
+          "name": "name",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "alerts-enabled",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-alerts-enabled",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "pending-preset",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "cancel-preset",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-cancel-preset",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.changeDevice",
+      "route": "call devices.changeDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "name",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "app",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "device-key",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "token-hint",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.createDevice",
+      "route": "call devices.createDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.deleteDevice",
+      "route": "call devices.deleteDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "devices.deviceOfToken",
+      "route": "call devices.deviceOfToken",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "devices.getDevice",
+      "route": "call devices.getDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
           "kind": "ref",
           "name": "person-id",
           "required": true
@@ -2495,12 +3287,103 @@
           "kind": "enum",
           "name": "pending-preset",
           "required": false
+        },
+        {
+          "kind": "string",
+          "name": "name",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "device-key",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "token-hint",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "alerts-enabled",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-alerts-enabled",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "settings-applied-at",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "last-seen-at",
+          "required": false
+        },
+        {
+          "kind": "text",
+          "name": "cache",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "points-total",
+          "required": false
         }
       ],
       "kind": "command",
       "positionals": [],
       "ref": "devices.importDevice",
       "route": "call devices.importDevice",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "query",
+      "positionals": [],
+      "ref": "devices.listDevices",
+      "route": "call devices.listDevices",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "token-hash",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "token-hint",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "app",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "devices.rotateDeviceToken",
+      "route": "call devices.rotateDeviceToken",
       "scope": "tenant"
     },
     {
@@ -2516,6 +3399,61 @@
           "kind": "timeZone",
           "name": "time-zone",
           "required": true
+        },
+        {
+          "kind": "string",
+          "name": "email",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "display-name",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "is-admin",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-is-admin",
+          "required": false
+        },
+        {
+          "kind": "instant",
+          "name": "joined-at",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "map-style",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "level",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "heat",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "color",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "show-own-activity",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-show-own-activity",
+          "required": false
         }
       ],
       "kind": "command",
@@ -2527,53 +3465,11 @@
     {
       "aliases": [],
       "auth": "policy",
-      "flags": [
-        {
-          "kind": "ref",
-          "name": "device-id",
-          "required": false
-        },
-        {
-          "kind": "integer",
-          "name": "through",
-          "required": false
-        },
-        {
-          "kind": "string",
-          "name": "after",
-          "required": false
-        }
-      ],
-      "kind": "command",
-      "positionals": [],
-      "ref": "tracks.applyRangeDeletions",
-      "route": "call tracks.applyRangeDeletions",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "ref",
-          "name": "device-id",
-          "required": true
-        },
-        {
-          "kind": "date",
-          "name": "day",
-          "required": true
-        },
-        {
-          "kind": "instant",
-          "name": "since",
-          "required": true
-        }
-      ],
+      "flags": [],
       "kind": "query",
       "positionals": [],
-      "ref": "tracks.compareDay",
-      "route": "call tracks.compareDay",
+      "ref": "people.listUsers",
+      "route": "call people.listUsers",
       "scope": "tenant"
     },
     {
@@ -2582,8 +3478,8 @@
       "flags": [],
       "kind": "query",
       "positionals": [],
-      "ref": "tracks.compareDevices",
-      "route": "call tracks.compareDevices",
+      "ref": "people.me",
+      "route": "call people.me",
       "scope": "tenant"
     },
     {
@@ -2592,14 +3488,14 @@
       "flags": [
         {
           "kind": "string",
-          "name": "person-id",
+          "name": "email",
           "required": true
         }
       ],
       "kind": "query",
       "positionals": [],
-      "ref": "tracks.erasureCommand",
-      "route": "call tracks.erasureCommand",
+      "ref": "people.signInOf",
+      "route": "call people.signInOf",
       "scope": "tenant"
     },
     {
@@ -2608,14 +3504,81 @@
       "flags": [
         {
           "kind": "string",
-          "name": "after",
+          "name": "display-name",
           "required": false
+        },
+        {
+          "kind": "timeZone",
+          "name": "time-zone",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "map-style",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "level",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "heat",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "color",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "show-own-activity",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-show-own-activity",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "people.updateMe",
+      "route": "call people.updateMe",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "segment-id",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.clearSegmentMode",
+      "route": "call processing.clearSegmentMode",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
         }
       ],
       "kind": "query",
       "positionals": [],
-      "ref": "tracks.erasuresDue",
-      "route": "call tracks.erasuresDue",
+      "ref": "processing.deviceMode",
+      "route": "call processing.deviceMode",
       "scope": "tenant"
     },
     {
@@ -2630,8 +3593,267 @@
       ],
       "kind": "command",
       "positionals": [],
-      "ref": "tracks.importDeliveries",
-      "route": "call tracks.importDeliveries",
+      "ref": "processing.importMapTiles",
+      "route": "call processing.importMapTiles",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "text",
+          "name": "rows",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.importModeOverrides",
+      "route": "call processing.importModeOverrides",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "level",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "values",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-points",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.levelTracks",
+      "route": "call processing.levelTracks",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "range-from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "range-to",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.markDirty",
+      "route": "call processing.markDirty",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "max-points",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.pass",
+      "route": "call processing.pass",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "list",
+          "name": "device-ids",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.pending",
+      "route": "call processing.pending",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.requeueAll",
+      "route": "call processing.requeueAll",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "segment-id",
+          "required": true
+        },
+        {
+          "kind": "enum",
+          "name": "mode",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "processing.setSegmentMode",
+      "route": "call processing.setSegmentMode",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.status",
+      "route": "call processing.status",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "list",
+          "name": "device-ids",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "cursor",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.timeline",
+      "route": "call processing.timeline",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "list",
+          "name": "device-ids",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "since",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.countsSince",
+      "route": "call tracks.countsSince",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "to",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.dayStats",
+      "route": "call tracks.dayStats",
       "scope": "tenant"
     },
     {
@@ -2707,143 +3929,30 @@
       "auth": "policy",
       "flags": [
         {
-          "kind": "list",
-          "name": "ids",
-          "required": true
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.knownIds",
-      "route": "call tracks.knownIds",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "list",
-          "name": "source-log-ids",
-          "required": true
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.logCounts",
-      "route": "call tracks.logCounts",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [
-        {
-          "kind": "instant",
-          "name": "snapshot-at",
-          "required": true
-        }
-      ],
-      "kind": "command",
-      "positionals": [],
-      "ref": "tracks.markSeeded",
-      "route": "call tracks.markSeeded",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "public",
-      "flags": [
-        {
-          "kind": "integer",
-          "name": "v",
-          "required": true
-        },
-        {
-          "kind": "string",
-          "name": "key-id",
-          "required": true
-        },
-        {
-          "kind": "instant",
-          "name": "sent-at",
-          "required": true
-        },
-        {
-          "kind": "ref",
-          "name": "outbox-id",
-          "required": true
-        },
-        {
-          "kind": "enum",
-          "name": "kind",
-          "required": true
-        },
-        {
           "kind": "ref",
           "name": "person-id",
           "required": true
         },
         {
-          "kind": "string",
+          "kind": "ref",
           "name": "device-id",
-          "required": false
-        },
-        {
-          "kind": "enum",
-          "name": "protocol",
-          "required": false
+          "required": true
         },
         {
           "kind": "text",
           "name": "payload",
-          "required": false
+          "required": true
         },
         {
           "kind": "instant",
           "name": "received-at",
-          "required": false
-        },
-        {
-          "kind": "integer",
-          "name": "production-log-id",
-          "required": false
-        },
-        {
-          "kind": "string",
-          "name": "answer-sha256",
-          "required": false
-        },
-        {
-          "kind": "instant",
-          "name": "range-from",
-          "required": false
-        },
-        {
-          "kind": "instant",
-          "name": "range-to",
-          "required": false
-        },
-        {
-          "kind": "string",
-          "name": "mac",
           "required": true
         }
       ],
       "kind": "command",
       "positionals": [],
-      "ref": "tracks.mirrorApply",
-      "route": "call tracks.mirrorApply",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
-      "auth": "policy",
-      "flags": [],
-      "kind": "query",
-      "positionals": [],
-      "ref": "tracks.mirrorDuties",
-      "route": "call tracks.mirrorDuties",
+      "ref": "tracks.ingest",
+      "route": "call tracks.ingest",
       "scope": "tenant"
     },
     {
@@ -2851,35 +3960,186 @@
       "auth": "policy",
       "flags": [
         {
-          "kind": "string",
-          "name": "key",
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
           "required": true
         }
       ],
       "kind": "query",
       "positionals": [],
-      "ref": "tracks.mirrorKeyIs",
-      "route": "call tracks.mirrorKeyIs",
+      "ref": "tracks.ingestLog",
+      "route": "call tracks.ingestLog",
       "scope": "tenant"
     },
     {
       "aliases": [],
       "auth": "policy",
-      "flags": [],
-      "kind": "command",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "since",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "after",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": true
+        }
+      ],
+      "kind": "query",
       "positionals": [],
-      "ref": "tracks.purgeRemoved",
-      "route": "call tracks.purgeRemoved",
+      "ref": "tracks.positionsSince",
+      "route": "call tracks.positionsSince",
       "scope": "tenant"
     },
     {
       "aliases": [],
       "auth": "policy",
-      "flags": [],
-      "kind": "command",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "hours",
+          "required": true
+        }
+      ],
+      "kind": "query",
       "positionals": [],
-      "ref": "tracks.recheckRemovals",
-      "route": "call tracks.recheckRemovals",
+      "ref": "tracks.rawActivity",
+      "route": "call tracks.rawActivity",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "before",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawLocations",
+      "route": "call tracks.rawLocations",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-accuracy",
+          "required": true
+        },
+        {
+          "kind": "integer",
+          "name": "max-points",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawTrack",
+      "route": "call tracks.rawTrack",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawTrips",
+      "route": "call tracks.rawTrips",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.rawVisits",
+      "route": "call tracks.rawVisits",
       "scope": "tenant"
     },
     {
@@ -2930,17 +4190,38 @@
           "kind": "integer",
           "name": "counts.log",
           "required": true
-        },
-        {
-          "kind": "integer",
-          "name": "counts.outbox",
-          "required": true
         }
       ],
       "kind": "command",
       "positionals": [],
       "ref": "tracks.recordImport",
       "route": "call tracks.recordImport",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.refreshDays",
+      "route": "call tracks.refreshDays",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.requeueDays",
+      "route": "call tracks.requeueDays",
       "scope": "tenant"
     },
     {
@@ -2955,28 +4236,28 @@
     },
     {
       "aliases": [],
-      "auth": "policy",
+      "auth": "public",
       "flags": [
         {
-          "kind": "instant",
-          "name": "snapshot-at",
+          "kind": "string",
+          "name": "token-hash",
           "required": true
         },
         {
-          "kind": "list",
-          "name": "persons",
+          "kind": "text",
+          "name": "payload",
           "required": true
         },
         {
-          "kind": "list",
-          "name": "devices",
+          "kind": "integer",
+          "name": "duration-ms",
           "required": true
         }
       ],
       "kind": "command",
       "positionals": [],
-      "ref": "tracks.syncDirectory",
-      "route": "call tracks.syncDirectory",
+      "ref": "tracks.upload",
+      "route": "call tracks.upload",
       "scope": "tenant"
     }
   ],
@@ -2999,5 +4280,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-mjxn-M2ap1JpvGnvZdHaV7cyErufU1KlupUyX9gQjoc"
+  "surface": "sha256-xt7qMVO4UVIOoljnwFlu8oH-7glkjozNYV_bKLnqUDE"
 }

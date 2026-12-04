@@ -1,0 +1,91 @@
+{
+  // The lint profile of this package alone (a nested configuration, so it reaches no other file of
+  // next/). It is the keelwerk preset (@keelwerk/biome-config) with what the carried algorithm
+  // files cannot meet without being split or rewritten. Relaxed, and why:
+  //  - plugin one-export: the old files hold several exported functions, constants and types each,
+  //    and are carried whole (open question 3 of the blueprint, ruled by the lead). Biome cannot
+  //    drop one plugin of an extended configuration, so the package restates the preset's own
+  //    settings and lists the plugins that still apply to it: keep it in step with the preset.
+  //  - useExportsLast: the old files put their exported values among the helpers they use.
+  //  - noExcessiveLinesPerFile: runPipeline, detectStops, processingConfig, alignToRail and some
+  //    test files (and their support files) are 500 to 1,000 lines.
+  //  - useNamingConvention: object keys that are OpenStreetMap tag values and kinds (light_rail,
+  //    ferry_terminal), and spellings of the old tests that name a fixture after its place.
+  //  - noDuplicateTestHooks: stays on; only test/unit/apply-overrides.test.ts, where a local
+  //    helper is named 'before', is exempt (see the override below).
+  // The plugins of the preset that scope to modules and apps (pure-parts, no-module-state,
+  // no-await-in-parts, no-null-in-conditions, ...) never reached packages/pipeline, and stay out.
+  // The named-module-types plugin does reach **/*.test.ts, but it only checks define* calls, which
+  // nothing here makes, so it stays out too.
+  "root": false,
+  "files": { "includes": ["**", "!**/dist"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "plugins": [
+    "../../node_modules/@keelwerk/biome-config/plugins/as-system-reason.grit",
+    "../../node_modules/@keelwerk/biome-config/plugins/error-code-format.grit",
+    {
+      "path": "../../node_modules/@keelwerk/biome-config/plugins/no-import-effects.grit",
+      "includes": ["**/src/**", "!**/*.generated.ts", "!**/*.test.ts", "!**/*.test-d.ts"]
+    }
+  ],
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noConsole": "error",
+        "noImportCycles": "error",
+        "noTsIgnore": "error",
+        "noGlobalAssign": "error"
+      },
+      "style": {
+        "noEnum": "error",
+        "noNamespace": "error",
+        "noParameterProperties": "error",
+        "useImportType": "error",
+        "useExportType": "error",
+        "useNodejsImportProtocol": "error",
+        "noProcessEnv": "error",
+        "noNonNullAssertion": "error",
+        "noDefaultExport": "error",
+        "noExportedImports": "error",
+        "useExportsLast": "off",
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": { "filenameCases": ["kebab-case"], "requireAscii": true }
+        },
+        "useNamingConvention": "off",
+        "noExcessiveLinesPerFile": "off"
+      },
+      "correctness": {
+        "noProcessGlobal": "error",
+        "useImportExtensions": "error",
+        "noUnusedImports": "error",
+        "noPrivateImports": "error"
+      },
+      "performance": {
+        "noBarrelFile": "error",
+        "noReExportAll": "error",
+        "noNamespaceImport": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // Tool configuration files are loaded by their tools and need a default export.
+      "includes": ["**/*.config.ts"],
+      "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
+    {
+      // A local helper of this test is named 'before', which the rule takes for a hook.
+      "includes": ["test/unit/apply-overrides.test.ts"],
+      "linter": { "rules": { "suspicious": { "noDuplicateTestHooks": "off" } } }
+    }
+  ]
+}

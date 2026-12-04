@@ -15,7 +15,7 @@ import {
   inProcess,
   inTenant,
   type Wait,
-} from '../duties/call.ts';
+} from './call.ts';
 import { Refusal } from './refusal.ts';
 
 /** What a start writes to standard error, one JSON line each: never a url, a name or a message. */
@@ -81,7 +81,7 @@ export interface Operator {
 
 /**
  * How long a program waits for the database at its start. `startRuntime` waits for ever while the
- * database does not answer; a program that no one watches (the comparer's hourly run, setup) would
+ * database does not answer; a program that no one watches (setup) would
  * then hang until the next run. 60 seconds is the limit `PGCONNECT_TIMEOUT` gives the compose
  * file's psql steps (the database is up and answering well inside it when it is healthy).
  */
@@ -145,7 +145,7 @@ export async function tenantOfDomain(call: CallWith, domain: string | undefined)
 /**
  * Starts one runtime, finds the tenant that holds TRAIL_TENANT_DOMAIN and enters it as the
  * in-process operator for `reason`, always: the entry of the program is its own record, whether or
- * not the duties worker, which keeps one for 12 hours, or another program holds one. Answers the
+ * not another program holds one. Answers the
  * invocation of an action in that tenant and the stop of the runtime; an action the shadow refuses
  * throws its code.
  */
