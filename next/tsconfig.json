@@ -20,6 +20,12 @@
       "path": "modules/tracks/tsconfig.test.json"
     },
     {
+      "path": "modules/processing"
+    },
+    {
+      "path": "modules/processing/tsconfig.test.json"
+    },
+    {
       "path": "modules/web"
     },
     {

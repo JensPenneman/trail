@@ -22,6 +22,10 @@
       "entry": ["src/**/*.test-d.ts"],
       "project": ["src/**/*.ts"]
     },
+    "modules/processing": {
+      "entry": ["src/**/*.test-d.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "modules/tracks": {
       "entry": ["src/**/*.test-d.ts"],
       "project": ["src/**/*.ts"]

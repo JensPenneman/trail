@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist"
+  },
+  "include": ["src", "migrations"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test-d.ts"],
+  "references": [
+    {
+      "path": "../people"
+    },
+    {
+      "path": "../devices"
+    },
+    {
+      "path": "../tracks"
+    },
+    {
+      "path": "../../packages/pipeline"
+    }
+  ]
+}
