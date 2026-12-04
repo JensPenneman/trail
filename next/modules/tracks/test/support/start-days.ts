@@ -7,6 +7,12 @@ import { tracks } from '../../src/module.generated.ts';
 
 const app = defineApp({ id: 'days', modules: [auth, tracks, people, devices] as const });
 
+/**
+ * The runtime's time of every test here: it stands still until a test moves it (`runtime.advanceTo`),
+ * so no timer of the app (the days' refresh is armed one to eleven seconds on) fires between two steps.
+ */
+const startOfTests = Temporal.Instant.from('2026-12-05T00:00:00Z');
+
 export const ids = {
   personId: '0b7d9a4e-3c1f-4e5a-8a6b-2f1d3c4b5a69',
   deviceId: '7c2e1f0a-9b3d-4c6e-a1f2-5d4c3b2a1908',
@@ -32,12 +38,6 @@ export const payloadOf = (positions: readonly ReturnType<typeof stored>[]) =>
       ]),
     })),
   });
-
-/**
- * The runtime's time of every test here: it stands still until a test moves it (`runtime.advanceTo`),
- * so no timer of the app (the days' refresh is armed one to eleven seconds on) fires between two steps.
- */
-const startOfTests = Temporal.Instant.from('2026-12-05T00:00:00Z');
 
 /** A runtime with one tenant, one person and one device, the operator's calls and a reader of the rows of an entity. */
 export async function startDays(
