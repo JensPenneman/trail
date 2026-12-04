@@ -4,6 +4,9 @@ import { addressLimit } from '../address-limit.ts';
 import { addressOf } from '../address-of.ts';
 import { ApiError } from '../api-error.ts';
 import type { Route, Routes } from '../route-types.ts';
+
+type ApiCallInvoke = Parameters<Route>[0]['invoke'];
+
 import { deviceTokenOf } from './overland-token.ts';
 
 /** Failed tokens one client address may show in ten minutes, and uploads one device may make in a minute. */
@@ -30,6 +33,8 @@ const wait = (seconds: number) =>
   });
 
 interface Device {
+  /** Calls an action as the device's token does: a token of the query is judged by the resolver, not as an anonymous visitor of the address. */
+  readonly invoke: ApiCallInvoke;
   readonly tokenHash: string;
   readonly deviceId: string;
   readonly name: string;
@@ -89,7 +94,8 @@ export function overlandRoutes(deps: { readonly clock: Clock }): Routes {
     const known = !found?.header || call.ctx.session.principal.claims.device !== undefined;
     if (found !== undefined && known) {
       const tokenHash = sha256(found.token);
-      const device = (await call.invoke('devices.deviceOfToken', { tokenHash })) as {
+      const invoke = found.header ? call.invoke : call.invokeBearing(found.token);
+      const device = (await invoke('devices.deviceOfToken', { tokenHash })) as {
         deviceId?: string;
         name?: string;
         app?: string;
@@ -103,7 +109,7 @@ export function overlandRoutes(deps: { readonly clock: Clock }): Routes {
             `This device is set up for ${appNames[app] ?? app} in Trail. To use another app, set the device up again on its page in Trail.`,
           );
         }
-        return { tokenHash, deviceId, name, app };
+        return { invoke, tokenHash, deviceId, name, app };
       }
     }
     const seconds = failures.take(addressOf(call.ctx));
@@ -128,7 +134,7 @@ export function overlandRoutes(deps: { readonly clock: Clock }): Routes {
     if (bytes.byteLength > mostBodyBytes) {
       throw new ApiError(413, 'payload_too_large', 'Payload too large');
     }
-    const { answer } = (await call.invoke(
+    const { answer } = (await device.invoke(
       'tracks.upload',
       {
         tokenHash: device.tokenHash,

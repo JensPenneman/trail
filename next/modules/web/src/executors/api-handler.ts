@@ -61,6 +61,7 @@ export function apiHandler(options: ApiOptions): HttpHandler {
     ctx,
     body,
     invoke: invokeAsCaller(options.invoker, ctx),
+    invokeBearing: (token: string) => invokeAsCaller(options.invoker, ctx, token),
     cookies: (action: string, value: unknown) =>
       applyCookieHint(
         options.surface.actions.find((one) => one.ref === action)?.hints.http?.cookie,

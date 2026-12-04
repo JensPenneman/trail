@@ -12,6 +12,8 @@ interface ApiCall {
   readonly ctx: HttpContext;
   readonly body: unknown;
   readonly invoke: (action: string, input: unknown, refusals?: Refusals) => Promise<unknown>;
+  /** The same as `invoke` for the bearer of `token` (one that came in the query): it is judged by the resolvers of bearer tokens, as in the header. */
+  readonly invokeBearing: (token: string) => ApiCall['invoke'];
   /** The cookies an action's hint sets (or clears) for this browser request, from the value the action answered: none when the hint does not apply. */
   readonly cookies: (action: string, value: unknown) => readonly string[];
 }

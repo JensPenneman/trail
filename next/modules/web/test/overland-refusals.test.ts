@@ -109,11 +109,29 @@ describe('the answer is given only after the write', () => {
   test('an upload that the store cannot write is never answered as success', async () => {
     const { api, token } = await withPhone();
     expect(await (await phone(api, token, { body: batch })).text()).toBe(okAnswer);
-    // The store goes away: the unit that would write the rows cannot commit.
-    await api.runtime.adapter.close(0);
+    // The token is found (the lookup works), then the unit that writes the rows cannot commit.
+    const { adapter } = api.runtime;
+    const unit = adapter.unit.bind(adapter);
+    let failed = 0;
+    adapter.unit = ((namespace, scope, fn, options) =>
+      options?.readOnly === true
+        ? unit(namespace, scope, fn, options)
+        : unit(
+            namespace,
+            scope,
+            async (open) => {
+              await fn(open);
+              failed += 1;
+              throw new Error('the commit failed');
+            },
+            options,
+          )) as typeof adapter.unit;
+    const before = (await api.rows('tracks.trackHour')).length;
     const answer = await phone(api, token, {
       body: { locations: [feature('2026-12-04T11:40:00Z')] },
     });
+    expect(failed).toBeGreaterThan(0);
+    expect(await api.rows('tracks.trackHour')).toHaveLength(before);
     expect(answer.status).toBeGreaterThanOrEqual(500);
     expect(await answer.text()).not.toContain('"result":"ok"');
   });

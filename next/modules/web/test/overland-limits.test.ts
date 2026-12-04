@@ -47,6 +47,23 @@ describe('the limit on failed tokens', () => {
     expect((await phone(api, wrong, { body: empty, from })).status).toBe(401);
   });
 
+  test('more than 1200 failed tokens in the query from one address do not refuse a valid token in the query', async () => {
+    const api = await started();
+    const { credentials } = await make(api, ada, { name: 'Phone' });
+    const from = '198.51.100.20';
+    for (let at = 0; at < 1250; at += 1)
+      await phone(api, undefined, { body: empty, from, query: `?token=${wrong}` });
+    expect(
+      await (
+        await phone(api, undefined, {
+          body: empty,
+          from,
+          query: `?token=${credentials.accessToken}`,
+        })
+      ).text(),
+    ).toBe(okAnswer);
+  });
+
   test('a flood of failures from every address uses nothing of what a valid upload needs', async () => {
     const api = await started();
     const { credentials } = await make(api, ada, { name: 'Phone' });
