@@ -40,29 +40,33 @@ async function span(service: string) {
 }
 
 describe('the whole compose chain, as the platform deploys it', () => {
-  test('roles, migrate and setup ended with 0, the database and the app are running and healthy', async () => {
+  test('roles, predump, migrate and setup ended with 0, the database and the app are running and healthy, and the daily dump runs', async () => {
     const state = async (service: string) =>
       `${await field(service, '.State.Status')} ${await field(service, '.State.ExitCode')}`;
     expect({
       roles: await state('roles'),
+      predump: await state('predump'),
       migrate: await state('migrate'),
       setup: await state('setup'),
       db: [await state('db'), await field('db', '.State.Health.Status')],
       app: [await state('app'), await field('app', '.State.Health.Status')],
     }).toEqual({
       roles: 'exited 0',
+      predump: 'exited 0',
       migrate: 'exited 0',
       setup: 'exited 0',
       db: ['running 0', 'healthy'],
       app: ['running 0', 'healthy'],
     });
+    expect(await state('backup')).toBe('running 0');
   });
 
-  test('each step started only when the one before it had ended: roles, then migrate, then setup, then the app', async () => {
-    const [roles, migrate, setup, app] = await Promise.all(
-      ['roles', 'migrate', 'setup', 'app'].map(span),
+  test('each step started only when the one before it had ended: roles, then the dump, then migrate, then setup, then the app', async () => {
+    const [roles, predump, migrate, setup, app] = await Promise.all(
+      ['roles', 'predump', 'migrate', 'setup', 'app'].map(span),
     );
-    expect(roles?.ended).toBeLessThanOrEqual(migrate?.started ?? 0);
+    expect(roles?.ended).toBeLessThanOrEqual(predump?.started ?? 0);
+    expect(predump?.ended).toBeLessThanOrEqual(migrate?.started ?? 0);
     expect(migrate?.ended).toBeLessThanOrEqual(setup?.started ?? 0);
     expect(setup?.ended).toBeLessThanOrEqual(app?.started ?? 0);
   });
@@ -163,7 +167,7 @@ describe('the whole compose chain, as the platform deploys it', () => {
     }
   });
 
-  test('the containers mount exactly two volumes, both named: the database volume of the run and the project’s ledger', async () => {
+  test('the containers mount exactly three volumes, all named: the database volume of the run, the project’s ledger and its dumps', async () => {
     const mounted = new Set<string>();
     for (const service of services) {
       const names = await docker([
@@ -176,7 +180,11 @@ describe('the whole compose chain, as the platform deploys it', () => {
       ]);
       for (const name of names.split(' ').filter((one) => one !== '')) mounted.add(name);
     }
-    expect([...mounted].sort()).toEqual([`${chain.id}-db`, `${chain.id}_ledger`]);
+    expect([...mounted].sort()).toEqual([
+      `${chain.id}-db`,
+      `${chain.id}_backups`,
+      `${chain.id}_ledger`,
+    ]);
   });
 
   test('every container, the network, both volumes and the image carry the labels of the lane and of its owner', async () => {
@@ -189,12 +197,34 @@ describe('the whole compose chain, as the platform deploys it', () => {
     for (const [what, command, own, expected] of [
       ['containers', ['ps', '--all'], project, services.length],
       ['networks', ['network', 'ls'], project, 1],
-      ['the ledger volume', ['volume', 'ls'], project, 1],
+      ['the ledger and dump volumes', ['volume', 'ls'], project, 2],
       ['the database volume', ['volume', 'ls'], ['--filter', `name=${chain.id}-db`], 1],
       ['the image', ['image', 'ls'], ['--filter', `reference=${chain.id}:image`], 1],
     ] as const) {
       expect(await count([...command], ...own), what).toBe(expected);
       expect(await count([...command], ...own, ...labels), what).toBe(expected);
     }
+  });
+  test('the database server holds the connection limit of 200', async () => {
+    const limit = await docker([
+      ...['exec', await containersOf(chain.id, 'db'), 'psql', '-U', 'postgres', '-At'],
+      ...['-c', 'show max_connections'],
+    ]);
+    expect(limit).toBe('200');
+  });
+
+  test('the dump before the migration of the first start held no table, the one before the second held them all: it ran before any migration changed a row', async () => {
+    const image = await field('db', '.Config.Image');
+    const tables = await docker([
+      ...['run', '--rm', '--entrypoint', 'sh', '--volume', `${chain.id}_backups:/v:ro`, image],
+      ...[
+        '-c',
+        "for dump in /v/pre-migrate/*.dump; do pg_restore --list $dump | grep -c ' TABLE DATA ' || true; done",
+      ],
+    ]);
+    const [first, second, ...more] = tables.split('\n').map(Number);
+    expect(more).toEqual([]);
+    expect(first).toBe(0);
+    expect(second).toBeGreaterThan(10);
   });
 });

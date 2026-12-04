@@ -41,7 +41,7 @@ function chainEnv(domain: string) {
  * instead of every ten or thirty, and every container, the network, the ledger volume and the
  * image carry the labels of the lane.
  */
-function override(id: string, owner: number) {
+function override(id: string, owner: number, failingDump = false) {
   const labels = labelsOf(owner);
   const image = `${id}:image`;
   const built = { image, build: { labels }, labels };
@@ -53,9 +53,12 @@ function override(id: string, owner: number) {
       setup: built,
       db: { labels, ...checks },
       roles: { labels },
+      // the dump before the migration, which a lane may make fail
+      predump: { labels, ...(failingDump ? { command: ['exit 1'] } : {}) },
+      backup: { labels },
     },
     networks: { backend: { labels } },
-    volumes: { db: { name: `${id}-db` }, ledger: { labels } },
+    volumes: { db: { name: `${id}-db` }, ledger: { labels }, backups: { labels } },
   });
 }
 
@@ -66,6 +69,31 @@ export interface Chain {
   readonly secrets: Readonly<Record<string, string>>;
   /** What `setup` printed when the stack started on an empty database volume. */
   readonly firstSetup: string;
+}
+
+/**
+ * A chain whose dump before the migration fails (its command is `exit 1`): the image is built and the
+ * stack started as for `startChain`, once; answers the project's name and whether the start failed.
+ * The migration, setup and the app must not have started.
+ */
+export async function startWithFailingDump(owner: number, domain: string) {
+  const id = `dumpfails${randomBytes(4).toString('hex')}`;
+  const { env: variables } = chainEnv(domain);
+  const compose = (limit: number, ...args: string[]) =>
+    docker(['compose', '-p', id, '-f', composeFile, '-f', '-', ...args], variables, {
+      input: override(id, owner, true),
+      timeout: limit,
+    });
+  await docker(['volume', 'create', ...labelArguments(owner), `${id}-db`]);
+  await compose(buildLimitMs, 'build', '--quiet');
+  const failed = await compose(
+    startLimitMs,
+    ...['up', '--detach', '--wait', '--wait-timeout', String(startLimitMs / 1000 - 10)],
+  ).then(
+    () => false,
+    () => true,
+  );
+  return { id, failed };
 }
 
 /** The services of one chain's project, found by the labels compose gives its containers. */

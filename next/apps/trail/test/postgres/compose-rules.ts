@@ -12,29 +12,44 @@ type ServiceConfig = {
   readonly [Field in 'depends_on']?: Readonly<Record<string, { readonly condition?: string }>>;
 } & { readonly [Field in 'cap_add' | 'cap_drop']?: readonly string[] } & {
   readonly restart?: string;
+  readonly command?: readonly string[];
   readonly environment?: Readonly<Record<string, string>>;
   readonly networks?: Readonly<Record<string, { readonly aliases?: readonly string[] } | null>>;
 };
 
 /**
- * The two volumes of the shadow as `docker compose config` prints them, with everything that decides
+ * The three volumes of the shadow as `docker compose config` prints them, with everything that decides
  * which volume Docker mounts: the database's (made once by hand, outside the project, under a name
- * of its own) and keelwerk's ledger (the project's own, named by the project `launchway-trail-next`; no
- * external setting, no driver and no option of any other kind passes).
+ * of its own), keelwerk's ledger and the dumps (the project's own, named by the project
+ * `launchway-trail-next`; no external setting, no driver and no option of any other kind passes).
  */
 const volumes = {
   db: { external: true, name: 'trail-next-db' },
   ledger: { name: 'launchway-trail-next_ledger' },
+  backups: { name: 'launchway-trail-next_backups' },
 };
 /** The project's name, Launchway's own for the app (a run by hand lands on it, never on production's), and the one name the database answers to on the backend network (`db` is also the name of other apps' databases). */
 const project = 'launchway-trail-next';
 const databaseAlias = 'trail-next-db';
 /** What the database keeps of the capabilities (the rest are dropped): what the image's entrypoint and initdb need. */
 const databaseCapabilities = ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETGID', 'SETUID'];
+/** The services that dump: they keep the one capability that reads the ledger the app wrote, and only they hold the dump variables. */
+const dumpers = ['predump', 'backup'];
+/** The mode of the dump script each dumping service runs (its last argument). */
+const dumpModes: Readonly<Record<string, string>> = {
+  predump: 'before-migration',
+  backup: 'daily',
+};
+/** The connection limit of the database server: what the connection arithmetic of the deploy description counts against. */
+const connectionLimit = 200;
+/** The words of the database's command line: the server and its one setting. */
+const databaseCommand = ['postgres', '-c', `max_connections=${connectionLimit}`];
 /** The restart rule of each service: the app and the database come back by themselves after the host restarts; a one-shot never. */
 const restarts = {
   app: 'unless-stopped',
+  backup: 'unless-stopped',
   db: 'unless-stopped',
+  predump: 'no',
   migrate: 'no',
   roles: 'no',
   setup: 'no',
@@ -43,8 +58,10 @@ const restarts = {
 const waits = { healthy: 'service_healthy', ended: 'service_completed_successfully' };
 const order: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   db: {},
+  backup: { roles: waits.ended },
   roles: { db: waits.healthy },
-  migrate: { roles: waits.ended },
+  predump: { roles: waits.ended },
+  migrate: { predump: waits.ended },
   setup: { migrate: waits.ended },
   app: { db: waits.healthy, setup: waits.ended },
 };
@@ -71,15 +88,19 @@ export interface ComposeConfig {
 /** The most processes (threads too) each service may hold: ten times what a one-shot holds (a node program 7 to 12, measured on 3 Dec 2026) and at least eight times the app (12) and the database (30) hold at rest. */
 export const processLimits: Readonly<Record<string, number>> = {
   app: 256,
+  backup: 128,
   db: 256,
+  predump: 128,
   migrate: 128,
   roles: 128,
   setup: 128,
 };
 /** The memory cap of each service in bytes: its swap limit is the same number. */
 export const memoryCaps: Readonly<Record<string, number>> = {
-  app: 768 * 1024 ** 2,
+  app: 1536 * 1024 ** 2,
+  backup: 256 * 1024 ** 2,
   db: 1024 ** 3,
+  predump: 256 * 1024 ** 2,
   migrate: 256 * 1024 ** 2,
   roles: 256 * 1024 ** 2,
   setup: 256 * 1024 ** 2,
@@ -111,7 +132,7 @@ export function violations(config: ComposeConfig, text: string): string[] {
   if (required.join() !== requiredVariables.join())
     found.push(`the file requires ${required.join(', ')}`);
   const declared = Object.keys(config.volumes ?? {}).sort();
-  if (declared.join() !== Object.keys(volumes).join())
+  if (declared.join() !== Object.keys(volumes).sort().join())
     found.push(`volumes are ${declared.join(', ')}`);
   for (const [key, own] of Object.entries(volumes)) {
     if (!isDeepStrictEqual(config.volumes?.[key], own))
@@ -154,8 +175,9 @@ export function violations(config: ComposeConfig, text: string): string[] {
       if (host !== '' && host !== databaseAlias)
         found.push(`${name} ${variable} names the host ${host}`);
     }
-    // libpq has no connect limit of its own: the roles step's psql ends a database that does not answer at 60 seconds
-    if (service.environment?.PGCONNECT_TIMEOUT !== (name === 'roles' ? '60' : undefined))
+    // libpq has no connect limit of its own: the steps that connect with it end a database that does not answer at 60 seconds
+    const connects = name === 'roles' || dumpers.includes(name);
+    if (service.environment?.PGCONNECT_TIMEOUT !== (connects ? '60' : undefined))
       found.push(`${name} has a connect limit of ${service.environment?.PGCONNECT_TIMEOUT}`);
     const aliases = Object.entries(service.networks ?? {}).filter(
       ([, network]) => network?.aliases,
@@ -172,17 +194,26 @@ export function violations(config: ComposeConfig, text: string): string[] {
     if (service.cap_drop?.join() !== 'ALL') found.push(`${name} drops no capability`);
     if (
       JSON.stringify(service.cap_add ?? []) !==
-      JSON.stringify(name === 'db' ? databaseCapabilities : [])
+      JSON.stringify(
+        name === 'db' ? databaseCapabilities : dumpers.includes(name) ? ['DAC_READ_SEARCH'] : [],
+      )
     )
       found.push(`${name} adds the capabilities ${(service.cap_add ?? []).join()}`);
     if (service.oom_score_adj !== 1000) found.push(`${name} has no OOM score adjustment of 1000`);
+    const mode = dumpModes[name];
+    if (mode !== undefined && service.command?.at(-1) !== mode)
+      found.push(`${name} does not run the script in the mode ${mode}`);
   }
-  const images = ['db', 'roles'].map((name) => config.services[name]?.image ?? '');
+  const postgresServices = ['db', 'roles', ...dumpers];
+  const images = postgresServices.map((name) => config.services[name]?.image ?? '');
   if (!images.every((image) => postgres.test(image)) || new Set(images).size !== 1) {
-    found.push('db and roles are not on one PostgreSQL reference by digest');
+    found.push('db, roles, predump and backup are not on one PostgreSQL reference by digest');
+  }
+  if (!isDeepStrictEqual(config.services.db?.command, databaseCommand)) {
+    found.push(`db does not run as ${databaseCommand.join(' ')}`);
   }
   for (const [name, { image }] of Object.entries(config.services)) {
-    if (!['db', 'roles'].includes(name) && !image?.startsWith('trail-next-local:')) {
+    if (!postgresServices.includes(name) && !image?.startsWith('trail-next-local:')) {
       found.push(`${name} runs an image that is not the shadow's own`);
     }
   }

@@ -5,9 +5,20 @@ import { type ComposeConfig, violations } from './compose-rules.ts';
 const digest = `sha256:${'0'.repeat(64)}`;
 
 describe("the shadow's compose file, which Launchway deploys with trusted mounts on", () => {
-  test('holds exactly the five services, the two volumes of the shadow and no other mount, no port, and a cap, an OOM adjustment and one pinned PostgreSQL reference for every service', () => {
+  test('holds exactly the seven services, the three volumes of the shadow and no other mount, no port, and a cap, an OOM adjustment and one pinned PostgreSQL reference for every service', () => {
     expect(violations(config, text)).toEqual([]);
-    expect(Object.keys(config.services).sort()).toEqual(['app', 'db', 'migrate', 'roles', 'setup']);
+    expect(Object.keys(config.services).sort()).toEqual([
+      'app',
+      'backup',
+      'db',
+      'migrate',
+      'predump',
+      'roles',
+      'setup',
+    ]);
+    // the two limits the deploy description stands for: the app's memory and the database's connections
+    expect(config.services.app?.mem_limit).toBe(String(1536 * 1024 ** 2));
+    expect(config.services.db?.command).toEqual(['postgres', '-c', 'max_connections=200']);
   });
 
   test.each([
@@ -105,6 +116,62 @@ describe("the shadow's compose file, which Launchway deploys with trusted mounts
         member('depends_on', { roles: { condition: 'service_completed_successfully' } }),
       ),
       'setup does not wait as',
+    ],
+    [
+      'the schema step waiting for the roles, not the dump before it',
+      changed(
+        'migrate',
+        member('depends_on', { roles: { condition: 'service_completed_successfully' } }),
+      ),
+      'migrate does not wait as',
+    ],
+    [
+      'the schema step waiting for a dump that is started, not ended',
+      changed('migrate', member('depends_on', { predump: { condition: 'service_started' } })),
+      'migrate does not wait as',
+    ],
+    [
+      'the dump waiting for nothing',
+      changed('predump', member('depends_on', undefined)),
+      'predump does not wait as',
+    ],
+    [
+      'the app with the memory cap it had before',
+      changed('app', {
+        ...member('mem_limit', String(768 * 1024 ** 2)),
+        ...member('memswap_limit', String(768 * 1024 ** 2)),
+      }),
+      'app has no memory cap of 1610612736',
+    ],
+    [
+      'the database with the default connection limit',
+      changed('db', member('command', undefined)),
+      'db does not run as postgres -c max_connections=200',
+    ],
+    [
+      'the database with another connection limit',
+      changed('db', { command: ['postgres', '-c', 'max_connections=100'] }),
+      'db does not run as',
+    ],
+    [
+      'the daily dump that never restarts',
+      changed('backup', { restart: 'no' }),
+      'backup restarts as no',
+    ],
+    [
+      'the dump before the migration run in the daily mode',
+      changed('predump', { command: ['x', 'predump', 'daily'] }),
+      'predump does not run the script in the mode before-migration',
+    ],
+    [
+      'a capability more on a dump',
+      changed('predump', member('cap_add', ['DAC_READ_SEARCH', 'CHOWN'])),
+      'predump adds the capabilities',
+    ],
+    [
+      'a dump service on another image',
+      changed('backup', { image: 'postgres:18-alpine' }),
+      'one PostgreSQL',
     ],
     [
       'the schema step waiting for nothing',

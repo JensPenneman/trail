@@ -182,6 +182,26 @@ describe('an upload with a valid token', () => {
     expect(JSON.stringify(await api.rows('tracks.reject'))).not.toContain(secret);
   });
 
+  test('texts of the phone that are very long are cut in the device cache, and the upload still lands', async () => {
+    const { api, id, token } = await withPhone();
+    const answer = await phone(api, token, {
+      body: {
+        locations: [
+          feature('2026-12-04T10:00:00Z', {
+            motion: Array.from({ length: 3000 }, () => 'm'.repeat(100)),
+          }),
+        ],
+        trip: { start: '2026-12-04T09:00:00Z', mode: 'x'.repeat(100_000), distance: 5 },
+      },
+    });
+    expect(answer.status).toBe(200);
+    expect(await answer.text()).toBe(okAnswer);
+    const device = await deviceOf(api, id);
+    expect(device.lastLocation?.motion).toEqual(Array.from({ length: 16 }, () => 'm'.repeat(64)));
+    expect(device.liveTrip).toMatchObject({ mode: 'x'.repeat(64) });
+    expect(device.counts).toMatchObject({ total: 1 });
+  });
+
   test('no coordinate, token or hash is in a receipt, event, log line or answer', async () => {
     const { api, token } = await withPhone();
     const canary = [11.1234567, 22.7654321];
@@ -193,6 +213,8 @@ describe('an upload with a valid token', () => {
     const seen = [`${canary[1]}`, `${canary[0]}`, 'CanaryNet', token, sha256(token)];
     // The device's row holds the hash of its token, as production does; nothing else holds it.
     expect(findPlaintext(everything, seen.slice(0, 4))).toEqual([]);
+    // ... exactly once: a receipt or an event that held it would show as a second place.
+    expect(everything.split(sha256(token)).length - 1).toBe(1);
     expect(findPlaintext(JSON.stringify(api.lines) + events + (await answer.text()), seen)).toEqual(
       [],
     );

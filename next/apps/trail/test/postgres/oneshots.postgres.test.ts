@@ -2,14 +2,16 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { findPlaintext } from '@keelwerk/testing';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { exportLines } from '../support/import-export.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
 import { docker, dockerLogs } from './docker.ts';
+import { inVolume, makeVolume, runDump } from './dump-run.ts';
 import { runProgram } from './ops-process.ts';
 import { psqlAs } from './psql-as.ts';
 import { applyMigrations, variablesOf } from './real-runtime.ts';
-import { runRoles } from './roles.ts';
+import { composeServices, runRoles } from './roles.ts';
 import { type PostgresServer, startServer, stopServer } from './server.ts';
 import { stateOf } from './table-state.ts';
 
@@ -138,5 +140,38 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
       '{"code":0,"printed":[{"backends":1,"tenants":1}]}',
       '{"code":0,"printed":[{"backends":0,"tenants":0}]}',
     ]);
+  });
+
+  test('a dump of the seeded database holds no position, name, address or key in the clear, and its one plain fingerprint of the device token once', async () => {
+    const volumes = {
+      backups: await makeVolume(server.owner, `oneshots-backups-${server.owner}`),
+      ledger: await makeVolume(server.owner, `oneshots-ledger-${server.owner}`),
+    };
+    const image = (await composeServices(server.passwords)).predump?.image ?? '';
+    const taken = await runDump(server, volumes, 'before-migration', {
+      database,
+      settings: [['BACKUP_NOW', '20261204T120000Z']],
+    });
+    expect(taken.code, taken.output).toBe(0);
+    expect(JSON.parse(taken.output).entries).toBeGreaterThan(10);
+    const text = await inVolume(
+      image,
+      volumes.backups,
+      'pg_restore --file=- /v/pre-migrate/trail-20261204T120000Z-unknown.dump',
+    );
+    expect(text).toContain('COPY');
+    const canaries = [
+      'MadeUpNet',
+      'ada@example.test',
+      'Ada Example',
+      "Ada's phone",
+      'ada-phone',
+      '20.25',
+      '90.5',
+      secrets.masterKey,
+    ];
+    expect(findPlaintext(text, canaries)).toEqual([]);
+    const tokenHash = '2f9a7c238cef00a87a5a3d56101907fa636fd68c44347d32038feabb0f902ab9';
+    expect(text.split(tokenHash).length - 1).toBe(1);
   });
 });

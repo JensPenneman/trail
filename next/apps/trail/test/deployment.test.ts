@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { DeploymentDefinition, EventWorker } from '@keelwerk/core';
 import { expect, test, vi } from 'vitest';
 
@@ -73,4 +74,17 @@ test('a host or a range that trusts everything is refused as a trusted proxy: th
     hostOptions(Object.fromEntries([['TRAIL_TRUSTED_PROXIES', '172.18.0.0/31,fd00::/127']]))
       ?.trustedProxies,
   ).toEqual(['172.18.0.0/31', 'fd00::/127']);
+});
+
+test("the deploy description holds the app's memory cap of 1,536 MiB and the database's limit of 200 connections", () => {
+  const compose = readFileSync(
+    new URL('../../../.launchway/compose.yaml', import.meta.url),
+    'utf8',
+  );
+  const lines = compose.split('\n').map((line) => line.trim());
+  expect(lines.filter((line) => line === 'mem_limit: 1536m')).toHaveLength(1);
+  expect(lines.filter((line) => line === 'memswap_limit: 1536m')).toHaveLength(1);
+  expect(
+    lines.filter((line) => line === 'command: ["postgres", "-c", "max_connections=200"]'),
+  ).toHaveLength(1);
 });
