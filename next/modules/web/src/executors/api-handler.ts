@@ -5,6 +5,7 @@ import { chainRoutes } from '../chain-routes.ts';
 import { errorResponse } from '../error-response.ts';
 import { guardCookieSite } from '../guard-cookie-site.ts';
 import { guardUnsafe } from '../guard-unsafe.ts';
+import { matchRoute } from '../match-route.ts';
 import { openRoutes } from '../open-routes.ts';
 import { readJson } from '../read-json.ts';
 import type { WebSettings } from '../read-settings.ts';
@@ -53,10 +54,9 @@ export function apiHandler(options: ApiOptions): HttpHandler {
 
   return async (request, ctx) => {
     const path = `/api${ctx.path === '/' ? '' : ctx.path.replace(/\/$/, '')}`;
-    const key = `${request.method} ${path}`;
     let response: Response;
     try {
-      const route = open.get(key);
+      const route = matchRoute(open, request.method, path);
       if (route !== undefined) {
         response = await route({ request, ctx, body: undefined });
       } else {
@@ -65,7 +65,7 @@ export function apiHandler(options: ApiOptions): HttpHandler {
         guardUnsafe(request, settings.allowedOrigins, bytes.byteLength > 0);
         const body = readJson(request, bytes);
         guardCookieSite(request, ctx.carrier.token !== undefined);
-        const found = chained.get(key);
+        const found = matchRoute(chained, request.method, path);
         if (found === undefined) throw new ApiError(404, 'not_found', 'No such API route.');
         response = await found({ request, ctx, body });
       }
@@ -84,6 +84,9 @@ export function apiHandler(options: ApiOptions): HttpHandler {
     }
     // The API's answers are personal and live: never cached.
     response.headers.set('cache-control', 'no-store');
-    return response;
+    // A HEAD request is answered as the GET route answers it, without the body.
+    return request.method === 'HEAD'
+      ? new Response(null, { status: response.status, headers: response.headers })
+      : response;
   };
 }

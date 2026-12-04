@@ -51,13 +51,19 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
         if (answer.ok) succeeded.push(`${name} ${endpoint} ${action}`);
       }
     }
-    const batch = await post('/_keelwerk/v1/batch', {
-      invocations: refs.slice(0, 20).map((action) => ({ action, input: {} })),
-    });
-    const { results } = (await batch.json()) as { results: { error?: unknown }[] };
-    results.forEach((result, index) => {
-      if (result.error === undefined) succeeded.push(`${name} batch ${refs[index]}`);
-    });
+    // The batch endpoint takes at most 20 invocations: every action goes through it, in chunks.
+    for (let first = 0; first < refs.length; first += 20) {
+      const chunk = refs.slice(first, first + 20);
+      const batch = await post('/_keelwerk/v1/batch', {
+        invocations: chunk.map((action) => ({ action, input: {} })),
+      });
+      expect(batch.status, `${name} batch from ${first}`).toBe(200);
+      const { results } = (await batch.json()) as { results: { error?: unknown }[] };
+      expect(results, `${name} batch from ${first}`).toHaveLength(chunk.length);
+      results.forEach((result, index) => {
+        if (result.error === undefined) succeeded.push(`${name} batch ${chunk[index]}`);
+      });
+    }
   }
   expect(succeeded).toEqual([]);
   expect(await stored()).toEqual(before);

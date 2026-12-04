@@ -131,3 +131,20 @@ describe('health', () => {
     });
   });
 });
+
+describe('HEAD', () => {
+  test('a HEAD request to an open route answers as the GET does, without a body; elsewhere it is the JSON 404 without one', async () => {
+    const { send } = await started();
+    for (const path of ['/api/health/live', '/api/health', '/api/config']) {
+      const head = await send(path, { method: 'HEAD' });
+      const get = await send(path);
+      expect(head.status, path).toBe(get.status);
+      expect(head.headers.get('content-type'), path).toBe(get.headers.get('content-type'));
+      expect(head.headers.get('cache-control'), path).toBe('no-store');
+      expect(await head.text(), path).toBe('');
+    }
+    const none = await send('/api/nope', { method: 'HEAD' });
+    expect(none.status).toBe(404);
+    expect(await none.text()).toBe('');
+  });
+});

@@ -163,4 +163,37 @@ describe('paths of units that have not landed', () => {
     const refused = await send('/api/v1/shares', { method: 'POST', headers: json, body: '{}' });
     expect(refused.status).toBe(403);
   });
+
+  test('answer 503 too when the path holds an id, for every method of the later rows, and not for a path that is none of them', async () => {
+    const { send } = await started();
+    const id = '0f0e6c1a-7b5d-4a43-9f0c-2d1e8a3b4c5d';
+    const unsafe = { headers: { ...json, origin: publicUrl }, body: '{}' };
+    const later: [string, string][] = [
+      ['GET', `/api/v1/devices/${id}`],
+      ['PATCH', `/api/v1/devices/${id}`],
+      ['GET', `/api/v1/devices/${id}/location`],
+      ['GET', '/api/v1/insights/modes/walk'],
+      ['PATCH', `/api/v1/shares/${id}`],
+      ['DELETE', `/api/v1/shares/${id}`],
+      ['POST', `/api/v1/shares/${id}/confirm`],
+      ['POST', `/api/v1/shares/incoming/${id}/hide`],
+      ['POST', `/api/v1/shares/incoming/${id}/unhide`],
+      ['DELETE', `/api/v1/share-links/${id}`],
+      ['DELETE', `/api/admin/invites/${id}`],
+    ];
+    for (const [method, path] of later) {
+      const answer = await send(path, method === 'GET' ? {} : { method, ...unsafe });
+      expect(answer.status, `${method} ${path}`).toBe(503);
+      expect((await errorOf(answer)).code).toBe('unavailable');
+    }
+    const none: [string, string][] = [
+      ['GET', `/api/v1/devices/${id}/nope`],
+      ['PUT', `/api/v1/devices/${id}`],
+      ['GET', `/api/v1/shares/${id}/confirm`],
+    ];
+    for (const [method, path] of none) {
+      const answer = await send(path, method === 'GET' ? {} : { method, ...unsafe });
+      expect(answer.status, `${method} ${path}`).toBe(404);
+    }
+  });
 });

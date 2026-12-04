@@ -1,8 +1,6 @@
 import { defineApp } from '@keelwerk/core';
-import { devices } from '@trail-next/module-devices';
-import { people } from '@trail-next/module-people';
-import { tracks } from '@trail-next/module-tracks';
 import { createWeb } from '@trail-next/module-web';
+import { modules } from './modules.ts';
 
 /**
  * The app, the web module reading its settings from `variables`. The one rule over the general
@@ -18,7 +16,7 @@ export const trailOf = (
 ) =>
   defineApp({
     id: 'trail',
-    modules: [people, devices, tracks, createWeb(variables, perMinute)] as const,
+    modules: [...modules, createWeb(variables, perMinute)] as const,
     policies: {
       add: [
         {

@@ -57,7 +57,10 @@ describe("who may read an erasure's receipt, found by the command id of the requ
       }),
     );
     const body = JSON.stringify(await anonymous.clone().json());
-    expect([401, 403], body).toContain(anonymous.status);
+    expect(anonymous.status, body).toBe(403);
+    expect(((await anonymous.clone().json()) as { error: { code: string } }).error.code).toBe(
+      'core.forbidden',
+    );
     expect(body).not.toContain(commandId);
   });
 
