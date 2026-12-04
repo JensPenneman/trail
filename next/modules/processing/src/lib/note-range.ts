@@ -18,11 +18,16 @@ export function* noteRange(
   from: Temporal.Instant,
   to: Temporal.Instant,
 ): Gen<{ events: Draft[]; effects: EffectDraft[] }> {
-  const [device, state] = yield* ctx.all([
+  const [device, state, oldest] = yield* ctx.all([
     ctx.load.devices.device.byId(deviceId),
     ctx.load.processing.processingState.byId(
       deviceId as string as Id<'processing.processingState'>,
     ),
+    ctx.load.processing.dirtyRange.many({
+      where: { deviceId },
+      sort: [{ field: 'createdAt', direction: 'asc' }],
+      limit: 1,
+    }),
   ]);
   if (device === undefined) return { events: [], effects: [] };
   const margin = kind === 'live' ? liveMargin : { milliseconds: 0 };
@@ -37,6 +42,6 @@ export function* noteRange(
         rangeTo: to.add(margin),
       }),
     ],
-    effects: [armPass(deviceId, ctx.clock.now(), state?.lastPassAt)],
+    effects: [armPass(deviceId, ctx.clock.now(), state?.lastPassAt, oldest[0]?.createdAt)],
   };
 }
