@@ -253,6 +253,9 @@ importers:
       '@trail-next/module-web':
         specifier: workspace:*
         version: link:../../modules/web
+      '@trail-next/pipeline':
+        specifier: workspace:*
+        version: link:../../packages/pipeline
       pg:
         specifier: 8.23.1
         version: 8.23.1

@@ -12,6 +12,7 @@
     "@trail-next/module-processing": "workspace:*",
     "@trail-next/module-tracks": "workspace:*",
     "@trail-next/module-web": "workspace:*",
+    "@trail-next/pipeline": "workspace:*",
     "pg": "8.23.1"
   },
   "devDependencies": {

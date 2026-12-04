@@ -156,6 +156,8 @@ describe('the time zone is personal data of the person', () => {
 
 describe('the profile and the link to the sign-in', () => {
   const email = 'ada@example.test';
+  // Long and unlikely: the dump is searched in every reading, so a short needle can turn up by chance.
+  const displayName = 'Ada Canary Lovelace';
 
   test('a person is imported with the address, the name and the preferences production holds, sealed at rest', async () => {
     const { runtime: current, operator, rows } = await started();
@@ -163,7 +165,7 @@ describe('the profile and the link to the sign-in', () => {
       personId: ada as never,
       timeZone: zone,
       email,
-      displayName: 'Ada',
+      displayName,
       isAdmin: true,
       joinedAt: Temporal.Instant.from('2026-01-01T10:00:00Z'),
       mapStyle: 'dark',
@@ -173,7 +175,7 @@ describe('the profile and the link to the sign-in', () => {
       {
         id: ada,
         email,
-        displayName: 'Ada',
+        displayName,
         isAdmin: true,
         mapStyle: 'dark',
         showOwnActivity: true,
@@ -189,7 +191,7 @@ describe('the profile and the link to the sign-in', () => {
           ): Promise<T>;
         }
       ).asOwner(async (database) => (await database.query(sql)).rows);
-    expect(findPlaintext(await dumpDatabase(query), [email, 'Ada'])).toEqual([]);
+    expect(findPlaintext(await dumpDatabase(query), [email, displayName])).toEqual([]);
   });
 
   test('the credential made for the address of a person links to them; any other credential links to nobody', async () => {

@@ -130,7 +130,7 @@ describe('the counts, the log and the delete', () => {
 
   test("a delete removes the device and, once the jobs ran, every row of it in tracks, and leaves the person's other device alone", async () => {
     const api = await started();
-    const gone = await make(api, ada, { name: 'Gone' });
+    const gone = await make(api, ada, { name: 'Gone Canary Device' });
     const kept = await make(api, ada, { name: 'Kept' });
     await importHours(api, gone.device.id, ['2026-12-04T10:00:00.000Z']);
     await importHours(api, kept.device.id, ['2026-12-04T10:00:00.000Z']);
@@ -194,7 +194,9 @@ describe('the counts, the log and the delete', () => {
     ).toHaveLength(1);
     // The deleted device's token hash, name and key are gone from the store with it.
     const dump = await api.dump();
-    expect(findPlaintext(dump, [sha256(gone.credentials.accessToken), 'Gone'])).toEqual([]);
+    expect(
+      findPlaintext(dump, [sha256(gone.credentials.accessToken), 'Gone Canary Device']),
+    ).toEqual([]);
     const listed = await api.send('GET', '/api/devices', { as: ada });
     expect(
       deviceListResponseSchema.parse(await listed.json()).devices.map((item) => item.name),

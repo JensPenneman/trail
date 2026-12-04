@@ -1,9 +1,15 @@
 import type { DecideContext, Draft, EffectDraft, Gen, Id } from '@keelwerk/core';
 import { defaultProcessingConfig } from '@trail-next/pipeline/processing/processing-config';
 import { processingVersions } from '@trail-next/pipeline/processing/processing-version';
-import { runPipeline } from '@trail-next/pipeline/processing/run-pipeline';
+import {
+  inferWindow,
+  mapPiece,
+  piecesToMap,
+  planWindow,
+} from '@trail-next/pipeline/processing/run-pipeline';
 import type { ProcessingBase } from '../base.ts';
 import { armPass } from './arm-pass.ts';
+import { availableTiles } from './available-tiles.ts';
 import { chooseCore } from './choose-core.ts';
 import { chunksOf } from './chunks-of.ts';
 import { cutPiece } from './cut-piece.ts';
@@ -14,6 +20,7 @@ import { hoursBetween } from './hours-between.ts';
 import { hoursPerLoad } from './hours-per-load.ts';
 import { keptPoints } from './kept-points.ts';
 import { loadStored } from './load-stored.ts';
+import { mapDataOf } from './map-data-of.ts';
 import { overridesOf } from './overrides-of.ts';
 import { ownEnd } from './own-end.ts';
 import { noPass, type PassCounts } from './pass-counts.ts';
@@ -23,7 +30,6 @@ import { recordsOf } from './records-of.ts';
 import { rowsOfResult } from './rows-of-result.ts';
 import { stayBeforeOf } from './stay-before-of.ts';
 import type { StoredSegment } from './stored-segment.ts';
-import { noTiles } from './tile-source.ts';
 import { windowReach } from './window-reach.ts';
 import { withStoredFacts } from './with-stored-facts.ts';
 
@@ -35,8 +41,8 @@ const dayKey = (epochSeconds: number) => new Date(epochSeconds * 1000).toISOStri
  * urgent kind (live, repair, backfill; newest first) that belong together (`pickGroup`, at most
  * `limit` rows are looked at) and works out one window of their hours: at most 36 hours and 60,000
  * points, grown to whole segments, the hours before it queued again as a dirty row. It runs the
- * pipeline over the window (no map yet), replaces the processed hours of the window and the
- * segments that start in it, cuts the stored segments that run across its edges, archives the
+ * pipeline over the window (its moves are mapped onto the tiles the map import brought, a piece
+ * of the plan at a time), replaces the processed hours of the window and the segments that start in it, cuts the stored segments that run across its edges, archives the
  * rows it took and writes the device's state. A dirty row written after it took its own stays for
  * the next pass; while rows remain it arms the next pass.
  */
@@ -84,24 +90,35 @@ export function* runPass(
           ownEnd(before, from - 1),
         )).at(-1)
       : undefined;
-  const tiles = noTiles;
-  const result = runPipeline(
-    records.points,
-    records.visits,
+  const stayBefore =
+    toggles.length === 0
+      ? null
+      : stayBeforeOf(
+          stored,
+          from,
+          Math.min(...toggles.map((toggle) => toggle.from)),
+          stayEnd && { lat: stayEnd.latAvg, lon: stayEnd.lonAvg },
+        );
+  const plan = planWindow(records.points, records.visits, defaultProcessingConfig, overrides);
+  const available = yield* availableTiles(ctx, plan.tiles);
+  // The map data a piece at a time, as the plan cut the moves: a long window never holds all of it.
+  // Without any tile of the window's moves nothing is mapped, as with no map data at all.
+  const mappings = [];
+  for (const piece of piecesToMap(plan, available)) {
+    const map = yield* mapDataOf(ctx, piece.tiles);
+    mappings.push(...mapPiece(plan, piece, map, undefined, defaultProcessingConfig));
+  }
+  const mapping = available.size > 0;
+  const result = inferWindow(
+    plan,
+    mappings,
     {
       trips: records.trips,
       overrides,
-      map: tiles.map,
-      available: tiles.available,
-      stayBefore:
-        toggles.length === 0
-          ? null
-          : stayBeforeOf(
-              stored,
-              from,
-              Math.min(...toggles.map((toggle) => toggle.from)),
-              stayEnd && { lat: stayEnd.latAvg, lon: stayEnd.lonAvg },
-            ),
+      mapping,
+      available,
+      rail: mapping ? { available, stretches: [], waiting: true } : null,
+      stayBefore,
     },
     defaultProcessingConfig,
   );
