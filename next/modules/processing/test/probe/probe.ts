@@ -54,7 +54,6 @@ const runtime = await startTestRuntime(app, {
   external: { factory: postgresAdapter({ ownerUrl: env('P0_OWNER_URL') }), url: env('P0_APP_URL') },
   operators: true,
   tenants: ['acme'],
-  config: { tracks: { mirrorKey: Buffer.alloc(32, 1).toString('base64'), mirrorKeyId: 'k' } },
   ...(joined === undefined
     ? {}
     : { join: { backendId: joined.backendId, tenants: { acme: joined.tenantId } } }),

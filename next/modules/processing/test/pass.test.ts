@@ -25,7 +25,6 @@ async function started() {
     adapter: 'pglite',
     operators: true,
     tenants: ['acme'],
-    config: { tracks: { mirrorKey: Buffer.alloc(32, 1).toString('base64'), mirrorKeyId: 'k' } },
   });
   stops.push(() => runtime.stop());
   const operator = createLocalClient(runtime, { principal: testOperator(), tenant: 'acme' });

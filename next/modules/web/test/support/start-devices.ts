@@ -97,10 +97,6 @@ export async function startDevices() {
     clock: { now: () => now.at },
     host: httpHost(),
     logger: recordingLogger(lines),
-    // The tracks module still asks for the mirror's key; the unit that removes the mirror removes these two lines.
-    config: {
-      tracks: { mirrorKey: 'W88EWhbnrHjaFNTkkb36vQzs4eDhm4xUMguS/iPg4o0=', mirrorKeyId: 'k1' },
-    },
   });
   const operator = createLocalClient(runtime, { principal: testOperator(), tenant: 'acme' });
   await operator.invoke('people.importPerson', {
