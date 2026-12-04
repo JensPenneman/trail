@@ -12,6 +12,7 @@ interface Service {
   readonly command: readonly string[];
   readonly environment: Readonly<Record<string, string>>;
   readonly readOnly: boolean;
+  readonly capAdd: readonly string[];
   readonly capDrop: readonly string[];
   readonly securityOpt: readonly string[];
   readonly tmpfs: readonly string[];
@@ -20,7 +21,7 @@ interface Service {
 
 /** The names `docker compose config` prints for what `Service` calls readOnly, capDrop and securityOpt. */
 type Names = { readonly [Field in 'read_only']?: boolean } & {
-  readonly [Field in 'cap_drop' | 'security_opt']?: readonly string[];
+  readonly [Field in 'cap_add' | 'cap_drop' | 'security_opt']?: readonly string[];
 };
 
 /** The environment a compose file of the shadow needs to be read: the variables of its settings. */
@@ -55,7 +56,10 @@ export async function composeConfig(passwords: Passwords) {
 /** The services of the shadow's compose file as `docker compose config` reads them. */
 export async function composeServices(passwords: Passwords) {
   const { services } = (await composeConfig(passwords)) as {
-    services: Record<string, Omit<Service, 'readOnly' | 'capDrop' | 'securityOpt'> & Names>;
+    services: Record<
+      string,
+      Omit<Service, 'readOnly' | 'capAdd' | 'capDrop' | 'securityOpt'> & Names
+    >;
   };
   return Object.fromEntries(
     Object.entries(services).map(([name, service]) => [
@@ -63,6 +67,7 @@ export async function composeServices(passwords: Passwords) {
       {
         ...service,
         readOnly: service.read_only === true,
+        capAdd: service.cap_add ?? [],
         capDrop: service.cap_drop ?? [],
         securityOpt: service.security_opt ?? [],
         tmpfs: service.tmpfs ?? [],
