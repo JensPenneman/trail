@@ -18,30 +18,43 @@ export interface Spec {
   signal?: AbortSignal;
 }
 
-/** Runs a program (`docker`, or a stand-in in the tests). `pipe` joins the output of the first command to the input of the second. */
+/**
+ * Runs a program (`docker`, or a stand-in in the tests). `pipe` joins the output of the first command to the
+ * input of the second and does not keep it: the first command's `stdout` is empty (its code and `stderr` stay).
+ * When the second command ends first, the first is ended at once with a signal it cannot ignore: nothing reads
+ * its output any more, and a first command left paused would hold the pair until the step's limit.
+ */
 export interface Exec {
   run(args: string[], spec?: Spec): Promise<Run>;
   pipe(first: string[], second: string[], spec?: Spec): Promise<[Run, Run]>;
 }
 
-const collect = (child: ReturnType<typeof spawn>, signal: AbortSignal | undefined) =>
-  new Promise<Run>((resolve) => {
-    const out: Buffer[] = [];
-    const err: Buffer[] = [];
-    child.stdout?.on("data", (chunk: Buffer) => out.push(chunk));
-    child.stderr?.on("data", (chunk: Buffer) => err.push(chunk));
-    if (signal?.aborted) child.kill("SIGKILL");
-    signal?.addEventListener("abort", () => child.kill("SIGKILL"), { once: true });
-    child.on("error", (error) => resolve({ code: 127, stdout: "", stderr: error.message }));
-    child.on("close", (code) =>
-      resolve({
-        code: code ?? 137,
-        stdout: Buffer.concat(out).toString(),
-        stderr: Buffer.concat(err).toString(),
-      }),
-    );
-    child.stdin?.on("error", () => undefined);
+/**
+ * What a child printed and how it ended. The handlers only note events; everything that can throw (the
+ * text made of the chunks) runs after the wait, so an error rejects this promise and never escapes a handler.
+ * `keepOut` false: the child's standard output goes elsewhere and is not kept (`stdout` is empty).
+ */
+const collect = async (
+  child: ReturnType<typeof spawn>,
+  signal: AbortSignal | undefined,
+  keepOut: boolean,
+): Promise<Run> => {
+  const out: Buffer[] = [];
+  const err: Buffer[] = [];
+  if (keepOut) child.stdout?.on("data", (chunk: Buffer) => out.push(chunk));
+  child.stderr?.on("data", (chunk: Buffer) => err.push(chunk));
+  if (signal?.aborted) child.kill("SIGKILL");
+  signal?.addEventListener("abort", () => child.kill("SIGKILL"), { once: true });
+  child.stdin?.on("error", () => undefined);
+  const code = await new Promise<number>((resolve) => {
+    child.on("error", (error) => {
+      err.push(Buffer.from(error.message));
+      resolve(127);
+    });
+    child.on("close", (closed) => resolve(closed ?? 137));
   });
+  return { code, stdout: Buffer.concat(out).toString(), stderr: Buffer.concat(err).toString() };
+};
 
 const feed = (child: ReturnType<typeof spawn>, input: string | Iterable<string>) => {
   if (typeof input === "string") child.stdin?.end(input);
@@ -55,7 +68,7 @@ export function execOf(program: string): Exec {
   return {
     run(args, spec) {
       const child = start(args, spec);
-      const done = collect(child, spec?.signal);
+      const done = collect(child, spec?.signal, true);
       feed(child, spec?.input ?? "");
       return done;
     },
@@ -64,7 +77,10 @@ export function execOf(program: string): Exec {
       const consumer = start(second, spec);
       feed(reader, spec?.input ?? "");
       reader.stdout?.pipe(consumer.stdin as NodeJS.WritableStream);
-      return Promise.all([collect(reader, spec?.signal), collect(consumer, spec?.signal)]);
+      return Promise.all([
+        collect(reader, spec?.signal, false),
+        collect(consumer, spec?.signal, true).finally(() => reader.kill("SIGKILL")),
+      ]);
     },
   };
 }
