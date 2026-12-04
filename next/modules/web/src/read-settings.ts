@@ -31,6 +31,26 @@ const commaList = z.string().transform((value) =>
 /** What MapLibre fills in for a tile: a template with anything else would reach the server as it is. */
 const placeholders = ['{z}', '{x}', '{y}'];
 
+/** The `{…}` tokens of a text, each from a `{` to the next `}`: one pass, every character read once. */
+export function bracedTokens(text: string): string[] {
+  const tokens: string[] = [];
+  let open = text.indexOf('{');
+  while (open !== -1) {
+    const close = text.indexOf('}', open + 1);
+    if (close === -1) break;
+    tokens.push(text.slice(open, close + 1));
+    open = text.indexOf('{', close + 1);
+  }
+  return tokens;
+}
+
+/** The text without the slashes at its end: one pass back from the end. */
+export function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '/') end -= 1;
+  return text.slice(0, end);
+}
+
 /** The imagery setting: a style address, or the template of raster tiles with the provider's credit; or why it cannot be used. */
 function satelliteOf(
   url: string | undefined,
@@ -38,7 +58,7 @@ function satelliteOf(
 ): { style?: SatelliteStyle; problem?: [variable: string, message: string] } {
   if (url === undefined) return {};
   if (!url.includes('{')) return { style: { kind: 'style', url } };
-  const unknown = (url.match(/\{[^}]*\}/g) ?? []).filter((token) => !placeholders.includes(token));
+  const unknown = bracedTokens(url).filter((token) => !placeholders.includes(token));
   if (unknown.length > 0) {
     return {
       problem: [
@@ -102,7 +122,7 @@ export function readSettings(variables: Variables): WebSettings {
   };
   const publicUrl = read('PUBLIC_URL', origin, '');
   const additional = read('ADDITIONAL_ORIGINS', commaList.pipe(z.array(origin)).default([]), []);
-  const ingestBase = read('INGEST_BASE_URL', httpUrl.optional(), undefined);
+  const ingestAddress = read('INGEST_BASE_URL', httpUrl.optional(), undefined);
   const attribution = read(
     'MAP_STYLE_SATELLITE_ATTRIBUTION',
     z.string().trim().max(300).optional(),
@@ -114,14 +134,15 @@ export function readSettings(variables: Variables): WebSettings {
   );
   if (satellite.problem !== undefined)
     issues.push(`${satellite.problem[0]}: ${satellite.problem[1]}`);
+  const ingestBase = withoutTrailingSlashes(ingestAddress ?? publicUrl);
   const builtAt = read('BUILD_TIME', z.iso.datetime({ offset: true }).optional(), undefined);
   const settings: WebSettings = {
     publicUrl,
     allowedOrigins: [...new Set([publicUrl, ...additional])],
     ingestUrls: {
-      overland: `${(ingestBase ?? publicUrl).replace(/\/+$/, '')}/api/overland`,
-      owntracks: `${(ingestBase ?? publicUrl).replace(/\/+$/, '')}/api/owntracks`,
-      osmand: `${(ingestBase ?? publicUrl).replace(/\/+$/, '')}/api/osmand`,
+      overland: `${ingestBase}/api/overland`,
+      owntracks: `${ingestBase}/api/owntracks`,
+      osmand: `${ingestBase}/api/osmand`,
     },
     mapStyles: {
       light: read(
