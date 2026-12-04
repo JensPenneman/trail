@@ -31,7 +31,7 @@ export const removeDeviceRows = defineCommand(tracksBase, {
     return {
       events: [
         ...hours.flatMap((row) => [
-          trackHour.update(row, { hour: `x${row.id}`, content: '' }),
+          trackHour.update(row, { hour: `x${row.id}`, content: '', positions: null }),
           trackHour.archive(row),
         ]),
         ...rejects.flatMap((row) => [

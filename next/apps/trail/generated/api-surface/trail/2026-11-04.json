@@ -13758,6 +13758,66 @@
       "since": "2026-11-04"
     },
     {
+      "auth": "public",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "tokenHash": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-ojBoFh-zzei2ePlAqyxAiyd6Nv7h-EdLur318oRuG6A",
+      "instance": false,
+      "kind": "query",
+      "module": "devices",
+      "mount": "module",
+      "name": "deviceOfToken",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "app": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 3
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 1
+          },
+          "name": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-83bzW9rjlYTDFmLVpbUb2aHDcxXDRRnsHqYirmv7Uuk",
+      "ref": "devices.deviceOfToken",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
       "auth": "policy",
       "changedIn": [],
       "errors": [
@@ -15521,6 +15581,72 @@
       },
       "outputHash": "sha256-364VDb7VrbaqUjNCuUDXg1J0-WaMhzxvzxaPydRuhlc",
       "ref": "tracks.seedStatus",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "public",
+      "changedIn": [],
+      "errors": [
+        "tracks.upload_refused"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "durationMs": {
+            "access": "read-write",
+            "kind": "integer",
+            "min": 0,
+            "optional": false,
+            "tag": 3,
+            "wide": false
+          },
+          "payload": {
+            "access": "read-write",
+            "kind": "text",
+            "maxLength": 6291456,
+            "optional": false,
+            "personal": true,
+            "tag": 2
+          },
+          "tokenHash": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-AK_Tt9WbeLlqWYLrO2XKqbtpxmATjG7_NlPdl6ZPkb8",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "upload",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "answer": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-Ksaokp56Mgc8Pn_D21PSRGr_yJOAXMm47F5fPaZiJGM",
+      "ref": "tracks.upload",
       "resumable": false,
       "scope": "tenant",
       "since": "2026-11-04"
@@ -17853,6 +17979,15 @@
           "tag": 1,
           "target": "people.person"
         },
+        "positions": {
+          "access": "read-write",
+          "kind": "integer",
+          "min": 0,
+          "optional": true,
+          "personal": true,
+          "tag": 5,
+          "wide": false
+        },
         "updatedAt": {
           "access": "read",
           "kind": "instant",
@@ -18811,6 +18946,40 @@
       "name": "restored"
     },
     {
+      "data": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "from": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "personal": true,
+            "tag": 2
+          },
+          "to": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "personal": true,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "entity": "tracks.logEntry",
+      "generated": false,
+      "name": "uploaded"
+    },
+    {
       "entity": "tracks.reject",
       "generated": true,
       "name": "archived"
@@ -18862,7 +19031,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-fJI-o7ZQL4C1MuIi_93x9yyosE6hfBfdI2sdJfQejQs",
+  "hash": "sha256-rcTptXpGxLYm9w0v3Mp3wKr7OAcq2Rf8K89eXYKIOMI",
   "modules": [
     {
       "id": "auth",
@@ -18894,6 +19063,11 @@
       "id": "auth.session",
       "name": "__Host-keelwerk_session",
       "scheme": "cookie"
+    },
+    {
+      "description": "A device token of a tracking app: a bearer token that says which device the request is from, and nothing more.",
+      "id": "devices.token",
+      "scheme": "bearer"
     }
   ]
 }

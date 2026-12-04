@@ -17,7 +17,9 @@ const answer = shape({ deviceId: field.string(), counts: field.list(field.intege
 /**
  * How many points each of the signed-in person's devices recorded since each of the instants asked
  * (up to now), counted in the hour rows of the span: at most 26 rows per device, none for a device
- * that has no row yet. A device that is not the person's is left out of the answer.
+ * that has no row yet. An hour that lies wholly in a count is counted by its `positions`; only an
+ * hour that an instant (or now) cuts is read position by position (an hour row from before
+ * `positions` existed too). A device that is not the person's is left out of the answer.
  */
 export const countsSince = defineQuery(tracksBase, {
   input: shape({
@@ -61,13 +63,21 @@ export const countsSince = defineQuery(tracksBase, {
       });
       const counts = starts.map(() => 0);
       for (const row of rows) {
-        for (const position of (JSON.parse(row.content) as HourContent).positions) {
-          const at = Date.parse(keyTimeOf(position));
-          if (at > until) continue;
-          starts.forEach((start, index) => {
-            if (at >= start) counts[index] = (counts[index] ?? 0) + 1;
-          });
-        }
+        const hourStart = Date.parse(`${row.hour}:00:00.000Z`);
+        const hourEnd = hourStart + 3_600_000;
+        let times: number[] | undefined;
+        starts.forEach((start, index) => {
+          if (start >= hourEnd || until < hourStart) return;
+          if (start <= hourStart && until >= hourEnd - 1 && row.positions !== undefined) {
+            counts[index] = (counts[index] ?? 0) + row.positions;
+            return;
+          }
+          times ??= (JSON.parse(row.content) as HourContent).positions.map((position) =>
+            Date.parse(keyTimeOf(position)),
+          );
+          counts[index] =
+            (counts[index] ?? 0) + times.filter((at) => at >= start && at <= until).length;
+        });
       }
       answers.push({ deviceId: id, counts });
     }

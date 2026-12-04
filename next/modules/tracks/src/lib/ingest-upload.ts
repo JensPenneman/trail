@@ -16,6 +16,7 @@ import type { HourContent } from './hour-content.ts';
 import { answerText } from './overland/answer-text.ts';
 import { readUpload } from './overland/read-upload.ts';
 import { randomRowId } from './random-row-id.ts';
+import { readingsOf } from './readings-of.ts';
 import { sortKeys } from './sort-keys.ts';
 import { utcDayOf } from './utc-day-of.ts';
 
@@ -28,6 +29,8 @@ export interface Upload {
   readonly deviceId: Id<'devices.device'>;
   readonly payload: string;
   readonly receivedAt: Temporal.Instant;
+  /** What the log entry keeps of the request: the time it took to reach the unit and the caller's name for itself. */
+  readonly request?: { readonly durationMs: number; readonly userAgent?: string | undefined };
 }
 
 /** What taking in an upload comes to: the text the phone gets, and what the unit writes. */
@@ -41,7 +44,8 @@ export interface Ingested {
  * Takes in one upload of Overland: reads it as production reads it, adds its records to the hour
  * rows they fall in (a stored record wins over a repeat), keeps what production keeps apart in its
  * dead letter and its ingest log, answers with the text the phone got and clears a preset that text
- * carried. Everything is one unit. A device that is not there, of another person or of another app,
+ * carried. The device's cache moves forward in the same unit (`devices.recordUpload`) and `uploaded`
+ * says which span of time the new records are in. Everything is one unit. A device that is not there, of another person or of another app,
  * or a payload that is no upload, is refused and nothing is written.
  */
 export function* ingestUpload(ctx: DecideContext<TracksBase>, message: Upload): Gen<Ingested> {
@@ -68,6 +72,8 @@ export function* ingestUpload(ctx: DecideContext<TracksBase>, message: Upload): 
 
   const owner = { personId: message.personId, deviceId: device.id };
   const events: Draft[] = [];
+  let from: string | undefined;
+  let to: string | undefined;
   const counts = {
     records: upload.records,
     locations: 0,
@@ -88,7 +94,10 @@ export function* ingestUpload(ctx: DecideContext<TracksBase>, message: Upload): 
     counts.visits += merged.added.visits;
     counts.trips += merged.added.trips;
     counts.events += merged.added.events;
+    if (from === undefined || merged.span.from < from) from = merged.span.from;
+    if (to === undefined || merged.span.to > to) to = merged.span.to;
     const content = JSON.stringify(merged.content);
+    const positions = merged.content.positions.length;
     events.push(
       row === undefined
         ? ctx.write.tracks.trackHour.create({
@@ -96,8 +105,9 @@ export function* ingestUpload(ctx: DecideContext<TracksBase>, message: Upload): 
             ...owner,
             hour,
             content,
+            positions,
           })
-        : ctx.write.tracks.trackHour.update(row, { content }),
+        : ctx.write.tracks.trackHour.update(row, { content, positions }),
     );
   }
   counts.duplicates = upload.locationRecords - counts.locations;
@@ -112,27 +122,51 @@ export function* ingestUpload(ctx: DecideContext<TracksBase>, message: Upload): 
       }),
     );
   }
+  const logId = yield* randomRowId<'tracks.logEntry'>(ctx);
   events.push(
     ctx.write.tracks.logEntry.create({
-      id: yield* randomRowId(ctx),
+      id: logId,
       ...owner,
       receivedAt: message.receivedAt,
       day: utcDayOf(message.receivedAt),
-      counts: JSON.stringify(counts),
+      counts: JSON.stringify({
+        ...counts,
+        ...(message.request === undefined
+          ? {}
+          : {
+              source: device.app,
+              durationMs: message.request.durationMs,
+              ...(message.request.userAgent === undefined
+                ? {}
+                : { userAgent: message.request.userAgent }),
+            }),
+      }),
     }),
   );
+  if (from !== undefined && to !== undefined) {
+    events.push(
+      ctx.write.tracks.logEntry.uploaded(logId, {
+        deviceId: device.id,
+        from: Temporal.Instant.from(from),
+        to: Temporal.Instant.from(to),
+      }),
+    );
+  }
   return {
     answer: answerText(device.pendingPreset),
     events,
-    effects:
-      device.pendingPreset === undefined
-        ? []
-        : [
-            invoke(
-              'devices.presetDelivered',
-              { deviceId: device.id },
-              { as: system('upload preset delivered') },
-            ),
-          ],
+    effects: [
+      invoke(
+        'devices.recordUpload',
+        {
+          deviceId: device.id,
+          personId: message.personId,
+          receivedAt: message.receivedAt,
+          inserted: counts.locations,
+          readings: JSON.stringify(readingsOf(upload)),
+        },
+        { as: system('upload recorded') },
+      ),
+    ],
   };
 }
