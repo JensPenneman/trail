@@ -2,7 +2,7 @@ import { postgresAdapter } from '@keelwerk/adapter-postgres';
 import { byHostname, defineDeployment, env, secret } from '@keelwerk/core';
 import { ledgerFile } from '@keelwerk/core/ledger';
 import { schemaPlanner } from '@keelwerk/data';
-import { erasure } from '@keelwerk/events';
+import { erasure, retention } from '@keelwerk/events';
 import { httpHost } from '@keelwerk/transport-http';
 import { tracksDuties } from '../apps/trail/duties/tracks-duties.ts';
 import { trail } from '../apps/trail/src/app.ts';
@@ -32,10 +32,15 @@ export const deploymentOf = (variables: Readonly<Record<string, string | undefin
         },
       }),
       ledgerFile({ path: variables.KEELWERK_LEDGER ?? '/var/lib/keelwerk/ledger/ledger.log' }),
-      // Runs the erasures of personal data (`core.eraseSubject`); without it none ever finishes.
-      erasure(),
+      // Runs the erasures of personal data (`core.eraseSubject`); without it none ever finishes. An erasure
+      // that fails is tried again at each poll and appends its record to the ledger each time (506 bytes
+      // a try, the security review's figure): at the default of 1 second that is 1.3 GB a month, at 60 seconds 22 MB.
+      erasure({ pollMs: 60_000 }),
       // Carries out production's deletions and erasure requests every 10 minutes, with nobody present.
       tracksDuties(),
+      // Removes what only grows: finished receipts past their window (one for each message of the mirror and
+      // each heartbeat), receipt change records and job history of 7 days, expired stream tickets. Its defaults.
+      retention(),
     ],
     control: { adapter: 'postgres', url: env('KEELWERK_CONTROL_URL') },
     placements: {

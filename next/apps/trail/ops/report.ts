@@ -1,16 +1,8 @@
 import process, { env } from 'node:process';
-import { createInterface } from 'node:readline';
+import { endAtLimit } from './overall-limit.ts';
 import { runReport } from './run-report.ts';
+import { stdinLines } from './stdin-lines.ts';
 
-// The iterator is made at once: a line that comes in while the runtime is still starting would
-// otherwise be lost to an iterator made later, which never ends.
-const lines = createInterface({
-  input: process.stdin,
-  crlfDelay: Number.POSITIVE_INFINITY,
-})[Symbol.asyncIterator]();
+endAtLimit('report', env);
 
-process.exitCode = await runReport(
-  { [Symbol.asyncIterator]: () => lines },
-  (text) => process.stdout.write(`${text}\n`),
-  env,
-);
+process.exitCode = await runReport(stdinLines(), (text) => process.stdout.write(`${text}\n`), env);

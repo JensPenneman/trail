@@ -18,9 +18,10 @@ const sealed = { subject: 'personId' } as const;
 
 /**
  * Takes in one change that production's mirror sends and answers with a signed receipt. Nothing
- * is read or written before the message is authentic (steps 1 to 3); a message that is not gets
- * an error and no receipt, so production sends it again. The route and the invoke endpoint meet
- * the same check. Each of the four kinds is decided by `decideChange`.
+ * is stored for a message until it is authentic (the first three checks): one that is not gets
+ * an error that is never pinned to a command id and no receipt, so production sends it again. The
+ * route's command id is the message's MAC, so the same bytes posted again are answered from the
+ * first receipt. Each of the four kinds is decided by `decideChange`.
  */
 export const mirrorApply = defineCommand(tracksBase, {
   input: shape({

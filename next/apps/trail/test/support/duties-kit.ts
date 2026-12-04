@@ -1,5 +1,5 @@
 import type { Clock } from '@keelwerk/core';
-import { erasure } from '@keelwerk/events';
+import { erasure, retention } from '@keelwerk/events';
 import { createLocalClient, pinnedLiveTimers, testOperator } from '@keelwerk/testing';
 import { hourText } from '@trail-next/module-tracks/hour-text';
 import { expect } from 'vitest';
@@ -47,15 +47,17 @@ export function useDutiesShadow() {
     const timers = pinnedLiveTimers(clock);
     const erasing = erasure({ pollMs: 3_600_000 });
     const duties = tracksDuties();
+    const retaining = retention();
     const current = await started({
       ...options,
-      eventWorkers: [erasing, duties],
+      eventWorkers: [erasing, duties, retaining],
       time: { clock, timers },
     });
     return {
       ...current,
       duties,
       erasing,
+      retaining,
       clock,
       timers,
       advance: (minutes: number) => {

@@ -10,17 +10,34 @@ type ServiceConfig = {
   readonly [Field in 'volumes_from']?: readonly unknown[];
 } & { readonly [Field in 'oom_score_adj' | 'pids_limit']?: number } & {
   readonly [Field in 'depends_on']?: Readonly<Record<string, { readonly condition?: string }>>;
+} & { readonly [Field in 'cap_add' | 'cap_drop']?: readonly string[] } & {
+  readonly restart?: string;
+  readonly environment?: Readonly<Record<string, string>>;
+  readonly networks?: Readonly<Record<string, { readonly aliases?: readonly string[] } | null>>;
 };
 
 /**
  * The two volumes of the shadow as `docker compose config` prints them, with everything that decides
  * which volume Docker mounts: the database's (made once by hand, outside the project, under a name
- * of its own) and keelwerk's ledger (the project's own, named by the project `trail-next`; no
+ * of its own) and keelwerk's ledger (the project's own, named by the project `launchway-trail-next`; no
  * external setting, no driver and no option of any other kind passes).
  */
 const volumes = {
   db: { external: true, name: 'trail-next-db' },
-  ledger: { name: 'trail-next_ledger' },
+  ledger: { name: 'launchway-trail-next_ledger' },
+};
+/** The project's name, Launchway's own for the app (a run by hand lands on it, never on production's), and the one name the database answers to on the backend network (`db` is also the name of other apps' databases). */
+const project = 'launchway-trail-next';
+const databaseAlias = 'trail-next-db';
+/** What the database keeps of the capabilities (the rest are dropped): what the image's entrypoint and initdb need. */
+const databaseCapabilities = ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETGID', 'SETUID'];
+/** The restart rule of each service: the app and the database come back by themselves after the host restarts; a one-shot never. */
+const restarts = {
+  app: 'unless-stopped',
+  db: 'unless-stopped',
+  migrate: 'no',
+  roles: 'no',
+  setup: 'no',
 };
 /** What each service waits for, and how: the order of a deploy (the database, its roles, the schema, the setup, the app). */
 const waits = { healthy: 'service_healthy', ended: 'service_completed_successfully' };
@@ -33,6 +50,17 @@ const order: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 /** The one image reference of PostgreSQL, by digest. */
 const postgres = /^postgres:[\w.-]+@sha256:[0-9a-f]{64}$/;
+
+/** The names of the variables the file requires of its deploy (`:?`): a change in them is a change in what the deploy needs. */
+export const requiredVariables = [
+  'KEELWERK_MASTER_KEY',
+  'MIRROR_KEY',
+  'MIRROR_KEY_ID',
+  'POSTGRES_PASSWORD',
+  'TRAIL_APP_PASSWORD',
+  'TRAIL_OWNER_PASSWORD',
+  'TRAIL_TENANT_DOMAIN',
+];
 
 /** The parts of `docker compose config --format json` that the rules read (the names of its members as it prints them). */
 export interface ComposeConfig {
@@ -78,7 +106,10 @@ export function violations(config: ComposeConfig, text: string): string[] {
   const names = Object.keys(config.services).sort();
   if (names.join() !== Object.keys(memoryCaps).sort().join())
     found.push(`services are ${names.join(', ')}`);
-  if (config.name !== 'trail-next') found.push(`the project is ${config.name}`);
+  if (config.name !== project) found.push(`the project is ${config.name}`);
+  const required = [...new Set(text.match(/(?<=\$\{)\w+(?=:\?)/g))].sort();
+  if (required.join() !== requiredVariables.join())
+    found.push(`the file requires ${required.join(', ')}`);
   const declared = Object.keys(config.volumes ?? {}).sort();
   if (declared.join() !== Object.keys(volumes).join())
     found.push(`volumes are ${declared.join(', ')}`);
@@ -111,6 +142,39 @@ export function violations(config: ComposeConfig, text: string): string[] {
     if (service.pids_limit !== processLimits[name])
       found.push(`${name} has no process limit of ${processLimits[name] ?? '?'}`);
     if (typeof service.cpus !== 'number') found.push(`${name} has no CPU limit`);
+    if (service.restart !== restarts[name as keyof typeof restarts])
+      found.push(`${name} restarts as ${service.restart}`);
+    // no variable names the host `db`: the alias is the one name, and only the database has it
+    for (const [variable, value] of Object.entries(service.environment ?? {})) {
+      const host = variable.endsWith('_URL')
+        ? new URL(value).hostname
+        : variable === 'PGHOST'
+          ? value
+          : '';
+      if (host !== '' && host !== databaseAlias)
+        found.push(`${name} ${variable} names the host ${host}`);
+    }
+    // libpq has no connect limit of its own: the roles step's psql ends a database that does not answer at 60 seconds
+    if (service.environment?.PGCONNECT_TIMEOUT !== (name === 'roles' ? '60' : undefined))
+      found.push(`${name} has a connect limit of ${service.environment?.PGCONNECT_TIMEOUT}`);
+    const aliases = Object.entries(service.networks ?? {}).filter(
+      ([, network]) => network?.aliases,
+    );
+    if (
+      JSON.stringify(aliases) !==
+      JSON.stringify(name === 'db' ? [['backend', { aliases: [databaseAlias] }]] : [])
+    )
+      found.push(
+        `${name} has aliases on ${aliases.map(([network]) => network).join(', ') || 'no network'}`,
+      );
+    if (Object.keys(service.networks ?? {}).join() !== 'backend')
+      found.push(`${name} is on ${Object.keys(service.networks ?? {}).join()}`);
+    if (service.cap_drop?.join() !== 'ALL') found.push(`${name} drops no capability`);
+    if (
+      JSON.stringify(service.cap_add ?? []) !==
+      JSON.stringify(name === 'db' ? databaseCapabilities : [])
+    )
+      found.push(`${name} adds the capabilities ${(service.cap_add ?? []).join()}`);
     if (service.oom_score_adj !== 1000) found.push(`${name} has no OOM score adjustment of 1000`);
   }
   const images = ['db', 'roles'].map((name) => config.services[name]?.image ?? '');

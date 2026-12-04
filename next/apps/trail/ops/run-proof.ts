@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { type CallWith, codeOf, enterTenant, inTenant } from '../duties/call.ts';
 import { startOperator, tenantOfDomain } from './operator.ts';
 import { importMadeUp, madeUpIds, proofKeyId, proofMessages } from './proof-data.ts';
+import { archiveLeftovers } from './proof-leftovers.ts';
 import { type Post, postToApp } from './proof-post.ts';
 import { erasureCommandId, receiptCompleted } from './proof-receipt.ts';
 import { numbersOf, type Progress, reached, stages } from './proof-stages.ts';
@@ -131,7 +132,7 @@ async function realKept(
  * (with a canary Wi-Fi name) and the deletion of a range, then the deletion of a device, then the
  * erasure of the person. After each it waits, without acting, until the counts show that duty
  * carried out by the app's worker, for three ticks of the pass at most; else it fails and names the
- * stage. It archives its tenant either way and never tries again. The real tenant's counts must
+ * stage. It first archives the tenants an earlier proof left (`proof-leftovers.ts`), and archives its own either way and never tries again. The real tenant's counts must
  * come out as they went in (on a shadow not yet marked: whole). Prints one line of numbers (the counts and the seconds each stage
  * took), and exits 1 unless it passes.
  */
@@ -146,6 +147,7 @@ export async function runProof(
     const { call } = operator;
     const realId = await tenantOfDomain(call, env.TRAIL_TENANT_DOMAIN);
     await enterTenant(call, realId, 'proof');
+    await archiveLeftovers(call, realId);
     const real = () => call('tracks.seedStatus', {}, inTenant(realId)) as Promise<Status>;
     const before = await real();
     if (before.recordedAt === undefined) throw new Refusal('not_recorded');

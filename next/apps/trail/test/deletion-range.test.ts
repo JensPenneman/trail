@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { contentOf } from './support/content-of.ts';
 import { deleteDeviceWire, deleteRangeWire } from './support/deletion-message.ts';
-import { receiptFor } from './support/mirror-checks.ts';
+import { at, receiptFor } from './support/mirror-checks.ts';
 import { mixedUpload, range } from './support/mixed-upload.ts';
 import { observeLoads } from './support/observe-loads.ts';
 import { runPass } from './support/run-pass.ts';
@@ -60,7 +60,7 @@ describe('recording a deletion of range', () => {
     const current = await seeded();
     const wire = deletion(1);
     await current.post(bodyOf(key, wire));
-    const again = { ...wire, sentAt: wire.sentAt.replace('11:', '12:') };
+    const again = { ...wire, sentAt: at(-30_000) };
     expect(await (await current.post(bodyOf(key, again))).json()).toEqual(
       receiptFor(again, 'duplicate', 'deletion_recorded'),
     );
