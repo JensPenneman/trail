@@ -23,7 +23,7 @@ export const pass = defineCommand(processingBase, {
     segments: field.integer(),
   }),
   execution: 'sync',
-  principal: 'operator',
+  principal: ['operator', 'service'],
   *decide(input, ctx) {
     const { events, effects, counts } = yield* runPass(
       ctx,
