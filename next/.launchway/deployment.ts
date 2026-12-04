@@ -5,7 +5,8 @@ import { schemaPlanner } from '@keelwerk/data';
 import { erasure, retention } from '@keelwerk/events';
 import { httpHost } from '@keelwerk/transport-http';
 import { tracksDuties } from '../apps/trail/duties/tracks-duties.ts';
-import { trail } from '../apps/trail/src/app.ts';
+import { trailOf } from '../apps/trail/src/trail-of.ts';
+import { trustedProxiesOf } from '../apps/trail/src/trusted-proxies.ts';
 
 /**
  * The shadow's deployment for an environment (the process's own, below; a test or the ops program
@@ -15,7 +16,7 @@ import { trail } from '../apps/trail/src/app.ts';
  */
 export const deploymentOf = (variables: Readonly<Record<string, string | undefined>>) =>
   defineDeployment({
-    apps: [trail],
+    apps: [trailOf(variables)],
     infrastructure: [
       postgresAdapter(
         variables.KEELWERK_OWNER_URL === undefined
@@ -26,6 +27,8 @@ export const deploymentOf = (variables: Readonly<Record<string, string | undefin
       httpHost({
         // Production's mirror posts payloads of up to 6 MiB inside a JSON string: up to 12 MiB of body.
         maxBodyBytes: 13_631_488,
+        // The edge's network: only a peer in it may name the client address (X-Forwarded-For).
+        trustedProxies: trustedProxiesOf(variables),
         listen: {
           port: Number(variables.PORT ?? 3000),
           hostname: variables.KEELWERK_HOST ?? '127.0.0.1',

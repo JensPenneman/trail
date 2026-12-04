@@ -89,7 +89,7 @@ describe("the three queries are the operator's alone", () => {
         `/_mirror/v1/${name}`,
         `/api/tracks/${name}`,
       ]) {
-        expect((await shadow.send(path)).status).toBe(404);
+        expect((await shadow.send(path, { method: 'GET' })).status).toBe(404);
       }
     },
   );

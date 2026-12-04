@@ -37,6 +37,8 @@ const composeEnv = (passwords: Passwords): NodeJS.ProcessEnv =>
     ['MIRROR_KEY', mirrorKeyOfTheFile],
     ['MIRROR_KEY_ID', 'made-up-key-id'],
     ['TRAIL_TENANT_DOMAIN', 'made-up-domain'],
+    ['PUBLIC_URL', 'https://made-up-domain'],
+    ['TRAIL_TRUSTED_PROXIES', '172.16.0.0/12'],
   ]);
 
 /** The passwords of a server of the tests (made up for the run): its superuser, `trail_owner` and `trail_app`. */

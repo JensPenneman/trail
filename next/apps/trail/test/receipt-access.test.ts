@@ -47,7 +47,7 @@ describe("who may read an erasure's receipt, found by the command id of the requ
     await expect(here('core.commandReceipt.query', {})).rejects.toMatchObject({
       code: 'core.forbidden',
     });
-    // a caller without a principal, through the listener's invoke route, which takes the rendered id: the answer is a plain 200 that tells it is not found, not a refusal of the input
+    // a caller without a principal, through the listener's invoke route: no action is called there any more, so it is refused outright and learns nothing of the id
     const rendered = renderTypeId('rcpt', uuid);
     const anonymous = await current.runtime.fetch(
       new Request('http://shadow.test/_keelwerk/v1/invoke', {
@@ -57,11 +57,7 @@ describe("who may read an erasure's receipt, found by the command id of the requ
       }),
     );
     const body = JSON.stringify(await anonymous.clone().json());
-    expect(anonymous.status, body).toBe(200);
-    expect(await anonymous.json()).toMatchObject({
-      ok: true,
-      value: { list: [], notFound: [rendered] },
-    });
+    expect([401, 403], body).toContain(anonymous.status);
     expect(body).not.toContain(commandId);
   });
 

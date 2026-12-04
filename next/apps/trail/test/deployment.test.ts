@@ -26,3 +26,25 @@ test("the deployment's erasure worker polls the ledger every 60 seconds", async 
 test('the deployment holds retention with its defaults', () => {
   expect(part('events.retention')).toBeDefined();
 });
+
+const hostOptions = (variables: Record<string, string>) =>
+  (
+    deploymentOf(variables).infrastructure as readonly {
+      kind?: string;
+      options?: { trustedProxies?: readonly string[] };
+    }[]
+  ).find((entry) => entry.kind === 'httpHost')?.options;
+
+test('the host trusts no proxy unless TRAIL_TRUSTED_PROXIES names its network, and then exactly those ranges', () => {
+  expect(hostOptions({})?.trustedProxies).toEqual([]);
+  expect(
+    hostOptions(Object.fromEntries([['TRAIL_TRUSTED_PROXIES', ' 172.18.0.0/16 , fd00::/8 ,']]))
+      ?.trustedProxies,
+  ).toEqual(['172.18.0.0/16', 'fd00::/8']);
+});
+
+test('a single host is refused as a trusted proxy: the edge is named by its network', () => {
+  expect(() => deploymentOf(Object.fromEntries([['TRAIL_TRUSTED_PROXIES', '172.18.0.2']]))).toThrow(
+    /is a host, not a network/,
+  );
+});

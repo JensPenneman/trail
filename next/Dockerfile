@@ -25,7 +25,8 @@ COPY modules/web/package.json modules/web/
 RUN pnpm install --frozen-lockfile --prod=false
 
 COPY . .
-RUN pnpm exec tsc -b
+# The app and the deployment file only: the tests are not part of the image (and need what it does not hold).
+RUN pnpm exec tsc -b apps/trail .launchway
 
 # The ledger's directory is the one place the process writes; the image's own files stay owned by root.
 RUN mkdir -p /var/lib/keelwerk/ledger && chown 1000:1000 /var/lib/keelwerk/ledger

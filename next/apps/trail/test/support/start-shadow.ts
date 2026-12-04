@@ -11,7 +11,7 @@ import { httpHost } from '@keelwerk/transport-http';
 import { expect } from 'vitest';
 import { inProcess } from '../../duties/call.ts';
 import { backendConfigOf } from '../../ops/backend-config.ts';
-import { trail } from '../../src/app.ts';
+import { trailOf } from '../../src/trail-of.ts';
 import { productionVectors } from './production-vectors.ts';
 import { tenantDomain } from './tenant-domain.ts';
 
@@ -55,7 +55,7 @@ export async function startShadow(
   } = {},
 ) {
   const lines: LoggedLine[] = [];
-  const runtime = await startTestRuntime(trail, {
+  const runtime = await startTestRuntime(trailOf(Object.fromEntries([['PUBLIC_URL', origin]])), {
     ...(options.external === undefined ? { adapter: 'pglite' } : { external: options.external }),
     ...(options.eventWorkers === undefined
       ? {}

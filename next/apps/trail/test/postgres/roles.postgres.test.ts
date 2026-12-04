@@ -155,8 +155,8 @@ describe("the shadow's compose file", () => {
     expect(await holdersOfMirrorKey(passwords)).toEqual(['setup']);
     for (const name of ['app', 'migrate', 'setup']) {
       const urls = Object.fromEntries(
-        Object.entries(services[name]?.environment ?? {}).filter(([variable]) =>
-          variable.endsWith('_URL'),
+        Object.entries(services[name]?.environment ?? {}).filter(
+          ([variable]) => variable.startsWith('KEELWERK_') && variable.endsWith('_URL'),
         ),
       );
       // the urls the tests use: the owner for schema changes, the application role for everything else, one database
