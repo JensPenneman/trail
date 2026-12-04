@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { afterEach, expect, test } from 'vitest';
 import { madeUpHours } from './support/made-up-hours.ts';
 import { seedDevice } from './support/seed-device.ts';
@@ -10,7 +9,10 @@ afterEach(async () => {
 });
 const started = () => startProcessing(stops);
 
-const ids = { personId: randomUUID(), deviceId: randomUUID() };
+const ids = {
+  personId: '0b7d9a4e-3c1f-4e5a-8a6b-2f1d3c4b5a69',
+  deviceId: '7c2e1f0a-9b3d-4c6e-a1f2-5d4c3b2a1908',
+};
 const window = { from: '2026-12-01T00:00:00.000Z', to: '2026-12-01T02:59:59.000Z' };
 const hours = madeUpHours('2026-12-01T00:00:00.000Z', 3, 600);
 

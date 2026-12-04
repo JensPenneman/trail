@@ -25,6 +25,12 @@ type Entity =
   | 'processing.modeOverride'
   | 'processing.processingState';
 
+/**
+ * The runtime's time of every test here: it stands still until a test moves it (`runtime.advanceTo`),
+ * so no timer of the app (a pass is armed three seconds on) fires between two steps of a test.
+ */
+const startOfTests = Temporal.Instant.from('2026-12-05T00:00:00Z');
+
 /** A runtime with one tenant, the operator's calls and a reader of the rows of an entity. */
 export async function startProcessing(
   stops: (() => Promise<void>)[],
@@ -34,6 +40,7 @@ export async function startProcessing(
   const runtime = await startTestRuntime(options.served ?? app, {
     logger: recordingLogger(lines),
     adapter: 'pglite',
+    clock: { now: () => startOfTests },
     operators: true,
     tenants: ['acme'],
     ...(options.workers === true ? { workers: true } : {}),
