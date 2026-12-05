@@ -29,8 +29,11 @@ x-logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "5"
 # hour is BACKUP_HOUR or later; `now` takes one into /backups/daily whatever the day's; `daily` is
 # `once`, again every 15 minutes, for ever (the `backup` service). A dump counts only once it is read
 # back: pg_restore must be able to list it, and the table-data entries of the list are counted. A
-# failure prints one line with its step on standard error and ends with 1. After a good dump, files
-# whose name holds a date more than 14 days before today are deleted. The tools read their settings
+# failure prints one line with its step on standard error and ends with 1. After a good dump, a
+# directory keeps its newest dumps (5 in daily, 2 in pre-migrate, by the time stamp in the name) and
+# deletes the older ones with their ledger copies. A dump in the making (`.partial`) and a name that
+# is not `trail-<UTC>[-<commit>].dump` or its ledger copy are never counted or touched; if the
+# listing fails, nothing is deleted and the step fails. The tools read their settings
 # from the environment (PGHOST, PGUSER, PGDATABASE, PGPASSWORD): none is printed. BACKUP_NOW (an
 # instant as YYYYMMDDTHHMMSSZ) stands in for the clock, for the tests.
 x-backup-script: &backup-script |
@@ -42,17 +45,24 @@ x-backup-script: &backup-script |
   }
   ledger=/var/lib/keelwerk/ledger
   prune() {
-    day=$${stamp%%T*}
-    month=$${day#????}
-    epoch=$$(date -u -d "$${day%????}-$${month%??}-$${month#??} 00:00:00" +%s) || fail date
-    cutoff=$$(date -u -d "@$$((epoch - 14 * 86400))" +%Y%m%d) || fail date
-    for file in "$$1"/trail-*; do
-      [ -e "$$file" ] || continue
-      named=$${file##*/trail-}
-      named=$${named%%T*}
-      case $$named in *[!0-9]* | '') continue ;; esac
-      if [ "$$named" -lt "$$cutoff" ]; then rm -f "$$file"; fi
-    done
+    dir= # a failure here must not touch a dump that another process is writing
+    case $$1 in /backups/daily) keep=5 ;; /backups/pre-migrate) keep=2 ;; *) fail keep ;; esac
+    ls -1 "$$1" > /tmp/names || fail list
+    sort -r /tmp/names > /tmp/newest || fail list
+    : > /tmp/doomed
+    count=0
+    while IFS= read -r name; do
+      case $$name in
+        trail-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.dump | \
+          trail-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z-*.dump) ;;
+        *) continue ;;
+      esac
+      count=$$((count + 1))
+      if [ "$$count" -gt "$$keep" ]; then printf '%s\n' "$$name" >> /tmp/doomed; fi
+    done < /tmp/newest
+    while IFS= read -r name; do
+      rm -f "$$1/$$name" "$$1/$${name%.dump}.ledger.tar" || fail delete
+    done < /tmp/doomed
   }
   take() {
     dir=$$1
@@ -273,7 +283,7 @@ services:
     logging: *logging
 
   # The daily dump: `daily` of the script above, a dump and a ledger copy into /backups/daily once a day
-  # (BACKUP_HOUR, UTC, 3 unless set), 14 days kept. A dump that fails ends the container, which then
+  # (BACKUP_HOUR, UTC, 3 unless set), the 5 newest kept. A dump that fails ends the container, which then
   # starts again and tries again. Copies of /backups taken off the host hold ciphertext and the few
   # plain fields of the dump; KEELWERK_MASTER_KEY is kept apart and is in none of them.
   backup:
