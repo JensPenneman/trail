@@ -271,12 +271,22 @@ describe('what the dump steps keep', () => {
       'trail-20261101T030000Zx.dump',
       'Trail-20261101T030000Z.dump',
       'old trail-20261101T030000Z.dump',
+      'trail-20261101T030000Z-before-upgrade.dump',
     ];
     await seed(volumes.backups, 'daily', [...unknown, ...daily('01', '02', '03', '04', '05')]);
     const answer = await takeDaily(volumes);
     expect(answer.code, answer.output).toBe(0);
     expect(await list(volumes.backups, 'daily')).toBe(
       sorted([...unknown, ...daily('02', '03', '04', '05', '10')]),
+    );
+  });
+
+  test('the dump just taken stays even when the others carry a later stamp', async () => {
+    const volumes = await fresh();
+    await seed(volumes.backups, 'pre-migrate', deploys('20271201T030000Z-aaa', '20271202T030000Z-bbb'));
+    expect((await takeDeploy(volumes)).code).toBe(0);
+    expect(await list(volumes.backups, 'pre-migrate')).toBe(
+      sorted(deploys('20271202T030000Z-bbb', '20261210T030000Z-abc1234')),
     );
   });
 

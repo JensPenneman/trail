@@ -50,11 +50,12 @@ x-backup-script: &backup-script |
     ls -1 "$$1" > /tmp/names || fail list
     sort -r /tmp/names > /tmp/newest || fail list
     : > /tmp/doomed
-    count=0
+    count=1 # the dump just taken holds one place whatever its stamp
     while IFS= read -r name; do
-      case $$name in
-        trail-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.dump | \
-          trail-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z-*.dump) ;;
+      [ "$$name" != "$$2.dump" ] || continue
+      case $$1:$$name in
+        /backups/daily:trail-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.dump | \
+          /backups/pre-migrate:trail-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z-*.dump) ;;
         *) continue ;;
       esac
       count=$$((count + 1))
@@ -82,7 +83,7 @@ x-backup-script: &backup-script |
       copied=1
     fi
     printf '{"dump":"ok","entries":%s,"ledger":%s}\n' "$$entries" "$$copied"
-    prune "$$dir"
+    prune "$$dir" "$$name"
   }
   clock() {
     stamp=$${BACKUP_NOW:-$$(date -u +%Y%m%dT%H%M%SZ)}
