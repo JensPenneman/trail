@@ -83,8 +83,11 @@ its two roles), `predump`, `migrate`, `setup`, `app`; `backup` runs beside them.
   row. `migrate` waits for it and for its success: a dump that fails, or cannot be read back, stops the
   deploy with the schema and the rows as they were. It runs again at every deploy.
 - `backup` takes one dump and one ledger copy a day (UTC, from the hour set in `BACKUP_HOUR`, 3 unless
-  set) and keeps 14 days, by the date in the file name. A dump that fails ends the container, which
-  starts again and tries again.
+  set). A dump that fails ends the container, which starts again and tries again.
+- After a dump is read back, its step keeps the 5 newest dumps of `daily` and the 2 newest of
+  `pre-migrate` (by the time stamp in the name) and deletes the older ones with their ledger copies.
+  A dump in the making, and a file that is not a dump of the service, are never counted or touched;
+  if the listing fails, nothing is deleted and the step fails.
 - A dump counts only after `pg_restore --list` can read it back; each prints one line, `{"dump":"ok",
   "entries":<table-data entries>,"ledger":<0 or 1>}`, or fails with `{"dump":"failed","step":...}` on
   standard error. The files are `pre-migrate/trail-<UTC>-<commit>.dump` and `daily/trail-<UTC>.dump`, each

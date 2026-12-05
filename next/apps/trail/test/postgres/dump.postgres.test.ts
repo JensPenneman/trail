@@ -165,30 +165,6 @@ describe('the daily dump', () => {
     );
   });
 
-  test('keeps 14 days by the date in the name, never touches a file that is not a dump of the service, and a dump of today is never deleted', async () => {
-    const volumes = await fresh();
-    await inVolume(
-      image,
-      volumes.backups,
-      [
-        'mkdir -p /v/daily',
-        'for name in trail-20261118T030000Z.dump trail-20261119T235959Z.ledger.tar trail-20261120T000000Z.dump notes.txt trail-bad.dump; do echo x > /v/daily/$name; done',
-      ].join(' && '),
-      true,
-    );
-    const answer = await runDump(server, volumes, 'now', { database, settings: [at('20261204')] });
-    expect(answer.code, answer.output).toBe(0);
-    expect(await list(volumes.backups, 'daily')).toBe(
-      [
-        'notes.txt',
-        'trail-20261120T000000Z.dump',
-        'trail-20261204T030000Z.dump',
-        'trail-20261204T030000Z.ledger.tar',
-        'trail-bad.dump',
-      ].join('\n'),
-    );
-  });
-
   test('refuses an hour that is none and a mode that is none, taking nothing', async () => {
     const volumes = await fresh();
     const hour = await runDump(server, volumes, 'once', {
@@ -199,5 +175,141 @@ describe('the daily dump', () => {
     const mode = await runDump(server, volumes, 'sometimes', { database });
     expect([mode.code, mode.output.trim()]).toEqual([1, '{"dump":"failed","step":"mode"}']);
     expect(await list(volumes.backups, 'daily')).toBe('');
+  });
+});
+
+// What a step keeps of the dumps of its directory, run in the image's own shell (busybox) on made-up
+// file lists: the 5 newest of daily and the 2 newest of pre-migrate; the older ones go with their ledger copies.
+const pair = (stem: string) => [`${stem}.dump`, `${stem}.ledger.tar`];
+const daily = (...days: string[]) => days.flatMap((day) => pair(`trail-202612${day}T030000Z`));
+const deploys = (...stems: string[]) => stems.flatMap((stem) => pair(`trail-${stem}`));
+const sorted = (names: readonly string[]) => [...names].sort().join('\n');
+
+/** Puts made-up files into `dir` of the backups volume (and a made-up ledger copy of none of them). */
+const seed = (volume: string, dir: string, names: readonly string[]) =>
+  inVolume(
+    image,
+    volume,
+    `mkdir -p /v/${dir} && cd /v/${dir} && for name in ${names.map((name) => `'${name}'`).join(' ')}; do echo x > "$name"; done`,
+    true,
+  );
+const takeDaily = (volumes: { backups: string; ledger: string }, before = '') =>
+  runDump(server, volumes, 'now', { database, settings: [at('20261210')], before });
+const takeDeploy = (volumes: { backups: string; ledger: string }, before = '') =>
+  runDump(server, volumes, 'before-migration', {
+    database,
+    settings: [at('20261210'), ['LAUNCHWAY_COMMIT_SHA_SHORT', 'abc1234']],
+    before,
+  });
+
+describe('what the dump steps keep', () => {
+  test('daily: more than 5 dumps, the oldest go with their ledger copies', async () => {
+    const volumes = await fresh();
+    await seed(volumes.backups, 'daily', daily('01', '02', '03', '04', '05', '06', '07'));
+    const answer = await takeDaily(volumes);
+    expect(answer.code, answer.output).toBe(0);
+    expect(await list(volumes.backups, 'daily')).toBe(sorted(daily('04', '05', '06', '07', '10')));
+  });
+
+  test('pre-migrate: more than 2 dumps, the oldest go with their ledger copies', async () => {
+    const volumes = await fresh();
+    await seed(
+      volumes.backups,
+      'pre-migrate',
+      deploys('20261201T030000Z-aaa', '20261202T030000Z-bbb', '20261203T030000Z-ccc'),
+    );
+    const answer = await takeDeploy(volumes);
+    expect(answer.code, answer.output).toBe(0);
+    expect(await list(volumes.backups, 'pre-migrate')).toBe(
+      sorted(deploys('20261203T030000Z-ccc', '20261210T030000Z-abc1234')),
+    );
+  });
+
+  test('fewer than the limits and exactly the limits: nothing goes, and the other kind is not counted', async () => {
+    const volumes = await fresh();
+    await seed(volumes.backups, 'daily', daily('02', '03', '04', '05'));
+    await seed(volumes.backups, 'pre-migrate', deploys('20261209T030000Z-aaa'));
+    expect((await takeDaily(volumes)).code).toBe(0);
+    expect(await list(volumes.backups, 'daily')).toBe(sorted(daily('02', '03', '04', '05', '10')));
+    expect((await takeDeploy(volumes)).code).toBe(0);
+    expect(await list(volumes.backups, 'pre-migrate')).toBe(
+      sorted(deploys('20261209T030000Z-aaa', '20261210T030000Z-abc1234')),
+    );
+    const first = await fresh();
+    expect((await takeDeploy(first)).code).toBe(0);
+    expect(await list(first.backups, 'pre-migrate')).toBe(
+      sorted(deploys('20261210T030000Z-abc1234')),
+    );
+  });
+
+  test('a dump in the making is never counted and never deleted', async () => {
+    const volumes = await fresh();
+    const making = [
+      'trail-20261201T030000Z.dump.partial',
+      'trail-20261201T030000Z.ledger.tar.partial',
+    ];
+    await seed(volumes.backups, 'daily', daily('02', '03', '04', '05', '06'));
+    const answer = await takeDaily(
+      volumes,
+      `pg_dump() { command pg_dump "$@" && cd /backups/daily && echo x > ${making.join(' && echo x > ')}; }`,
+    );
+    expect(answer.code, answer.output).toBe(0);
+    expect(await list(volumes.backups, 'daily')).toBe(
+      sorted([...daily('03', '04', '05', '06', '10'), ...making]),
+    );
+  });
+
+  test('a name the step does not recognise is never touched, however old', async () => {
+    const volumes = await fresh();
+    const unknown = [
+      'notes.txt',
+      'trail-bad.dump',
+      'trail-20261101.dump',
+      'trail-20261101T030000Z.dump.bak',
+      'trail-20261101T030000Z.ledger.tar',
+      'trail-20261101T03000Z.dump',
+      'trail-20261101T030000Zx.dump',
+      'Trail-20261101T030000Z.dump',
+      'old trail-20261101T030000Z.dump',
+    ];
+    await seed(volumes.backups, 'daily', [...unknown, ...daily('01', '02', '03', '04', '05')]);
+    const answer = await takeDaily(volumes);
+    expect(answer.code, answer.output).toBe(0);
+    expect(await list(volumes.backups, 'daily')).toBe(
+      sorted([...unknown, ...daily('02', '03', '04', '05', '10')]),
+    );
+  });
+
+  test('equal time stamps are told apart by the whole name, the same way every time', async () => {
+    const volumes = await fresh();
+    const same = ['20261201T030000Z-aaa', '20261201T030000Z-bbb', '20261201T030000Z-ccc'];
+    await seed(volumes.backups, 'pre-migrate', deploys(...same));
+    expect((await takeDeploy(volumes)).code).toBe(0);
+    expect(await list(volumes.backups, 'pre-migrate')).toBe(
+      sorted(deploys('20261201T030000Z-ccc', '20261210T030000Z-abc1234')),
+    );
+  });
+
+  test.each([
+    ['listing', 'ls() { case "$*" in "-1 "*) return 1 ;; *) command ls "$@" ;; esac; }'],
+    ['sorting', 'sort() { return 1; }'],
+  ])('a failing %s deletes nothing and fails loudly', async (_, before) => {
+    const volumes = await fresh();
+    const seeded = daily('01', '02', '03', '04', '05', '06', '07');
+    await seed(volumes.backups, 'daily', seeded);
+    const answer = await takeDaily(volumes, before);
+    expect(answer.code).toBe(1);
+    expect(answer.output).toContain('{"dump":"failed","step":"list"}');
+    expect(await list(volumes.backups, 'daily')).toBe(sorted([...seeded, ...daily('10')]));
+  });
+
+  test('nothing is deleted when the new dump cannot be read back', async () => {
+    const volumes = await fresh();
+    const seeded = daily('01', '02', '03', '04', '05', '06', '07');
+    await seed(volumes.backups, 'daily', seeded);
+    const answer = await takeDaily(volumes, `pg_dump() { printf 'not a dump' > "\${2#--file=}"; }`);
+    expect(answer.code).toBe(1);
+    expect(answer.output).toContain('"step":"read_back"');
+    expect(await list(volumes.backups, 'daily')).toBe(sorted(seeded));
   });
 });
