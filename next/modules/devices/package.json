@@ -31,13 +31,13 @@
     "dist"
   ],
   "dependencies": {
-    "@keelwerk/core": "0.3.0",
+    "@keelwerk/core": "0.3.2",
     "@trail-next/module-people": "workspace:*"
   },
   "devDependencies": {
-    "@keelwerk/module-auth": "0.3.0",
-    "@keelwerk/events": "0.3.0",
-    "@keelwerk/testing": "0.3.0",
+    "@keelwerk/module-auth": "0.3.2",
+    "@keelwerk/events": "0.3.2",
+    "@keelwerk/testing": "0.3.2",
     "vitest": "5.1.2"
   }
 }

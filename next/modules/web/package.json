@@ -22,13 +22,13 @@
     "dist"
   ],
   "dependencies": {
-    "@keelwerk/core": "0.3.0",
+    "@keelwerk/core": "0.3.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@keelwerk/module-auth": "0.3.0",
-    "@keelwerk/testing": "0.3.0",
-    "@keelwerk/transport-http": "0.3.0",
+    "@keelwerk/module-auth": "0.3.2",
+    "@keelwerk/testing": "0.3.2",
+    "@keelwerk/transport-http": "0.3.2",
     "@trail-next/module-devices": "workspace:*",
     "@trail-next/module-people": "workspace:*",
     "@trail-next/module-tracks": "workspace:*",
