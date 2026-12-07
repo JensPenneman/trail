@@ -10,7 +10,7 @@ name: ${COMPOSE_PROJECT_NAME:-trail-image-check}
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: trail
       POSTGRES_PASSWORD: trail

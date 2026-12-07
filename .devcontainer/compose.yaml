@@ -52,7 +52,7 @@ services:
 
   # The database of compose.yaml in the root, without its host port
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: trail
       POSTGRES_PASSWORD: trail

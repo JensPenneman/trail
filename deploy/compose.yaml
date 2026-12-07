@@ -240,7 +240,7 @@ services:
   db:
     # a new major: bump `backup` and the FROM of `predeploy-dump`'s
     # dockerfile_inline in the same PR (docs/operations.md, "Postgres major upgrade")
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: trail
@@ -271,7 +271,7 @@ services:
 
   backup:
     # bumped together with `db` and `predeploy-dump`'s FROM
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     # production only: previews keep no backups and need no host folder
     profiles: ["production"]
     restart: unless-stopped
@@ -340,7 +340,7 @@ services:
       dockerfile_inline: |
         # keep this FROM in step with `db` and `backup`: Dependabot cannot see
         # it, and pg_dump refuses a server of another major version
-        FROM postgres:18-alpine
+        FROM postgres:19-alpine
         COPY apps/api/drizzle/meta/_journal.json /etc/trail-journal.json
     # the journal in the image must match the ref being deployed, whatever the
     # tag says: rebuilding is a single COPY, so every `up` does it
