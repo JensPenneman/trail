@@ -11,7 +11,7 @@
 # the current LTS, and it carries Firefox and WebKit, which the suite never
 # starts here: 937 MB compressed for arm64, against 329 MB for this image.
 
-FROM node:lts-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS playwright
+FROM node:lts-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS playwright
 # The browsers must be the build that the locked Playwright drives, so they
 # come from the lockfile's own playwright-core (it has no dependencies). Its
 # lockfile entry, and nothing else, is handed on as a project of one package:
@@ -40,7 +40,7 @@ fs.writeFileSync("/tmp/playwright/package.json", JSON.stringify(project));
 fs.writeFileSync("/tmp/playwright/package-lock.json", JSON.stringify(lockfile));
 EOF
 
-FROM node:lts-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
+FROM node:lts-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 # Outside every home directory and volume, owned by root, shared by all users
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 COPY --from=playwright /tmp/playwright /tmp/playwright
