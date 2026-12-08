@@ -1,7 +1,6 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { fileDigest, sidecarOf } from '../ops/checksum.ts';
 import { runMapExport } from '../ops/run-map-export.ts';
@@ -117,11 +116,6 @@ describe('the map export', () => {
     ['no --out', [], 'no_out'],
     ['a relative path', ['--out', 'map.jsonl'], 'out_not_absolute'],
     [
-      'a path inside a git checkout',
-      ['--out', join(process.cwd(), 'map.jsonl')],
-      'out_in_checkout',
-    ],
-    [
       'a directory that is not there',
       ['--out', join('/', 'no-such-directory-here', 'map.jsonl')],
       'out_directory_missing',
@@ -129,6 +123,17 @@ describe('the map export', () => {
   ])('refuses %s before it connects', async (_, argv, code) => {
     const run = await exportOf(argv);
     expect(run).toMatchObject({ code: 1, printed: [{ code }], connects: 0, ends: 0 });
+  });
+
+  test('refuses a path inside a git checkout before it connects', async () => {
+    await mkdir(join(directory, 'checkout', '.git'), { recursive: true });
+    const run = await exportOf(['--out', join(directory, 'checkout', 'map.jsonl')]);
+    expect(run).toMatchObject({
+      code: 1,
+      printed: [{ code: 'out_in_checkout' }],
+      connects: 0,
+      ends: 0,
+    });
   });
 
   test('never writes over a file that is there', async () => {
