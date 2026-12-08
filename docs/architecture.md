@@ -4129,6 +4129,9 @@ type check and knip leave it alone; its own are `npm run check:next`
 (`scripts/check-next.mjs`), which runs `npm ci` at the root (next/ links
 `packages/contracts`), then `pnpm install --frozen-lockfile` and `pnpm check`
 in `next/`, and needs no git, so it can run in a container that has none.
+It runs everything that needs no Docker, so it runs inside the dev image;
+`npm run check:next -- --all` adds the Postgres lane of `apps/trail`, which
+needs Docker, and is the complete check.
 The release guard is a separate entry that needs git,
 `node scripts/check-next.mjs --guard`, run by the pre-push git hook
 (`lefthook.yml`) and nowhere else. The hook hands it the refs being pushed;
