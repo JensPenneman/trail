@@ -36,6 +36,11 @@ if (process.argv.includes("--guard")) {
 }
 
 console.log("check:next: the release guard runs in the git hooks (pre-push), not here.");
+// next/ links packages of the root workspace (packages/contracts), which need the root's
+// node_modules. The root installs in full: `npm ci -w` would strip the root's node_modules
+// down to one workspace, and lefthook and biome would be gone for a local run.
+const root = spawnSync("npm", ["ci", "--no-audit", "--no-fund"], { stdio: "inherit" });
+if (root.status !== 0) process.exit(root.status ?? 1);
 const { packageManager } = JSON.parse(readFileSync("next/package.json", "utf8"));
 for (const args of [
   ["install", "--frozen-lockfile"],
