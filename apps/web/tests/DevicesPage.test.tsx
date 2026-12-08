@@ -157,7 +157,7 @@ describe("Settings › Devices", () => {
   });
 
   it("asks for today's sums again while uploads keep coming, however close together", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-10-27T11:00:00.000Z") });
     try {
       const api = mockApi(standardRoutes());
       const { liveStore } = renderSettings("/settings/devices");
