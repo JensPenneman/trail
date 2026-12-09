@@ -187,6 +187,17 @@ describe('heatDayText and heatDayHours', () => {
     expect(text).toBe('{"00":[[1,1,3],[9,2,1]],"05":[[1,1,3],[7,2,1]]}');
   });
 
+  it('orders two-digit hours as text: 09 before 10 and 23', () => {
+    const hours: HourEntries<PointEntry> = new Map([
+      [first + 23 * 3600, entries(9)],
+      [first + 9 * 3600, entries(9)],
+      [first + 10 * 3600, entries(9)],
+    ]);
+    expect(heatDayText(hours, day)).toBe(
+      '{"09":[[1,1,3],[9,2,1]],"10":[[1,1,3],[9,2,1]],"23":[[1,1,3],[9,2,1]]}',
+    );
+  });
+
   it('leaves out the hours of other days', () => {
     const hours: HourEntries<PointEntry> = new Map([[first + 24 * 3600, entries(1)]]);
     expect(heatDayText(hours, day)).toBe('{}');

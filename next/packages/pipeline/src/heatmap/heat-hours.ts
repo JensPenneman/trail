@@ -181,13 +181,15 @@ function toHours<E extends PointEntry>(sums: Map<number, Map<string, E>>): HourE
  * Equal hours give equal text.
  */
 export function heatDayText<E extends Sortable>(hours: HourEntries<E>, day: string): string {
-  const object: Record<string, E[]> = {};
+  // Built by hand: a JS object would put keys such as "10" before "09".
+  const parts: string[] = [];
   for (const hour of [...hours.keys()].sort((a, b) => a - b)) {
     const entries = hours.get(hour) ?? [];
     if (entries.length === 0 || utcDay(hour) !== day) continue;
-    object[utcHourText(hour)] = [...entries].sort(compareEntries);
+    const key = JSON.stringify(utcHourText(hour));
+    parts.push(`${key}:${JSON.stringify([...entries].sort(compareEntries))}`);
   }
-  return JSON.stringify(object);
+  return `{${parts.join(',')}}`;
 }
 
 /** The hours of a stored day text, by the hour starts of `day`. */
