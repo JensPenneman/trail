@@ -36,7 +36,7 @@ export const passkeyOptionsResponseSchema = z.object({
 });
 export type PasskeyOptionsResponse = z.infer<typeof passkeyOptionsResponseSchema>;
 
-/** `POST /api/auth/link/:token/start` — registration options to add a passkey through a one-time link. */
+/** `POST /api/auth/link/start` — registration options to add a passkey through a one-time link. */
 export const linkStartResponseSchema = z.object({
   ceremonyId: z.uuid(),
   options: creationOptionsSchema,
@@ -61,7 +61,10 @@ export const finishAuthResponseSchema = z.object({
 });
 export type FinishAuthResponse = z.infer<typeof finishAuthResponseSchema>;
 
-/** `GET /api/auth/link/:token` — what a one-time link is for, before it is used. */
+/**
+ * What a one-time link is for, before it is used: `POST /api/auth/link` (body `{token}`) for a
+ * passkey link, `GET /api/auth/link/:token` for an invite.
+ */
 export const linkInfoResponseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("invite"),

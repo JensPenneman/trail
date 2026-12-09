@@ -20,13 +20,13 @@ export const issue = async (s: Deployed, subject: string, allowExisting = false)
   ((await s.operator('auth.issuePasskeyLink', { subject, allowExisting })) as { token: string })
     .token;
 
-/** The link's answer for a holder of the token, from the address given. */
+/** The link's answer for a holder of the token, from the address given (the token in the body). */
 export const readLink = (s: Deployed, token: string, address: string) =>
-  s.web('GET', `/api/auth/link/${token}`, { forwardedFor: address });
+  s.web('POST', '/api/auth/link', { body: { token }, forwardedFor: address });
 
 /** The start of a registration through the link: the options as the answer holds them. */
 export const startLink = (s: Deployed, token: string, address: string) =>
-  s.web('POST', `/api/auth/link/${token}/start`, { forwardedFor: address });
+  s.web('POST', '/api/auth/link/start', { body: { token }, forwardedFor: address });
 
 /** The finish of a registration: the ceremony and the authenticator's attestation for the options. */
 export const finishLink = (

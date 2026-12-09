@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   addPasskey,
   cookieOf,
+  origin,
   passwordCookie,
   request,
   usePasskeyDeployment,
@@ -16,6 +17,7 @@ import {
   startLink,
   subjectOf,
 } from './support/passkey-link-kit.ts';
+import { softwareAuthenticator } from './support/software-passkey.ts';
 import { ada, domain } from './support/start-deployed.ts';
 
 const passkeyDeployment = usePasskeyDeployment();
@@ -126,6 +128,32 @@ describe('a passkey link', () => {
     expect(await passkeysOf(s, cookie)).toEqual([]);
   });
 
+  test('a link ceremony finished through the session registration route is refused and writes nothing', async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    const address = clientAddress();
+    const token = await issue(s, await subjectOf(s));
+    const started = await startLink(s, token, address);
+    const begun = JSON.parse(started.text) as {
+      ceremonyId: string;
+      options: { challenge: string; rp: { id: string } };
+    };
+    const refused = await request(s, 'POST', '/api/me/passkeys', {
+      cookie,
+      body: {
+        ceremonyId: begun.ceremonyId,
+        response: softwareAuthenticator(origin).register({
+          challenge: begun.options.challenge,
+          rpId: begun.options.rp.id,
+        }),
+      },
+    });
+    expect(refused.status).toBe(400);
+    expect(JSON.parse(refused.text).error.code).toBe('ceremony_expired');
+    expect(refused.cookies).toEqual([]);
+    expect(await passkeysOf(s, cookie)).toEqual([]);
+  });
+
   test('the sixth wrong try on one link answers rate_limited, and so does the right token after it', async () => {
     const s = await passkeyDeployment();
     const address = clientAddress();
@@ -166,16 +194,29 @@ describe('a passkey link', () => {
     expect(ceremonies[0]).not.toBe(ceremonies[1]);
   });
 
-  test('no log line of Trail holds the link path or the token', async () => {
+  test('no log line of Trail holds a link token, its subject or its address, on any link route', async () => {
     const s = await passkeyDeployment();
     const address = clientAddress();
-    const token = await issue(s, await subjectOf(s));
+    const subject = await subjectOf(s);
+    const token = await issue(s, subject);
+    // The issuing step logs the subject by design; only the lines of the link routes are held to it.
+    const beforeRoutes = s.lines.length;
     await readLink(s, token, address);
     await registerThroughLink(s, token, address);
     await readLink(s, 'forged-token-text', address);
+    await s.web('GET', `/api/auth/link/${token}`, { forwardedFor: address });
+    await s.web('POST', `/api/auth/link?token=${token}`, { body: {}, forwardedFor: address });
+    const refused = await s.web('POST', '/api/auth/link', {
+      body: { token, extra: 'x' },
+      forwardedFor: address,
+    });
+    expect(refused.status).toBe(400);
     const logged = JSON.stringify(s.lines);
+    const routeLogged = JSON.stringify(s.lines.slice(beforeRoutes));
     expect(logged).not.toContain(token);
-    expect(logged).not.toContain('/api/auth/link/');
+    expect(logged).not.toContain(address);
+    expect(logged).not.toContain('forged-token-text');
+    expect(routeLogged).not.toContain(subject);
   });
 
   test('every link answer names no referrer, the refusals too; the page of a link does the same', async () => {
@@ -185,7 +226,7 @@ describe('a passkey link', () => {
     expect((await readLink(s, token, address)).headers['referrer-policy']).toBe('no-referrer');
     expect((await readLink(s, 'nope', address)).headers['referrer-policy']).toBe('no-referrer');
     expect(
-      (await s.web('GET', `/link/${token}`, { forwardedFor: address })).headers['referrer-policy'],
+      (await s.web('GET', '/link', { forwardedFor: address })).headers['referrer-policy'],
     ).toBe('no-referrer');
   });
 
@@ -193,20 +234,39 @@ describe('a passkey link', () => {
     const s = await passkeyDeployment();
     const subject = await subjectOf(s);
     await issue(s, subject);
-    const invoke = (transport: string) =>
+    const cookie = await passwordCookie(s);
+    const made = await request(s, 'POST', '/api/me/tokens', {
+      cookie,
+      body: { name: 'assistant', scopes: ['read'], expiresAt: '2027-03-04T12:00:00Z' },
+    });
+    const { secret } = JSON.parse(made.text) as { secret: string };
+    const callers: Record<string, Record<string, string>> = {
+      anonymous: {},
+      'signed-in person': { cookie },
+      'service principal': { authorization: `Bearer ${secret}` },
+    };
+    const invoke = (transport: string, headers: Record<string, string>) =>
       s.runtime.invoker.invoke({
         action: 'people.addressOfLink',
         input: { subject },
         carrier:
           transport === 'ops'
-            ? { transport, local: { inProcess: true }, headers: s.tenantHeaders }
-            : { transport, host: domain, headers: {} },
+            ? {
+                transport,
+                local: { inProcess: true },
+                headers: { ...s.tenantHeaders, ...headers },
+              }
+            : { transport, host: domain, headers },
         requestId: crypto.randomUUID(),
         signal: new AbortController().signal,
       });
-    for (const transport of ['http', 'mcp', 'ops']) {
-      const outcome = await invoke(transport);
-      expect(outcome.ok ? undefined : outcome.error.kind, transport).toBe('forbidden');
+    for (const [caller, headers] of Object.entries(callers)) {
+      for (const transport of ['http', 'mcp', 'ops']) {
+        const outcome = await invoke(transport, headers);
+        expect(outcome.ok ? undefined : outcome.error.kind, `${caller} over ${transport}`).toBe(
+          'forbidden',
+        );
+      }
     }
   });
 

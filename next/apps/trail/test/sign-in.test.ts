@@ -176,7 +176,7 @@ describe('the sign-in with a password', () => {
     ]);
   });
 
-  test('the passkey link routes answer a link that is not one as link_invalid, and the page of the link names no referrer', async () => {
+  test('the passkey link paths that held the token are no routes: 404 not_found', async () => {
     const s = await started();
     for (const [method, path] of [
       ['GET', '/api/auth/link/abc'],
@@ -184,8 +184,7 @@ describe('the sign-in with a password', () => {
     ] as const) {
       const answer = await s.web(method, path, { body: method === 'POST' ? {} : undefined });
       expect(answer.status, path).toBe(404);
-      expect(JSON.parse(answer.text).error.code).toBe('link_invalid');
-      expect(answer.headers['referrer-policy'], path).toBe('no-referrer');
+      expect(JSON.parse(answer.text).error.code).toBe('not_found');
     }
   });
 

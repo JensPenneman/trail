@@ -7,13 +7,11 @@ import { errorResponse } from '../error-response.ts';
 import type { Refusals, Route, Routes } from '../route-types.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { passkeyBodies } from '../routes/passkey-bodies.ts';
+import { linkBody } from '../routes/passkey-link-body.ts';
 import { passkeyRefusals } from './passkey-refusals.ts';
 import { type OpenedSession, sessionAnswer } from './session-answer.ts';
 
 type Call = Parameters<Route>[0];
-
-/** The longest token the routes read: a token of the link is far shorter, so a longer one is no link. */
-const longestToken = 256;
 
 /** The answer of a link that is unknown, forged, used, expired or of no person: one answer for all of them. */
 const linkInvalid = new ApiError(
@@ -32,8 +30,8 @@ const linkRefusals: Refusals = {
 const finishRefusals: Refusals = { ...passkeyRefusals, 'auth.link_invalid': linkInvalid };
 
 /**
- * Every answer of a link route carries `Referrer-Policy: no-referrer`, the token sits in the path: a
- * refusal too, which is made here as the answer so that the header goes with it.
+ * Every answer of a link route carries `Referrer-Policy: no-referrer`, the token of the link being
+ * one a page could leak: a refusal too, which is made here as the answer so that the header goes with it.
  */
 const shielded =
   (route: Route): Route =>
@@ -49,12 +47,8 @@ const shielded =
     return answer;
   };
 
-/** The token of a link route's path: `/auth/link/<token>` or `/auth/link/<token>/start` (the path after `/api`). */
-const tokenOf = (call: Call): string => {
-  const token = call.ctx.path.split('/')[3] ?? '';
-  if (token.length > longestToken) throw linkInvalid;
-  return token;
-};
+/** The token of a link route's body: a body with no token, or an empty or longer one, is a 400 that names no value. */
+const tokenOf = (call: Call): string => parseBody(linkBody, call.body).token;
 
 /** The link's subject and expiry, and the address of its person: the two answers every link route needs. */
 const linkOf = async (call: Call, token: string) => {
@@ -71,8 +65,8 @@ const linkOf = async (call: Call, token: string) => {
 };
 
 /**
- * `GET /api/auth/link/:token`: the address the link is for and its expiry, to the holder of the token
- * only. Its answer says which kind of link it is, so the page knows what to offer.
+ * `POST /api/auth/link` (the token in the body): the address the link is for and its expiry, to the
+ * holder of the token only. Its answer says which kind of link it is, so the page knows what to offer.
  */
 const check: Route = async (call) => {
   const { email, expiresAt } = await linkOf(call, tokenOf(call));
@@ -80,8 +74,8 @@ const check: Route = async (call) => {
 };
 
 /**
- * `POST /api/auth/link/:token/start`: the options of a passkey for the link's person, with the address
- * as the user's name. A fresh handle nonce per start, kept in no variable beyond this request.
+ * `POST /api/auth/link/start` (the token in the body): the options of a passkey for the link's person,
+ * with the address as the user's name. A fresh handle nonce per start, kept in no variable beyond this request.
  */
 const start: Route = async (call) => {
   const token = tokenOf(call);
@@ -153,8 +147,8 @@ export function passkeyLinkRoutes(clock: Clock): PasskeyLinks {
   return {
     finish,
     routes: new Map<string, Route>([
-      ['GET /api/auth/link/:token', shielded(limited(check))],
-      ['POST /api/auth/link/:token/start', shielded(limited(start))],
+      ['POST /api/auth/link', shielded(limited(check))],
+      ['POST /api/auth/link/start', shielded(limited(start))],
     ]),
   };
 }

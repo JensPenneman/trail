@@ -8,13 +8,13 @@ const clock = { now: () => Temporal.Instant.from('2026-12-04T12:00:00Z') };
 const startCall = (sent: string[]) =>
   ({
     ctx: {
-      path: '/auth/link/pkl_stub_secret/start',
+      path: '/auth/link/start',
       carrier: { connection: { remote: { address: '198.51.100.9' } } },
     },
-    request: new Request('https://trail.test/api/auth/link/pkl_stub_secret/start', {
+    request: new Request('https://trail.test/api/auth/link/start', {
       method: 'POST',
     }),
-    body: undefined,
+    body: { token: 'pkl_stub_secret' },
     invoke: async (action: string, input: { handleNonce?: string }) => {
       if (action === 'auth.checkPasskeyLink') {
         return { subject: 'a1'.repeat(16), expiresAt: clock.now().add({ minutes: 15 }) };
@@ -27,7 +27,7 @@ const startCall = (sent: string[]) =>
 
 describe('the link start', () => {
   test('sends a fresh 32-byte handle nonce per start, never a constant, and no nonce is in an answer', async () => {
-    const route = passkeyLinkRoutes(clock).routes.get('POST /api/auth/link/:token/start');
+    const route = passkeyLinkRoutes(clock).routes.get('POST /api/auth/link/start');
     if (route === undefined) throw new Error('the link start is not mounted');
     const sent: string[] = [];
     const first = await route(startCall(sent));

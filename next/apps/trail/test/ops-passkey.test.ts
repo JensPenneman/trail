@@ -5,7 +5,10 @@ import { ada, type Deployed, domain, useDeployed } from './support/start-deploye
 
 const started = useDeployed();
 const passkeyDeployment = usePasskeyDeployment();
-const env = Object.fromEntries([['PUBLIC_URL', `https://${domain}`]]);
+const env = Object.fromEntries([
+  ['PUBLIC_URL', `https://${domain}`],
+  ['TRAIL_TENANT_DOMAIN', domain],
+]);
 const heldSubject = 'held-subject-made-up-1';
 
 /** The operator's command run against the deployment; `calls` names every action the command invoked. */
@@ -42,8 +45,8 @@ async function command(
   return { code, out, err, calls };
 }
 
-/** The token of the link a run printed: the part after `/link/`. */
-const tokenOf = (out: readonly string[]) => (out[0] ?? '').split('/link/')[1] ?? '';
+/** The token of the link a run printed: the part after `/link#`. */
+const tokenOf = (out: readonly string[]) => (out[0] ?? '').split('/link#')[1] ?? '';
 /** The subject a link answers when the framework checks it. */
 const subjectOf = async (s: Deployed, token: string) =>
   ((await s.operator('auth.checkPasskeyLink', { token })) as { subject: string }).subject;
@@ -64,7 +67,7 @@ describe('the operator command that makes a passkey link', () => {
     const plainHttp = await command(s, ada.email, {
       env: Object.fromEntries([['PUBLIC_URL', 'http://trail.example.test']]),
     });
-    expect(plainHttp.err).toEqual([JSON.stringify({ code: 'no_public_url' })]);
+    expect(plainHttp.err).toEqual([JSON.stringify({ code: 'public_url_not_https' })]);
     expect(plainHttp.calls).toEqual([]);
     expect(noTerminal).toEqual({
       code: 2,
@@ -79,6 +82,29 @@ describe('the operator command that makes a passkey link', () => {
     for (const refused of [noTerminal, noAddress, emptyAddress, noUrl, badUrl]) {
       expect(refused.calls).toEqual([]);
       expect(refused.out).toEqual([]);
+    }
+  });
+
+  test('a PUBLIC_URL the relying party refuses prints no link and makes no call', async () => {
+    const s = await started();
+    const otherHost = await command(s, ada.email, {
+      env: Object.fromEntries([
+        ['PUBLIC_URL', 'https://other.example.test'],
+        ['TRAIL_TENANT_DOMAIN', domain],
+      ]),
+    });
+    const withPath = await command(s, ada.email, {
+      env: Object.fromEntries([
+        ['PUBLIC_URL', `https://${domain}/app`],
+        ['TRAIL_TENANT_DOMAIN', domain],
+      ]),
+    });
+    expect(otherHost.err).toEqual([JSON.stringify({ code: 'host_not_tenant_domain' })]);
+    expect(withPath.err).toEqual([JSON.stringify({ code: 'public_url_has_path' })]);
+    for (const refused of [otherHost, withPath]) {
+      expect(refused.code).toBe(1);
+      expect(refused.out).toEqual([]);
+      expect(refused.calls).toEqual([]);
     }
   });
 
@@ -99,7 +125,7 @@ describe('the operator command that makes a passkey link', () => {
     const answer = await command(s, ada.email);
     expect(answer.code).toBe(0);
     expect(answer.err).toEqual([]);
-    expect(answer.out[0]).toMatch(new RegExp(`^https://${domain}/link/pkl_`));
+    expect(answer.out[0]).toMatch(new RegExp(`^https://${domain}/link#pkl_`));
     expect(answer.out[1]).toMatch(/^Valid until .+, for one use\.$/);
     const stored = await subjectOfPerson(s);
     expect(stored).toBeDefined();

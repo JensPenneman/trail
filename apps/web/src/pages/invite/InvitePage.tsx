@@ -1,7 +1,7 @@
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { emailSchema } from "@trail/contracts/email";
 import { type FormEvent, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { DocumentTitle } from "../../app/DocumentTitle";
 import type { AuthProblem } from "../../auth/AuthProblem";
 import { AuthProblemNotice } from "../../auth/AuthProblemNotice";
@@ -29,8 +29,12 @@ export function InvitePage() {
   const [problem, setProblem] = useState<AuthProblem | null>(null);
   const [supported] = useState(browserSupportsWebAuthn);
 
-  if (info.data?.kind === "passkey")
-    return <Navigate to={`/link/${encodeURIComponent(token)}`} replace />;
+  // A passkey link is not an invitation: it shows what an invalid link shows.
+  const failure: AuthProblem | null = info.isError
+    ? classifyAuthError(info.error)
+    : info.data?.kind === "passkey"
+      ? { kind: "link_invalid" }
+      : null;
 
   const boundEmail = info.data?.kind === "invite" ? info.data.email : null;
   const email = boundEmail ?? typedEmail;
@@ -74,9 +78,9 @@ export function InvitePage() {
           <Skeleton height="2.75rem" />
           <Skeleton height="2.75rem" />
         </LoadingBlock>
-      ) : info.isError ? (
+      ) : failure !== null ? (
         <>
-          <AuthProblemNotice problem={classifyAuthError(info.error)} />
+          <AuthProblemNotice problem={failure} />
           <p>
             <Link to="/login">Go to sign in</Link>
           </p>

@@ -138,6 +138,8 @@ export const queryKeys = {
   invites: ["invites"],
   adminUsers: ["admin-users"],
   linkInfo: (token: string) => ["link-info", token] as const,
+  /** The check of a passkey link: its token travels in the request body, so it is not in the key. */
+  linkCheck: ["link-check"] as const,
   /** People who share with the signed-in person (v1), kept current by `person` events. */
   people: ["people"],
   /** The signed-in person's own shares, and the ones others give them. */

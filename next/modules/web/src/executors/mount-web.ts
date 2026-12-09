@@ -71,7 +71,7 @@ export async function mountWeb(
         api: withHeaders(api, headers),
         mcp: withHeaders(mcp, headers),
         site: withHeaders(siteHandler(files), headers),
-        // The page of a passkey link: its path holds the token, so it never names the page to another site.
+        // The page of a passkey link: the token sits in the part after the `#`, which no server sees; no referrer anyway.
         link: withHeaders(siteHandler(files), { ...headers, 'referrer-policy': 'no-referrer' }),
         interim: (handler: HttpHandler) => withHeaders(handler, headers),
       };
