@@ -54,8 +54,9 @@ export function AuthProblemNotice({ problem, email }: AuthProblemNoticeProps) {
             works on the web address it was created for.
           </p>
           <p>
-            Ask for a sign-in link: on a device where you are signed in, open Settings → “Add a
-            passkey on another device or address”, or ask the server’s admin to create one.
+            {isServed("passkeyLinks")
+              ? "Ask for a sign-in link: on a device where you are signed in, open Settings → “Add a passkey on another device or address”, or ask the server’s admin to create one."
+              : "Ask the server’s admin to create a sign-in link for this address."}
           </p>
         </Notice>
       );
