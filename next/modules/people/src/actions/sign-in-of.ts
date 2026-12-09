@@ -5,6 +5,7 @@ import { noPerson } from '../errors/no-person.ts';
 /**
  * The operator's check before a sign-in link: whether a person with this address exists, their id,
  * and their sign-in subject when they have one (absent when none). `linked` is whether they have one.
+ * Only the operator may call it, because it answers a subject: no other caller is ever given one.
  */
 export const signInOf = defineQuery(peopleBase, {
   input: shape({ email: field.string({ format: 'email' }).personal() }),
