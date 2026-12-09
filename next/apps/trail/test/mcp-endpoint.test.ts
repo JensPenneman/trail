@@ -252,17 +252,69 @@ describe('the endpoint in the whole app', () => {
     expect((await s.web('POST', '/mcp', batch)).status).toBe(400);
   });
 
-  test('the logs hold no key, no secret and no coordinate', async () => {
+  test('the logs of real calls hold no key, no coordinate, no position time, no device name and no argument', async () => {
     const s = await started();
     const cookies = await withPersons(s);
     const key = await keyOf(s, cookies.ada);
-    await s.web(
-      'POST',
-      '/mcp',
-      callWith(key.secret, 'get_current_location', { device: 'Secret Name 51.2' }),
-    );
-    expect(JSON.stringify(s.lines)).not.toContain('kwk_');
-    expect(JSON.stringify(s.lines)).not.toContain(key.secret);
-    expect(JSON.stringify(s.lines)).not.toContain('Secret Name 51.2');
+    const made = await s.web('POST', '/api/devices', {
+      headers: { cookie: cookies.ada },
+      body: { name: 'Ada Pixel Zebra', source: 'overland' },
+    });
+    const token = (JSON.parse(made.text) as { credentials: { accessToken: string } }).credentials
+      .accessToken;
+    // A position with known coordinates and a known time, stored by the device's own upload.
+    const sent = await s.web('POST', '/api/overland', {
+      headers: { authorization: `Bearer ${token}` },
+      body: {
+        locations: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [4.3517, 50.8503] },
+            properties: { timestamp: '2026-12-04T11:58:00Z', speed: 1.5, horizontal_accuracy: 5 },
+          },
+        ],
+      },
+    });
+    expect(sent.status).toBe(200);
+    const from = s.lines.length;
+    const range = { from: '2026-12-04T00:00:00Z', to: '2026-12-05T00:00:00Z' };
+    const unknownId = '01900000-0000-7000-8000-0000000000e9';
+    const longName = 'x'.repeat(201);
+    const calls = [
+      { name: 'list_devices', args: {}, ok: true },
+      { name: 'get_current_location', args: { device: 'Ada Pixel Zebra' }, ok: true },
+      { name: 'get_timeline', args: { ...range, device: 'Ada Pixel Zebra' }, ok: true },
+      { name: 'get_visits', args: { ...range, device: 'Ada Pixel Zebra' }, ok: true },
+      { name: 'get_current_location', args: { device: longName }, ok: false },
+      { name: 'get_current_location', args: { device: unknownId }, ok: false },
+    ] as const;
+    for (const call of calls) {
+      const answer = await s.web('POST', '/mcp', callWith(key.secret, call.name, { ...call.args }));
+      const result = JSON.parse(answer.text).result;
+      expect(Boolean(result.isError), call.name).toBe(!call.ok);
+    }
+    const logged = s.lines.slice(from);
+    // The test may not pass on silence: the successful calls log their invocations.
+    expect(logged.length).toBeGreaterThan(0);
+    const text = JSON.stringify(logged);
+    for (const secret of [
+      key.secret,
+      'kwk_',
+      'Ada Pixel Zebra',
+      '50.8503',
+      '4.3517',
+      '11:58',
+      '12:58',
+      longName,
+      unknownId,
+    ]) {
+      expect(text, secret).not.toContain(secret);
+    }
+    // Only what D9 allows: the request id and the fixed names of the invocation (the action, the
+    // backend and the tenant); no value of a call, a position or a device.
+    const allowed = ['requestId', 'action', 'backend', 'tenant'];
+    for (const line of logged) {
+      expect(Object.keys(line.fields ?? {}).filter((key) => !allowed.includes(key))).toEqual([]);
+    }
   });
 });
