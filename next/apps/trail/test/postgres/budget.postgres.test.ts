@@ -1,6 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, inject, test } from 'vitest';
-import { adaptersOfTheDeployment, databaseLimit, maxConnections } from './budget.ts';
+import {
+  adaptersOfTheDeployment,
+  databaseLimit,
+  droppingDatabaseLimit,
+  maxConnections,
+} from './budget.ts';
 import { psqlAs } from './psql-as.ts';
 import { deploymentFor } from './real-runtime.ts';
 
@@ -17,7 +22,7 @@ test("the server runs with the limit the budget computes, and every database of 
   expect(await asSuperuser('show max_connections')).toBe(String(maxConnections(inject('workers'))));
   expect(
     await asSuperuser(
-      `select datname || ' ' || datconnlimit from pg_database where not datistemplate and datname <> 'postgres' and datconnlimit <> ${databaseLimit}`,
+      `select datname || ' ' || datconnlimit from pg_database where not datistemplate and datname <> 'postgres' and datconnlimit <> ${databaseLimit} and datconnlimit <> ${droppingDatabaseLimit}`,
     ),
   ).toBe('');
 });

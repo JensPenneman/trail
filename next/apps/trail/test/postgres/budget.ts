@@ -62,6 +62,14 @@ export const maxConnections = (workers: number) =>
 /** The facts of the deployment the arithmetic stands on: its adapters (the control and each placement) and that none names a pool. */
 export const adaptersOfTheDeployment = adapters;
 
+/**
+ * The `datconnlimit` the server sets on a database partway through its DROP (PostgreSQL's
+ * DATCONNLIMIT_INVALID_DB, pg_database.h: "A database is set to invalid partway through being dropped").
+ * Such a database is on its way out and is not one the budget holds; every other state of a database
+ * keeps its limit, because CREATE DATABASE writes the limit in the same statement that makes the row.
+ */
+export const droppingDatabaseLimit = -2;
+
 /** Makes a database of the lane, owned by the owner role and held to the connections of its budget. */
 export const createDatabase = (containerId: string, name: string) =>
   psql(containerId, `create database ${name} owner trail_owner connection limit ${databaseLimit}`);
