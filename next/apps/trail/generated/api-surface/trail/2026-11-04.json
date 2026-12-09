@@ -16876,6 +16876,56 @@
       "since": "2026-11-04"
     },
     {
+      "auth": "public",
+      "changedIn": [],
+      "errors": [
+        "people.no_person"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "subject": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-qO-CW-kavmRlLvNsgG5CU608I4H5YUL_AF62D6a7u6Y",
+      "instance": false,
+      "kind": "query",
+      "module": "people",
+      "mount": "module",
+      "name": "addressOfSubject",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "email": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-UNurmQofk-GKrWGsAcGd2amrsH7P7ERan1HQZHQGrbc",
+      "ref": "people.addressOfSubject",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
       "auth": "policy",
       "changedIn": [],
       "errors": [
@@ -17283,6 +17333,57 @@
       "auth": "policy",
       "changedIn": [],
       "errors": [
+        "people.no_person",
+        "people.subject_conflict"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "personId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "per",
+            "tag": 1,
+            "target": "people.person"
+          },
+          "subject": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "optional": false,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-l0RXeqpescsI4rEwLB1zOkKx2xWlLedu0Is0Y8D8-WI",
+      "instance": false,
+      "kind": "command",
+      "module": "people",
+      "mount": "module",
+      "name": "setAuthSubject",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "people.setAuthSubject",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
         "people.no_person"
       ],
       "execution": "sync",
@@ -17313,17 +17414,29 @@
       "output": {
         "access": "read-write",
         "fields": {
+          "authSubject": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 3
+          },
           "linked": {
             "access": "read-write",
             "kind": "boolean",
             "optional": false,
             "tag": 1
+          },
+          "personId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 2
           }
         },
         "kind": "shape",
         "optional": false
       },
-      "outputHash": "sha256-vO1WSXsop05lupbeV8xRLQVWd-WsBJ1Fw2SAlZFDVZ8",
+      "outputHash": "sha256-88N0NnkfXtt-AMB30HRuap_aluTtYmUu1cyKUb-d0wc",
       "ref": "people.signInOf",
       "resumable": false,
       "scope": "tenant",
@@ -23993,6 +24106,12 @@
       "retryable": false
     },
     {
+      "code": "people.subject_conflict",
+      "kind": "conflict",
+      "message": "The person has a sign-in already, or the sign-in belongs to another person.",
+      "retryable": false
+    },
+    {
       "code": "processing.bad_cursor",
       "kind": "validation",
       "message": "Not a cursor of this list.",
@@ -24629,7 +24748,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-Ofd_QOMyTMgzeC6Cufstus4851Fs_focGa2C4X8bmjw",
+  "hash": "sha256-i3yzHERr5Kz4L8ioQfO8-BvpNwcWwHmpjV7-AjXOclk",
   "modules": [
     {
       "id": "api-keys",
