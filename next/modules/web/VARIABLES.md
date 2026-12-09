@@ -6,7 +6,8 @@ says which of them a deployment sets. "Read by" names the unit of the new Trail 
 ## Carried
 
 - PUBLIC_URL: read by `web` (U01a). The origin the dashboard is served at; required. The operator command
-  `sign-in-link` (U05) takes the origin of its link from it.
+  `sign-in-link` (U05) takes the origin of its link from it. The operator command `relying-party` (PA1) takes
+  the host and the one origin of the passkeys' relying party from it, and TRAIL_TENANT_DOMAIN names the tenant.
 - ADDITIONAL_ORIGINS: read by `web` (U01a). More origins the API accepts.
 - TRUST_PROXY: read by `.launchway/deployment.ts` (U01a) as `TRAIL_TRUSTED_PROXIES`. CIDR ranges only, never
   a host, `true`, a hop count or `loopback`.
@@ -20,7 +21,8 @@ says which of them a deployment sets. "Read by" names the unit of the new Trail 
   fields.
 - MAP_CONNECT_SRC: read by `web` (U01b). The map's outside origins in the content security policy (origins only, no path); unset: OpenFreeMap's.
 - DEFAULT_TIMEZONE: read by `people` (U05).
-- MCP_ALLOWED_ORIGINS: read by `web` (U21a).
+- MCP_ALLOWED_ORIGINS: read by nothing under `next/`. The MCP endpoint's allowed origins come from PUBLIC_URL
+  and ADDITIONAL_ORIGINS (`web`, `next/modules/web/src/read-settings.ts`).
 - DATA_ACCESS_RETENTION_DAYS: read by `access` (U17a).
 - SESSION_TTL_DAYS: module-auth's configuration.
 
