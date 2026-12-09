@@ -56,8 +56,9 @@ const shortHash = (text) => createHash("sha256").update(text).digest("hex").slic
  * The worker itself, written into sw.js as its source text (so it must use
  * nothing from this module). Installs the shell into a cache of this build
  * and takes over at once; drops the caches of older builds; answers the
- * app's navigations with the kept page and the shell's files from the cache,
- * everything else from the network as if there were no worker.
+ * app's navigations with the page from the network, or the kept page when the
+ * network does not answer, and the shell's files from the cache, everything
+ * else from the network as if there were no worker.
  *
  * @param {ShellConfig} config
  */
@@ -95,28 +96,29 @@ function serviceWorker(config) {
   });
 
   /**
-   * The app's page as kept, at once. The network's is fetched meanwhile and
-   * kept for the next open when it is the same page with other headers (a
-   * new Content-Security-Policy after a configuration change): a page of
-   * another build waits for that build's worker, which keeps its assets with it.
-   *
-   * @param {ShellFetchEvent} event
+   * The app's page from the network when it answers, so that a browser gets
+   * the build of the deploy at once. The kept page answers when the network
+   * does not (offline, server unreachable, an error from the server). The
+   * network's page is kept for the next open only when it is the same page
+   * with other headers (a new Content-Security-Policy after a configuration
+   * change): a page of another build keeps its assets in that build's cache.
    */
-  const answerPage = async (event) => {
+  const answerPage = async () => {
     const cache = await caches.open(cacheName);
     const kept = await cache.match(page);
-    const fresh = fetch(page, { cache: "no-cache", credentials: "same-origin" }).then(
-      async (response) => {
-        if (!response.ok) return response;
-        const same =
-          kept !== undefined && (await response.clone().text()) === (await kept.clone().text());
-        if (kept === undefined || same) await cache.put(page, response.clone());
-        return response;
-      },
-    );
-    if (kept === undefined) return fresh;
-    event.waitUntil(fresh.catch(() => undefined));
-    return kept;
+    try {
+      const response = await fetch(page, { cache: "no-cache", credentials: "same-origin" });
+      if (!response.ok && kept !== undefined) return kept;
+      const same =
+        kept !== undefined &&
+        response.ok &&
+        (await response.clone().text()) === (await kept.clone().text());
+      if (response.ok && (kept === undefined || same)) await cache.put(page, response.clone());
+      return response;
+    } catch (error) {
+      if (kept === undefined) throw error;
+      return kept;
+    }
   };
 
   /** @param {Request} request @param {string} path */
@@ -132,7 +134,7 @@ function serviceWorker(config) {
     if (url.origin !== scope.location.origin) return;
     if (request.mode === "navigate") {
       if (denied.some((pattern) => pattern.test(url.pathname))) return;
-      event.respondWith(answerPage(event));
+      event.respondWith(answerPage());
       return;
     }
     if (shell.has(url.pathname)) event.respondWith(answerFile(request, url.pathname));
