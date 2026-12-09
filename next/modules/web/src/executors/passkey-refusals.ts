@@ -21,6 +21,6 @@ export const passkeyRefusals: Refusals = {
   'auth.passkeys_not_configured': new ApiError(
     503,
     'unavailable',
-    'Passkeys are not set up for this site yet.',
+    'Passkeys are not set up for this site yet. Sign in with your password at /sign-in.html',
   ),
 };
