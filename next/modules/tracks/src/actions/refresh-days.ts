@@ -3,6 +3,7 @@ import { devices } from '@trail-next/module-devices';
 import { tracksBase } from '../base.ts';
 import { armDays } from '../lib/arm-days.ts';
 import { dayFigures } from '../lib/day-figures.ts';
+import { epochInstant } from '../lib/epoch-instant.ts';
 import { oldestOf } from '../lib/oldest-of.ts';
 import { randomRowId } from '../lib/random-row-id.ts';
 
@@ -51,7 +52,13 @@ export const refreshDays = defineCommand(tracksBase, {
         // the values go before the row is archived, so that nothing sealed stays and the day is free
         if (row !== undefined) {
           events.push(
-            dayStat.update(row, { date: `x${row.id}`, points: 0, distanceMeters: 0 }),
+            dayStat.update(row, {
+              date: `x${row.id}`,
+              points: 0,
+              distanceMeters: 0,
+              firstAt: epochInstant(),
+              lastAt: epochInstant(),
+            }),
             dayStat.archive(row),
           );
         }
