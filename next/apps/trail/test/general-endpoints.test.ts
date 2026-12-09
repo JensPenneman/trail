@@ -148,7 +148,8 @@ test('the operator-only people actions are refused over the general endpoints wi
       expect(body.ok, `${name} ${action}`).toBe(false);
       expect(['unauthenticated', 'forbidden'], `${name} ${action}`).toContain(body.error.kind);
       expect(body.error.kind, `${name} ${action}`).not.toBe('validation');
-      if (body.error.kind === 'forbidden') expect(body.error.rules, `${name} ${action}`).toEqual([]);
+      if (body.error.kind === 'forbidden')
+        expect(body.error.rules, `${name} ${action}`).toEqual([]);
     }
   }
 });

@@ -118,14 +118,33 @@ test('an unknown person is refused and nothing is written', async () => {
   });
 });
 
+// The subject is the framework's subject field: a non-empty text, and a 128-bit subject must be
+// written in lower case. The field has no length bound, so a longer text is not refused (see below).
 test.each([
   ['an empty subject', ''],
-  ['a subject of 65 characters', 'd'.repeat(65)],
+  ['a 128-bit subject in upper case (malformed for the field)', 'A1'.repeat(16)],
 ])('%s is refused and nothing is written', async (_what, subject) => {
   const { operator } = await started();
   expect(
     await operator.attempt('people.setAuthSubject', { personId: ada as never, subject }),
   ).toMatchObject({ ok: false, error: { kind: 'validation' } });
+  expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
+    linked: false,
+    personId: ada,
+  });
+});
+
+// The subject field has no length bound; the person's subject column is 64 characters at most, and
+// the database refuses a longer one. The answer is an internal error (the field does not refuse it
+// first), so the test pins that nothing is written; a validation answer would need a bound on the field.
+test('a subject of 65 characters is refused by the database bound of the subject column, and nothing is written', async () => {
+  const { operator } = await started();
+  expect(
+    await operator.attempt('people.setAuthSubject', {
+      personId: ada as never,
+      subject: 'd'.repeat(65),
+    }),
+  ).toMatchObject({ ok: false, error: { kind: 'internal' } });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
     linked: false,
     personId: ada,

@@ -11,7 +11,7 @@ import { subjectConflict } from '../errors/subject-conflict.ts';
 export const setAuthSubject = defineCommand(peopleBase, {
   input: shape({
     personId: field.ref.own('person'),
-    subject: field.string({ minLength: 1, maxLength: 64 }),
+    subject: field.subject(),
   }),
   errors: [noPerson, subjectConflict],
   execution: 'sync',

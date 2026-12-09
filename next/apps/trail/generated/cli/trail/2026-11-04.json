@@ -3963,7 +3963,7 @@
           "required": true
         },
         {
-          "kind": "string",
+          "kind": "subject",
           "name": "subject",
           "required": true
         }
@@ -4772,5 +4772,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-Cq8NABvm93ZmsQ-cjAmGEDuk-Cy3555vmkgk7nULitQ"
+  "surface": "sha256-t9NEVuSxsfIrRH2AcaZ92t-VkQf3lNDbPBy_y0yCj_8"
 }

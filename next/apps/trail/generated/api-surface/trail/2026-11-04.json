@@ -17302,9 +17302,7 @@
           },
           "subject": {
             "access": "read-write",
-            "kind": "string",
-            "maxLength": 64,
-            "minLength": 1,
+            "kind": "subject",
             "optional": false,
             "tag": 2
           }
@@ -17312,7 +17310,7 @@
         "kind": "shape",
         "optional": false
       },
-      "inputHash": "sha256-l0RXeqpescsI4rEwLB1zOkKx2xWlLedu0Is0Y8D8-WI",
+      "inputHash": "sha256-QOsa2FDwei5JfQKUVhpAE7UnISE3cvH09YgxWS8gEVc",
       "instance": false,
       "kind": "command",
       "module": "people",
@@ -24698,7 +24696,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-Cq8NABvm93ZmsQ-cjAmGEDuk-Cy3555vmkgk7nULitQ",
+  "hash": "sha256-t9NEVuSxsfIrRH2AcaZ92t-VkQf3lNDbPBy_y0yCj_8",
   "modules": [
     {
       "id": "api-keys",
