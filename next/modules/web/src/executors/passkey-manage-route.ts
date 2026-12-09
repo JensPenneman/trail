@@ -1,8 +1,8 @@
 import { ApiError } from '../api-error.ts';
 import type { Refusals, Route, Routes } from '../route-types.ts';
-import { requireBrowserSession } from '../routes/browser-session.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { passkeyBodies } from '../routes/passkey-bodies.ts';
+import { requireBrowserSession } from '../routes/require-browser-session.ts';
 import { passkeyRefusals } from './passkey-refusals.ts';
 import { passkeysOf } from './passkeys-of.ts';
 

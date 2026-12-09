@@ -2,9 +2,9 @@ import type { Clock } from '@keelwerk/core';
 import { ApiError } from '../api-error.ts';
 import { plainIds } from '../plain-ids.ts';
 import type { Route, Routes } from '../route-types.ts';
-import { requireBrowserSession } from '../routes/browser-session.ts';
 import { createKeyBody } from '../routes/create-key-body.ts';
 import { parseBody } from '../routes/parse-body.ts';
+import { requireBrowserSession } from '../routes/require-browser-session.ts';
 
 type Call = Parameters<Route>[0];
 
