@@ -1,6 +1,7 @@
 import { ApiError } from '../api-error.ts';
 import { plainIds } from '../plain-ids.ts';
 import type { Route, Routes } from '../route-types.ts';
+import { requireBrowserSession } from '../routes/browser-session.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { signedOut } from '../routes/signed-out.ts';
 import { v1Requests } from '../v1-requests.ts';
@@ -8,7 +9,6 @@ import { v1Requests } from '../v1-requests.ts';
 type Call = Parameters<Route>[0];
 
 /** The module-auth resolver of a browser's session: `/api/v1` answers a session alone for now. */
-const sessionResolver = 'auth.session';
 const noSegment = new ApiError(404, 'not_found', 'No such segment.');
 const noDevice = new ApiError(404, 'not_found', 'No such device.');
 const refusals = {
@@ -41,12 +41,8 @@ const refusals = {
 export function v1Routes(): Routes {
   const run = async <O>(call: Call, action: string, input: unknown): Promise<O> => {
     const { principal } = call.ctx.session;
-    if (
-      call.ctx.carrier.token !== undefined ||
-      principal.kind !== 'user' ||
-      principal.via !== sessionResolver
-    )
-      throw signedOut;
+    if (call.ctx.carrier.token !== undefined) throw signedOut;
+    requireBrowserSession(principal);
     return (await call.invoke(action, input, refusals)) as O;
   };
   const queryOf = (call: Call) => Object.fromEntries(new URL(call.request.url).searchParams);

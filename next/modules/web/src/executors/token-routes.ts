@@ -2,14 +2,13 @@ import type { Clock } from '@keelwerk/core';
 import { ApiError } from '../api-error.ts';
 import { plainIds } from '../plain-ids.ts';
 import type { Route, Routes } from '../route-types.ts';
+import { requireBrowserSession } from '../routes/browser-session.ts';
 import { createKeyBody } from '../routes/create-key-body.ts';
 import { parseBody } from '../routes/parse-body.ts';
-import { signedOut } from '../routes/signed-out.ts';
 
 type Call = Parameters<Route>[0];
 
 /** The module-auth resolver of a browser's session: the owner's keys are for a signed-in browser alone. */
-const sessionResolver = 'auth.session';
 
 /** A key as the module's actions answer it; the verifier is never read. */
 interface KeyRow {
@@ -55,7 +54,7 @@ export function tokenRoutes(deps: { readonly clock: Clock }): Routes {
   /** An action as the signed-in person; a request with no signed-in browser session is 401 before the action is called. */
   const run = async <O>(call: Call, action: string, input: unknown): Promise<O> => {
     const { principal } = call.ctx.session;
-    if (principal.kind !== 'user' || principal.via !== sessionResolver) throw signedOut;
+    requireBrowserSession(principal);
     return (await call.invoke(action, input)) as O;
   };
   /**
