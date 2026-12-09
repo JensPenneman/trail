@@ -3,8 +3,8 @@ import { mcpRoute } from '../src/executors/mcp-route.ts';
 
 /* Helpers of the route tests: a caller, a clock that stands still, the route with a stub protocol. */
 
+const keyId = '01900000-0000-7000-8000-0000000000a1';
 export const origin = 'https://trail.test';
-export const keyId = '01900000-0000-7000-8000-0000000000a1';
 export const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
 export const json = {
   'content-type': 'application/json',

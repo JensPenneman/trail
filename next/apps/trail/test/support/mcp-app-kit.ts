@@ -5,13 +5,13 @@ import { ada, goodPassword } from './start-deployed.ts';
 
 /* The helpers of `/mcp` in the whole app (apps/trail/test/mcp-endpoint.test.ts): the made-up people, the calls, the keys. */
 
-export const bob = {
+const bob = {
   personId: '01900000-0000-7000-8000-000000000002',
   email: 'bob@example.test',
   displayName: 'Bob',
   timeZone: 'Asia/Tokyo',
 };
-export const expiry = '2027-03-04T12:00:00Z';
+const expiry = '2027-03-04T12:00:00Z';
 export const toolCall = (name: string, args: Record<string, unknown> = {}) => ({
   jsonrpc: '2.0',
   id: 1,
