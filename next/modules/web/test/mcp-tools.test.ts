@@ -192,11 +192,14 @@ describe('the four tools through the library client', () => {
     await client.close();
   });
   test('a device name is cut to 80 code points and holds no control or bidi mark', async () => {
-    const long = `${'é'.repeat(100)}`;
-    const { client } = await connected([row(deviceId, long, bare)]);
+    // A bidi override and a bell are dropped, a line break becomes a space; then the 80-code-point cut.
+    const name = `a\u202Eb\u0007c\nd${'é'.repeat(100)}`;
+    const { client } = await connected([row(deviceId, name, bare)]);
     const result = await client.callTool({ name: 'list_devices', arguments: {} });
     const [device] = listDevicesOutputSchema.parse(result.structuredContent).devices;
+    expect(device?.name).toBe(`ab c d${'é'.repeat(74)}`);
     expect(Array.from(device?.name ?? '')).toHaveLength(80);
+    expect(device?.name).not.toMatch(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u);
     await client.close();
   });
 });
