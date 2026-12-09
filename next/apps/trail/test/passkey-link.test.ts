@@ -193,20 +193,39 @@ describe('a passkey link', () => {
     const s = await passkeyDeployment();
     const subject = await subjectOf(s);
     await issue(s, subject);
-    const invoke = (transport: string) =>
+    const cookie = await passwordCookie(s);
+    const made = await request(s, 'POST', '/api/me/tokens', {
+      cookie,
+      body: { name: 'assistant', scopes: ['read'], expiresAt: '2027-03-04T12:00:00Z' },
+    });
+    const { secret } = JSON.parse(made.text) as { secret: string };
+    const callers: Record<string, Record<string, string>> = {
+      anonymous: {},
+      'signed-in person': { cookie },
+      'service principal': { authorization: `Bearer ${secret}` },
+    };
+    const invoke = (transport: string, headers: Record<string, string>) =>
       s.runtime.invoker.invoke({
         action: 'people.addressOfLink',
         input: { subject },
         carrier:
           transport === 'ops'
-            ? { transport, local: { inProcess: true }, headers: s.tenantHeaders }
-            : { transport, host: domain, headers: {} },
+            ? {
+                transport,
+                local: { inProcess: true },
+                headers: { ...s.tenantHeaders, ...headers },
+              }
+            : { transport, host: domain, headers },
         requestId: crypto.randomUUID(),
         signal: new AbortController().signal,
       });
-    for (const transport of ['http', 'mcp', 'ops']) {
-      const outcome = await invoke(transport);
-      expect(outcome.ok ? undefined : outcome.error.kind, transport).toBe('forbidden');
+    for (const [caller, headers] of Object.entries(callers)) {
+      for (const transport of ['http', 'mcp', 'ops']) {
+        const outcome = await invoke(transport, headers);
+        expect(outcome.ok ? undefined : outcome.error.kind, `${caller} over ${transport}`).toBe(
+          'forbidden',
+        );
+      }
     }
   });
 
