@@ -44,7 +44,8 @@ describe('a passkey link, finished by another person or after a retirement', () 
     const graceCookie = await graceSignedIn(s);
     const address = clientAddress();
     const token = await issue(s, await subjectOf(s));
-    const started = await s.web('POST', `/api/auth/link/${token}/start`, {
+    const started = await s.web('POST', '/api/auth/link/start', {
+      body: { token },
       forwardedFor: address,
       headers: { cookie: graceCookie },
     });
@@ -76,7 +77,8 @@ describe('a passkey link, finished by another person or after a retirement', () 
     expect(before.status).toBe(200);
     const address = clientAddress();
     const token = await issue(s, await subjectOf(s));
-    const started = await s.web('POST', `/api/auth/link/${token}/start`, {
+    const started = await s.web('POST', '/api/auth/link/start', {
+      body: { token },
       forwardedFor: address,
       headers: { cookie: graceCookie },
     });

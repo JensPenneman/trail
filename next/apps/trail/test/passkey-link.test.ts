@@ -203,7 +203,8 @@ describe('a passkey link', () => {
     await readLink(s, 'forged-token-text', address);
     const logged = JSON.stringify(s.lines);
     expect(logged).not.toContain(token);
-    expect(logged).not.toContain('/api/auth/link/');
+    expect(logged).not.toContain('forged-token-text');
+    expect(logged).not.toContain('/link#');
   });
 
   test('every link answer names no referrer, the refusals too; the page of a link does the same', async () => {
@@ -213,7 +214,7 @@ describe('a passkey link', () => {
     expect((await readLink(s, token, address)).headers['referrer-policy']).toBe('no-referrer');
     expect((await readLink(s, 'nope', address)).headers['referrer-policy']).toBe('no-referrer');
     expect(
-      (await s.web('GET', `/link/${token}`, { forwardedFor: address })).headers['referrer-policy'],
+      (await s.web('GET', '/link', { forwardedFor: address })).headers['referrer-policy'],
     ).toBe('no-referrer');
   });
 
