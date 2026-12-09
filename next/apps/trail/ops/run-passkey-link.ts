@@ -54,7 +54,7 @@ export async function runPasskeyLink(
         allowExisting: add,
       })) as IssuedLink;
     }
-    out(`${origin}/link/${link.token}`);
+    out(`${origin}/link#${link.token}`);
     out(`Valid until ${link.expiresAt.toString()}, for one use.`);
     return 0;
   } catch (error) {

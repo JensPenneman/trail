@@ -45,8 +45,8 @@ async function command(
   return { code, out, err, calls };
 }
 
-/** The token of the link a run printed: the part after `/link/`. */
-const tokenOf = (out: readonly string[]) => (out[0] ?? '').split('/link/')[1] ?? '';
+/** The token of the link a run printed: the part after `/link#`. */
+const tokenOf = (out: readonly string[]) => (out[0] ?? '').split('/link#')[1] ?? '';
 /** The subject a link answers when the framework checks it. */
 const subjectOf = async (s: Deployed, token: string) =>
   ((await s.operator('auth.checkPasskeyLink', { token })) as { subject: string }).subject;
@@ -125,7 +125,7 @@ describe('the operator command that makes a passkey link', () => {
     const answer = await command(s, ada.email);
     expect(answer.code).toBe(0);
     expect(answer.err).toEqual([]);
-    expect(answer.out[0]).toMatch(new RegExp(`^https://${domain}/link/pkl_`));
+    expect(answer.out[0]).toMatch(new RegExp(`^https://${domain}/link#pkl_`));
     expect(answer.out[1]).toMatch(/^Valid until .+, for one use\.$/);
     const stored = await subjectOfPerson(s);
     expect(stored).toBeDefined();
