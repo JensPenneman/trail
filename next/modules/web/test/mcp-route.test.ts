@@ -148,6 +148,37 @@ describe('the checks before the protocol', () => {
     expect((await route(post(), { ...other, path: '/other' } as HttpContext)).status).toBe(404);
   });
 
+  test('the protocol gets no credentials: no Authorization or Cookie, the other headers as sent', async () => {
+    const { clock } = clockAt('2026-12-04T12:00:00Z');
+    const seen: Headers[] = [];
+    const route = mcpRoute({
+      allowedOrigins: [origin],
+      clock,
+      log: { error: () => undefined } as never,
+      serve: async (request) => {
+        seen.push(request.headers);
+        return new Response('served', { status: 200 });
+      },
+    });
+    const answer = await route(
+      post({
+        authorization: 'Bearer kwk_secret',
+        cookie: 'session=secret',
+        'mcp-protocol-version': '2025-11-25',
+        'mcp-session-id': 'session-1',
+      }),
+      ctxOf(),
+    );
+    expect(answer.status).toBe(200);
+    const [headers] = seen;
+    expect(headers?.has('authorization')).toBe(false);
+    expect(headers?.has('cookie')).toBe(false);
+    expect(headers?.get('content-type')).toBe('application/json');
+    expect(headers?.get('accept')).toBe('application/json, text/event-stream');
+    expect(headers?.get('mcp-protocol-version')).toBe('2025-11-25');
+    expect(headers?.get('mcp-session-id')).toBe('session-1');
+  });
+
   test('an unexpected failure is the fixed 500 and logs the error class only', async () => {
     const { clock } = clockAt('2026-12-04T12:00:00Z');
     const logged: unknown[] = [];

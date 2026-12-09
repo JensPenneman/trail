@@ -110,9 +110,13 @@ export function mcpRoute(options: McpRouteOptions): HttpHandler {
     }
     const refused = methodRefusalOf(parsed);
     if (refused !== undefined) return refused;
+    // The protocol needs none of the caller's credentials: its copy carries neither.
+    const headers = new Headers(request.headers);
+    headers.delete('authorization');
+    headers.delete('cookie');
     const copy = new Request(request.url, {
       method: 'POST',
-      headers: request.headers,
+      headers,
       body: bytes,
       signal: ctx.signal,
     });
