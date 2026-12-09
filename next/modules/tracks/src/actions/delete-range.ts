@@ -23,7 +23,6 @@ import { localDateOf } from '../lib/local-date-of.ts';
 import { markDays } from '../lib/mark-days.ts';
 import { markedDates } from '../lib/marked-dates.ts';
 import { recordWindow } from '../lib/overland/record-window.ts';
-import { ownDeviceId } from '../lib/own-device-id.ts';
 import { rangeReadings } from '../lib/range-readings.ts';
 
 const instantOf = (ms: number) => Temporal.Instant.fromEpochMilliseconds(ms);
@@ -38,7 +37,8 @@ const hoursPerRead = 24;
  * local day with data at or after `after` (else `from`) inside `[from, to)`, in one unit. The
  * range is clamped by the ingest's window. The day's hour rows are rewritten as loaded (an emptied
  * one is overwritten and archived), the day is marked for its statistics, the device's total and
- * cache follow in the effect `devices.recordRangeDelete`, and `rangeDeleted` is emitted on the
+ * cache follow in `devices.recordRangeDelete` (a sync invoke: it runs after the unit's events, in a
+ * savepoint of this same unit), and `rangeDeleted` is emitted on the
  * first row changed, so processing marks the range dirty. It answers the records removed and where
  * the next call starts (`nextAfter`, the day after this one) while the range reaches past this day.
  */
@@ -53,14 +53,13 @@ export const deleteRange = defineCommand(tracksBase, {
   principal: 'user',
   execution: 'sync',
   *decide(input, ctx) {
-    const deviceId = yield* ownDeviceId(
-      ctx,
-      ctx.principal.subject,
-      input.deviceId as Id<'devices.device'>,
-    );
+    const deviceId = input.deviceId as Id<'devices.device'>;
     const person = yield* personOf(ctx, ctx.principal.subject);
-    const device = yield* ctx.load.devices.device.byId(deviceId);
-    if (person === undefined || device === undefined) throw errors.not_found('No such device.');
+    const device = person === undefined ? undefined : yield* ctx.load.devices.device.byId(deviceId);
+    // another person's device and an unknown one answer the same
+    if (person === undefined || device === undefined || device.personId !== person.id) {
+      throw errors.not_found('No such device.');
+    }
     const { timeZone } = person;
     const none = { events: [], effects: [], result: { deleted: 0 } };
     const window = recordWindow(
@@ -73,8 +72,7 @@ export const deleteRange = defineCommand(tracksBase, {
     const startDay = localDateOf(instantOf(startMs), timeZone);
     const lastDay = localDateOf(instantOf(window.toMs - 1), timeZone);
     const { dates: marked, since } = yield* markedDates(ctx, deviceId);
-    const markedDay = [...marked].filter((date) => date >= startDay && date <= lastDay).sort()[0];
-    const day = yield* firstDayWithData(ctx, deviceId, startDay, lastDay, markedDay);
+    const day = yield* firstDayWithData(ctx, deviceId, startDay, lastDay, timeZone);
     if (day === undefined) return none;
 
     const bounds = dayRange(day, timeZone);
