@@ -1,7 +1,9 @@
+import { createApiKeyRequestSchema } from '@trail/contracts/apiKey';
 import { describe, expect, test } from 'vitest';
 import { ApiError } from '../src/api-error.ts';
 import { tokenRoutes } from '../src/executors/token-routes.ts';
 import type { Route } from '../src/route-types.ts';
+import { createKeyBody } from '../src/routes/create-key-body.ts';
 
 /*
  * The owner's key routes with the action calls answered by hand: what each route asks of the module,
@@ -264,5 +266,20 @@ describe('the route table', () => {
       'GET /api/me/tokens',
       'POST /api/me/tokens',
     ]);
+  });
+});
+
+describe('the body rule of POST /api/me/tokens against the contract', () => {
+  const cases: readonly [string, unknown][] = [
+    ['a valid body', validBody],
+    ['a scope other than read', { ...validBody, scopes: ['write'] }],
+    ['a missing expiry', { name: 'assistant', scopes: ['read'] }],
+    ['an empty name', { ...validBody, name: '   ' }],
+    ['a name of 61 characters', { ...validBody, name: 'x'.repeat(61) }],
+  ];
+  test.each(cases)('gives the same verdict for %s', (_, body) => {
+    expect(createKeyBody.safeParse(body).success).toBe(
+      createApiKeyRequestSchema.safeParse(body).success,
+    );
   });
 });
