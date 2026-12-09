@@ -2,6 +2,7 @@ import type { HttpHandler, MountContext, RouteSpec } from '@keelwerk/core';
 import { ApiError } from '../api-error.ts';
 import { errorResponse } from '../error-response.ts';
 import { interimRoutes } from '../interim/interim-routes.ts';
+import { protocolServe } from '../mcp/protocol.ts';
 import { readSettings, type Variables } from '../read-settings.ts';
 import { SettingsError } from '../settings-error.ts';
 import { securityHeaders } from '../static/security-headers.ts';
@@ -9,6 +10,7 @@ import { siteHandler } from '../static/site-handler.ts';
 import type { StaticFile } from '../static/static-file.ts';
 import { withoutTrailingSlashes } from '../without-trailing-slashes.ts';
 import { apiHandler } from './api-handler.ts';
+import { mcpRoute } from './mcp-route.ts';
 import { listFiles } from './static/list-files.ts';
 import { withHeaders } from './static/with-headers.ts';
 
@@ -59,8 +61,15 @@ export async function mountWeb(
           }
         },
       });
+      const mcp = mcpRoute({
+        allowedOrigins: settings.allowedOrigins,
+        clock: ctx.clock ?? { now: () => Temporal.Now.instant() },
+        log: ctx.log,
+        serve: protocolServe(),
+      });
       return {
         api: withHeaders(api, headers),
+        mcp: withHeaders(mcp, headers),
         site: withHeaders(siteHandler(files), headers),
         interim: (handler: HttpHandler) => withHeaders(handler, headers),
       };
@@ -69,7 +78,7 @@ export async function mountWeb(
       ctx.log.error('The web settings are wrong; every route answers unavailable.', {
         issues: error.issues,
       });
-      return { api: unavailable, site: unavailable, interim: () => unavailable };
+      return { api: unavailable, mcp: unavailable, site: unavailable, interim: () => unavailable };
     }
   };
   let opened: ReturnType<typeof open> | undefined;
@@ -83,6 +92,8 @@ export async function mountWeb(
     (request, call) => now().api(request, call),
     (request, path) => request.method === 'GET' && withoutTrailingSlashes(path) === '/events',
   );
+  // The MCP endpoint: its own mount, outside the `/api` chain (its checks are in `mcp/mcp-route.ts`).
+  route('/mcp', (request, call) => now().mcp(request, call));
   for (const [path, handler] of interimRoutes) {
     route(path, (request, call) => now().interim(handler)(request, call));
   }
