@@ -177,6 +177,31 @@ describe('the owner makes, lists and revokes keys', () => {
     ).toBe(204);
   });
 
+  test('a key in use is listed as active, however many newer keys were made and revoked after it', async () => {
+    const s = await started();
+    const cookie = (await withPersons(s)).ada;
+    const kept = apiKeyWithSecretResponseSchema.parse(
+      JSON.parse((await makeKey(s, cookie, { name: 'kept' })).text),
+    );
+    for (let made = 0; made < 100; made += 1) {
+      s.time.at = s.time.at.add({ seconds: 1 });
+      const churn = apiKeyWithSecretResponseSchema.parse(
+        JSON.parse((await makeKey(s, cookie, { name: `churn ${made}` })).text),
+      );
+      expect(
+        (await s.web('DELETE', `/api/me/tokens/${churn.token.id}`, { headers: { cookie } })).status,
+      ).toBe(204);
+    }
+    const list = apiKeyListResponseSchema.parse(
+      JSON.parse((await s.web('GET', '/api/me/tokens', { headers: { cookie } })).text),
+    );
+    expect(list.tokens.find((token) => token.id === kept.token.id)).toMatchObject({
+      status: 'active',
+      revokedAt: null,
+    });
+    expect(list.tokens).toHaveLength(101);
+  });
+
   test("another person's key is unknown to a person, and no id is refused as 404", async () => {
     const s = await started();
     const cookies = await withPersons(s);

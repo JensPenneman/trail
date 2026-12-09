@@ -72,24 +72,32 @@ const row = (overrides: Record<string, unknown> = {}) => ({
 const validBody = { name: 'assistant', scopes: ['read'], expiresAt: '2027-03-04T12:00:00Z' };
 
 describe('GET /api/me/tokens', () => {
-  test('asks the module for the newest hundred of the person and answers each key without its verifier', async () => {
+  test('asks the module for the unrevoked keys and the newest hundred revoked ones, and answers each key without its verifier', async () => {
     const { call, recorded } = callOf({
       path: '/me/tokens',
       answers: {
-        'api-keys.key.query': () => ({
-          items: [
-            row({ revokedAt: Temporal.Instant.from('2026-12-03T12:00:00Z') }),
-            row({ id: otherKeyId, expiresAt: Temporal.Instant.from('2026-12-02T12:00:00Z') }),
-          ],
-        }),
+        'api-keys.key.query': (input) =>
+          (input as { filter: { revokedAt: unknown } }).filter.revokedAt === null
+            ? {
+                items: [
+                  row({
+                    id: otherKeyId,
+                    createdAt: Temporal.Instant.from('2026-11-30T12:00:00Z'),
+                    expiresAt: Temporal.Instant.from('2026-12-02T12:00:00Z'),
+                  }),
+                ],
+              }
+            : { items: [row({ revokedAt: Temporal.Instant.from('2026-12-03T12:00:00Z') })] },
       },
     });
     const answer = await routeOf('GET /api/me/tokens')(call);
     expect(answer.status).toBe(200);
+    const sort = [{ field: 'createdAt', direction: 'desc' }];
     expect(recorded).toEqual([
+      { action: 'api-keys.key.query', input: { filter: { revokedAt: null }, sort, first: 100 } },
       {
         action: 'api-keys.key.query',
-        input: { sort: [{ field: 'createdAt', direction: 'desc' }], first: 100 },
+        input: { filter: { revokedAt: { isNull: false } }, sort, first: 100 },
       },
     ]);
     const text = await answer.text();
@@ -114,7 +122,7 @@ describe('GET /api/me/tokens', () => {
         hint: '7k2q',
         scopes: ['read'],
         expiresAt: '2026-12-02T12:00:00Z',
-        createdAt: '2026-12-01T12:00:00Z',
+        createdAt: '2026-11-30T12:00:00Z',
         lastUsedAt: null,
         lastUsedIp: null,
         revokedAt: null,

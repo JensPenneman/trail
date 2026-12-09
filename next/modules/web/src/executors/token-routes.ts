@@ -1,8 +1,9 @@
 import type { Clock } from '@keelwerk/core';
+import { createApiKeyRequestSchema } from '@trail/contracts/apiKey';
+import { z } from 'zod';
 import { ApiError } from '../api-error.ts';
 import { plainIds } from '../plain-ids.ts';
 import type { Route, Routes } from '../route-types.ts';
-import { createKeyBody } from '../routes/create-key-body.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { signedOut } from '../routes/signed-out.ts';
 
@@ -20,6 +21,8 @@ interface KeyRow {
 }
 
 const notFound = new ApiError(404, 'not_found', 'No such API token.');
+/** The body of a made key: the contract's rule, with a member it does not name refused as before. */
+const createKeyBody = z.strictObject(createApiKeyRequestSchema.shape);
 
 /** The status of a key by the runtime's clock: a revoked key is revoked, whatever its expiry. */
 const statusOf = (key: KeyRow, now: Temporal.Instant): 'active' | 'expired' | 'revoked' => {
@@ -54,13 +57,22 @@ export function tokenRoutes(deps: { readonly clock: Clock }): Routes {
     if (call.ctx.session.principal.kind !== 'user') throw signedOut;
     return (await call.invoke(action, input)) as O;
   };
-  /** The person's keys, newest first: the newest hundred. */
+  /**
+   * The person's keys, newest first: every unrevoked key (the module holds those to a hundred) and the
+   * newest hundred revoked ones, so an active key is listed whatever newer keys were revoked.
+   */
   const keysOf = async (call: Call): Promise<readonly KeyRow[]> => {
-    const page = await run<{ items: readonly KeyRow[] }>(call, 'api-keys.key.query', {
-      sort: [{ field: 'createdAt', direction: 'desc' }],
-      first: 100,
-    });
-    return page.items;
+    const query = (filter: Record<string, unknown>) =>
+      run<{ items: readonly KeyRow[] }>(call, 'api-keys.key.query', {
+        filter,
+        sort: [{ field: 'createdAt', direction: 'desc' }],
+        first: 100,
+      });
+    const live = await query({ revokedAt: null });
+    const revoked = await query({ revokedAt: { isNull: false } });
+    return [...live.items, ...revoked.items].sort((a, b) =>
+      Temporal.Instant.compare(b.createdAt, a.createdAt),
+    );
   };
 
   const list: Route = async (call) => {
