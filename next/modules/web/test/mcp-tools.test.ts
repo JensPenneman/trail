@@ -80,6 +80,32 @@ describe('the four tools through the library client', () => {
     }
     await client.close();
   });
+  test('a bad argument is refused without repeating what was sent, nor the key', async () => {
+    const { client } = await connected();
+    const longName = 'x'.repeat(201);
+    const sent = [
+      { name: 'get_current_location', arguments: { device: longName } },
+      {
+        name: 'get_visits',
+        arguments: { from: 'MARKER-no-offset', to: '2026-12-04T10:00:00+01:00' },
+      },
+      {
+        name: 'get_timeline',
+        arguments: { from: 97531, to: '2026-12-04T10:00:00+01:00', device: deviceId },
+      },
+    ];
+    for (const call of sent) {
+      const answer = await client.callTool(call);
+      expect(answer.isError, call.name).toBe(true);
+      const text = JSON.stringify(answer);
+      expect(text, call.name).not.toContain(longName);
+      expect(text, call.name).not.toContain('MARKER');
+      expect(text, call.name).not.toContain('97531');
+      expect(text, call.name).not.toContain('kwk_');
+    }
+    await client.close();
+  });
+
   test('get_timeline answers the contract: stops, moves with km/h, the pending flag', async () => {
     const { client, calls } = await connected();
     const result = await client.callTool({
