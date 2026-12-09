@@ -62,8 +62,9 @@ describe('a cancelled download', () => {
     if (reader === undefined) throw new Error('the download has no body');
     const head = await reader.read();
     expect(new TextDecoder().decode(head.value)).toContain('device_id,device_name');
+    // The head chunk is the only read so far: no page is read ahead of the client's read.
+    expect(pages.length).toBe(0);
     await reader.cancel();
-    // Two more pages were due: at most the one in flight when the client went is read.
-    expect(pages.length).toBeLessThanOrEqual(1);
+    expect(pages.length).toBe(0);
   });
 });

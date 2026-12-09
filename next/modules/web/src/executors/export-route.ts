@@ -162,20 +162,24 @@ export const exportRoute: Route = async (call: Call) => {
   const body = exportChunks(call, owned, { fromMs, toMs, formatter });
   const encoder = new TextEncoder();
   return new Response(
-    new ReadableStream<Uint8Array>({
-      async pull(controller) {
-        const next = await body.next();
-        if (next.done) {
-          controller.close();
-          return;
-        }
-        controller.enqueue(encoder.encode(next.value));
+    new ReadableStream<Uint8Array>(
+      {
+        async pull(controller) {
+          const next = await body.next();
+          if (next.done) {
+            controller.close();
+            return;
+          }
+          controller.enqueue(encoder.encode(next.value));
+        },
+        async cancel() {
+          // The client went away: the generator ends here, and no further page is read.
+          await body.return(undefined);
+        },
+        // No queue: pull runs only when the client asks, so no page is read ahead of a read.
       },
-      async cancel() {
-        // The client went away: the generator ends here, and no further page is read.
-        await body.return(undefined);
-      },
-    }),
+      { highWaterMark: 0 },
+    ),
     {
       status: 200,
       headers: {
