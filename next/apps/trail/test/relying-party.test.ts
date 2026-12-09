@@ -95,6 +95,13 @@ describe('the relying party the settings name', () => {
       'public_url_not_https',
     ],
     ['a path', 'https://trail.test/app', 'trail.test', 'public_url_has_path'],
+    ['a user name', 'https://user@trail.test', 'trail.test', 'public_url_has_credentials'],
+    [
+      'a user name and a password',
+      'https://user:made-up-secret@trail.test',
+      'trail.test',
+      'public_url_has_credentials',
+    ],
     ['a query', 'https://trail.test?x=1', 'trail.test', 'public_url_has_path'],
     ['a fragment', 'https://trail.test/#top', 'trail.test', 'public_url_has_path'],
     [
@@ -119,6 +126,12 @@ describe('the operator command that sets the relying party', () => {
       'public_url_not_https',
     ],
     ['a path', 'https://trail.test/app', 'trail.test', 'public_url_has_path'],
+    [
+      'a user name and a password',
+      'https://user:made-up-secret@trail.test',
+      'trail.test',
+      'public_url_has_credentials',
+    ],
     [
       'a host other than the tenant domain',
       'https://other.test',

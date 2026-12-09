@@ -15,6 +15,7 @@ const relyingPartyName = 'Trail';
 export function relyingPartyOf(env: Readonly<Record<string, string | undefined>>) {
   const url = URL.parse(env.PUBLIC_URL ?? '');
   if (url === null) throw new Refusal('no_public_url');
+  if (url.username !== '' || url.password !== '') throw new Refusal('public_url_has_credentials');
   const local = url.protocol === 'http:' && url.hostname === 'localhost';
   if (url.protocol !== 'https:' && !local) throw new Refusal('public_url_not_https');
   if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
