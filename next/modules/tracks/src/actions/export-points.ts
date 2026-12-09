@@ -14,6 +14,7 @@ import { contentOf } from '../lib/content-of.ts';
 import { hourKeysBetween } from '../lib/hour-keys-between.ts';
 import { isoOf } from '../lib/iso-of.ts';
 import { numberOrNull } from '../lib/number-or-null.ts';
+import { recordWindow } from '../lib/overland/record-window.ts';
 import { ownDeviceId } from '../lib/own-device-id.ts';
 import { readHours } from '../lib/read-hours.ts';
 
@@ -90,8 +91,9 @@ export const exportPoints = defineQuery(tracksBase, {
   }),
   principal: 'user',
   *read(input, ctx) {
-    const [fromMs, toMs] = [input.from.epochMilliseconds, input.to.epochMilliseconds];
-    if (toMs <= fromMs) throw errors.validation('The range is empty.');
+    if (input.to.epochMilliseconds <= input.from.epochMilliseconds) {
+      throw errors.validation('The range is empty.');
+    }
     const deviceId = yield* ownDeviceId(
       ctx,
       ctx.principal.subject,
@@ -100,6 +102,13 @@ export const exportPoints = defineQuery(tracksBase, {
     const person = yield* personOf(ctx, ctx.principal.subject);
     if (person === undefined) throw errors.not_found('No such device.');
     const { timeZone } = person;
+    // Points exist only where the ingest accepts records: the range is clamped before any lookup.
+    const { fromMs, toMs } = recordWindow(
+      input.from.epochMilliseconds,
+      input.to.epochMilliseconds,
+      ctx.clock.now().epochMilliseconds,
+    );
+    if (toMs <= fromMs) return { items: '[]' };
     const lastDay = Temporal.Instant.fromEpochMilliseconds(toMs - 1).toZonedDateTimeISO(timeZone);
 
     if (input.after === undefined) {
