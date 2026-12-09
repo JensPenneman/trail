@@ -15,8 +15,8 @@ const processedHourDef = defineEntity({
   fields: {
     personId: field.ref(people, 'person'),
     deviceId: field.ref(devices, 'device').index(),
-    hour: field.text({ maxLength: 40 }).personal().index(),
-    content: field.text().personal(),
+    hour: field.text({ maxLength: 40 }).personal().stateOnly().index(),
+    content: field.text().personal().stateOnly(),
   },
   indexes: [{ fields: ['deviceId', 'hour'], unique: true }],
   generated: { get: false, query: false, changes: false, queryChanges: false, set: false },
