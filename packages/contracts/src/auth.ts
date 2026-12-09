@@ -36,14 +36,6 @@ export const passkeyOptionsResponseSchema = z.object({
 });
 export type PasskeyOptionsResponse = z.infer<typeof passkeyOptionsResponseSchema>;
 
-/**
- * The body of `POST /api/auth/link` and `POST /api/auth/link/start`: the token of a
- * passkey link. It travels in the body, never in an address a server or a log sees.
- */
-export const passkeyLinkTokenRequestSchema = z.object({
-  token: z.string().min(1).max(256),
-});
-
 /** `POST /api/auth/link/start` — registration options to add a passkey through a one-time link. */
 export const linkStartResponseSchema = z.object({
   ceremonyId: z.uuid(),
