@@ -270,7 +270,7 @@ describe('the endpoint in the whole app', () => {
           {
             type: 'Feature',
             geometry: { type: 'Point', coordinates: [4.3517, 50.8503] },
-            properties: { timestamp: '2026-12-04T11:58:00Z', speed: 1.5, horizontal_accuracy: 5 },
+            properties: { timestamp: '2026-12-04T11:58:00Z', speed: 1.5 },
           },
         ],
       },
