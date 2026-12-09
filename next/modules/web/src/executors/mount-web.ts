@@ -9,8 +9,7 @@ import { siteHandler } from '../static/site-handler.ts';
 import type { StaticFile } from '../static/static-file.ts';
 import { withoutTrailingSlashes } from '../without-trailing-slashes.ts';
 import { apiHandler } from './api-handler.ts';
-import { mcpProtocol } from './mcp-protocol.ts';
-import { mcpRoute } from './mcp-route.ts';
+import { mcpEndpoint } from './mcp-endpoint.ts';
 import { listFiles } from './static/list-files.ts';
 import { withHeaders } from './static/with-headers.ts';
 
@@ -61,15 +60,11 @@ export async function mountWeb(
           }
         },
       });
-      const mcp = mcpRoute({
+      const mcp = mcpEndpoint({
         allowedOrigins: settings.allowedOrigins,
-        clock: ctx.clock ?? { now: () => Temporal.Now.instant() },
+        invoker: ctx.invoker,
         log: ctx.log,
-        serve: mcpProtocol(
-          ctx.invoker,
-          ctx.log,
-          ctx.clock ?? { now: () => Temporal.Now.instant() },
-        ),
+        clock: ctx.clock,
       });
       return {
         api: withHeaders(api, headers),
