@@ -118,10 +118,12 @@ x-backup-script: &backup-script |
   esac
 
 # The memory cap of the two dump services, and their swap limit (the same number: no swap). A dump is
-# written through the page cache, which counts toward the cap: pages not yet written to disk cannot be
-# dropped, and some container engines do not slow the writer down for its own unwritten data. So the
-# cap must stay well above half a minute of dump output.
-x-dump-memory: &dump-memory 1g
+# written through the page cache, which counts toward the cap. Unwritten pages cannot be dropped: a dump
+# keeps about half a gigabyte of its file unwritten at its usual pace, more when it runs faster, and when
+# the disk stalls the unwritten data can grow to the share of memory the kernel allows for it before the
+# kernel slows the writer down. So the cap must stay above that share on the host this runs on: the
+# kernel's own brake comes first, and some of the dump's cached pages are always written already and can be dropped.
+x-dump-memory: &dump-memory 2560m
 
 # the image of `app`, `migrate` and `setup`; its context is the repository's root, because the
 # dashboard it serves is built from sources that lie beside next/ (next/Dockerfile.dockerignore
