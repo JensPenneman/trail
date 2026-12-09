@@ -446,28 +446,6 @@ describe("the usage of a token, a link and a share", () => {
     },
   });
 
-  it("is on the token's page: calls per day, API and MCP apart, and its last actions", async () => {
-    const { calls } = mockApi(routes());
-    renderSettings(`/settings/tokens/${ids.token}`);
-    expect(await heading("Home Assistant")).toBeInTheDocument();
-    expect(
-      await screen.findByText(/^Used 14 times: 10 API calls and 4 through MCP, last /),
-    ).toBeInTheDocument();
-    const chart = screen.getByRole("figure", { name: "Calls per day" });
-    expect(within(chart).getByRole("list", { name: "Legend" })).toHaveTextContent(/API.*MCP/);
-    expect(within(chart).getByRole("table", { name: "Calls per day" })).toBeInTheDocument();
-    const last = await screen.findByRole("list", { name: "Last actions" });
-    expect(within(last).getByText("Timeline")).toBeInTheDocument();
-    expect(last).toHaveTextContent("MCP server · 4 times · last ");
-    expect(
-      within(last).getByRole("link", { name: /^Everything it did, hour by hour/ }),
-    ).toHaveAttribute("href", `/settings/privacy/viewers/${actorSegment(`token:${ids.token}`)}`);
-    const summary = queriesOf(calls, "/api/v1/access-log/summary").find(
-      (query) => query.get("actorId") === `token:${ids.token}`,
-    );
-    expect(summary?.get("days")).toBe("30");
-  });
-
   it("is on the link's page: views per day and distinct visitors", async () => {
     mockApi(routes());
     renderSettings(`/settings/links/${ids.link}`);
@@ -535,12 +513,5 @@ describe("the usage of a token, a link and a share", () => {
     expect(await heading("Sharing")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Share not found" })).not.toBeInTheDocument();
     for (const release of held) release();
-  });
-
-  it("says when there is none", async () => {
-    mockApi(standardRoutes());
-    renderSettings(`/settings/tokens/${ids.token}`);
-    expect(await screen.findByText("Not used in the last 30 days.")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Last actions" })).not.toBeInTheDocument();
   });
 });

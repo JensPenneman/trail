@@ -1,7 +1,6 @@
-import { useIsMutating } from "@tanstack/react-query";
-import type { ApiTokenTemplate, ApiTokenWithSecretResponse } from "@trail/contracts/apiToken";
+import type { ApiKeyWithSecretResponse, CreateApiKeyRequest } from "@trail/contracts/apiKey";
 import { useState } from "react";
-import { queryKeys } from "../../api/queryKeys";
+import { useCreateApiToken } from "../../queries/useCreateApiToken";
 import { Dialog } from "../../ui/Dialog";
 import { useAnnounce } from "../../ui/useAnnounce";
 import { ApiTokenForm } from "./ApiTokenForm";
@@ -10,19 +9,37 @@ import { ApiTokenSecret } from "./ApiTokenSecret";
 interface CreateApiTokenDialogProps {
   open: boolean;
   onClose: () => void;
-  /** The template the form starts with (Read-only unless said otherwise). */
-  template?: ApiTokenTemplate;
 }
 
-/** Creating a token: its settings, then its secret, once. */
-export function CreateApiTokenDialog({ open, onClose, template }: CreateApiTokenDialogProps) {
+/**
+ * Creating a token: its name and expiry, then its secret, once. The secret is state of this dialog only;
+ * closing the dialog drops it.
+ */
+export function CreateApiTokenDialog({ open, onClose }: CreateApiTokenDialogProps) {
   const announce = useAnnounce();
-  // Closing while the token is being created would lose its secret, which is only in the answer.
-  const creating = useIsMutating({ mutationKey: queryKeys.createApiToken }) > 0;
-  const [created, setCreated] = useState<ApiTokenWithSecretResponse | null>(null);
+  const createToken = useCreateApiToken();
+  const [sending, setSending] = useState(false);
+  const [refusal, setRefusal] = useState<unknown>(null);
+  const [created, setCreated] = useState<ApiKeyWithSecretResponse | null>(null);
   const close = () => {
     setCreated(null);
+    setRefusal(null);
     onClose();
+  };
+  const submit = (request: CreateApiKeyRequest) => {
+    setSending(true);
+    setRefusal(null);
+    void createToken(request).then(
+      (response) => {
+        setSending(false);
+        setCreated(response);
+        announce(`Token ${response.token.name} created. Copy it now.`);
+      },
+      (error: unknown) => {
+        setSending(false);
+        setRefusal(error);
+      },
+    );
   };
   return (
     <Dialog
@@ -31,21 +48,14 @@ export function CreateApiTokenDialog({ open, onClose, template }: CreateApiToken
       title={created === null ? "Create an API token" : `Copy the token “${created.token.name}”`}
       description={
         created === null
-          ? "For a script, an app or an agent that uses the Trail API on your behalf."
+          ? "For a script, an app or an agent that reads your Trail data."
           : undefined
       }
       size={created === null ? "l" : "m"}
-      dismissible={created === null && !creating}
+      dismissible={created === null && !sending}
     >
       {created === null ? (
-        <ApiTokenForm
-          {...(template === undefined ? {} : { template })}
-          onCreated={(response) => {
-            setCreated(response);
-            announce(`Token ${response.token.name} created. Copy it now.`);
-          }}
-          onCancel={close}
-        />
+        <ApiTokenForm sending={sending} refusal={refusal} onSubmit={submit} onCancel={close} />
       ) : (
         <ApiTokenSecret secret={created.secret} onDone={close} />
       )}

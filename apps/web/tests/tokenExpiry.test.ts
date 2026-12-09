@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expiryInstant } from "../src/pages/settings/tokenExpiry";
+import { expiryInstant, latestExpiryDay } from "../src/pages/settings/tokenExpiry";
 
 describe("token expiry", () => {
   const now = Date.parse("2026-10-26T09:15:00.000Z");
@@ -22,7 +22,8 @@ describe("token expiry", () => {
     );
   });
 
-  it("has no instant for a token that never expires", () => {
-    expect(expiryInstant("never", input)).toBeNull();
+  it("allows a chosen day up to a year after today, and no later", () => {
+    expect(latestExpiryDay("2026-12-09")).toBe("2027-12-09");
+    expect(latestExpiryDay("2028-02-28")).toBe("2029-02-27");
   });
 });

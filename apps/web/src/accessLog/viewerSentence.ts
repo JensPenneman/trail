@@ -19,7 +19,7 @@ export function counted(count: number, one: string, more: string, format: Format
 }
 
 /** "last today at 18:03", "last on Tuesday at 18:03". */
-export function lastText(instant: string, format: Formatter, now: number): string {
+function lastText(instant: string, format: Formatter, now: number): string {
   return `last ${format.onDay(instant, now)} at ${format.time(instant)}`;
 }
 

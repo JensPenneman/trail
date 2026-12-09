@@ -148,8 +148,6 @@ export const queryKeys = {
   publicShare: (secret: string) => ["public-share", secret] as const,
   /** Mutations that end the session on purpose: signing out, deleting the account. */
   endSession: ["end-session"],
-  /** Creating an API token: its dialog stays open until the one-time secret is shown. */
-  createApiToken: ["create-api-token"],
   deleteDevice: (deviceId: string) => ["delete-device", deviceId] as const,
   /** Who looked at the signed-in person's data: a summary, and the lines page by page. */
   accessSummary: (params: AccessSummaryParams) => ["access-log", "summary", params] as const,

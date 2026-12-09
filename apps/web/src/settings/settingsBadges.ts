@@ -1,4 +1,4 @@
-import type { ApiToken } from "@trail/contracts/apiToken";
+import type { ApiKey } from "@trail/contracts/apiKey";
 import type { PublicConfig } from "@trail/contracts/config";
 import type { DataAccessSummary } from "@trail/contracts/dataAccess";
 import type { DeviceSummary } from "@trail/contracts/device";
@@ -18,15 +18,15 @@ export interface SettingsBadgeSources {
   sessions?: readonly SessionInfo[] | undefined;
   shares?: readonly OutgoingShare[] | undefined;
   links?: readonly ShareLink[] | undefined;
-  tokens?: readonly ApiToken[] | undefined;
+  tokens?: readonly ApiKey[] | undefined;
   devices?: readonly DeviceSummary[] | undefined;
   config?: PublicConfig | undefined;
   /** Who looked in the last 30 days (the Who viewed you page's default period). */
   viewers?: DataAccessSummary | undefined;
 }
 
-const working = (token: ApiToken, now: number): boolean =>
-  token.status === "active" && (token.expiresAt === null || Date.parse(token.expiresAt) > now);
+const working = (token: ApiKey, now: number): boolean =>
+  token.status === "active" && Date.parse(token.expiresAt) > now;
 
 /**
  * The value on the right of a row: a count of what the page lists ("2", "3
