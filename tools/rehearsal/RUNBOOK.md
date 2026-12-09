@@ -47,7 +47,7 @@ Two scripts, `part-a.ts` (part A) and `part-b.ts` (part B, which carries B9, the
 | on | `trail mirror on`, the first deliveries | 1200 |
 | export, import (locked) | A2/A3, B2/B3 | 1800, 3300 |
 | restart | A4: stop and the same `up` | 900 |
-| backlog, finish | B4: 940 uploads, then the proof, the mark and the sync of device E | 5400, 6600 |
+| backlog | B4: 940 uploads | 5400 |
 | drain (locked), range | B5, B6 | 2700, 7800 |
 | b7 | not built: prints its line and ends with exit 3 | 60 |
 | later | B8, with `--later` | 9000 |

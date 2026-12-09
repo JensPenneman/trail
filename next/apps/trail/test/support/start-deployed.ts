@@ -170,6 +170,8 @@ export async function startDeployed(options: { proxies?: string; perMinute?: num
         dumpDatabase(async (text) => (await database.query(text)).rows),
       ) ?? Promise.reject(new Error('no database')),
     operator,
+    /** The headers that make an in-process call act in this deployment's tenant. */
+    tenantHeaders: inTenant(tenant.id),
     web,
     stop: async () => {
       await runtime.stop(1000);

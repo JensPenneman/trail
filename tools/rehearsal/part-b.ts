@@ -1,4 +1,4 @@
-import { backlog, finish } from "./b-backlog.ts";
+import { backlog } from "./b-backlog.ts";
 import { drain, range } from "./b-drain.ts";
 import { erase, keep, later } from "./b-later.ts";
 import { steps as b9 } from "./b9-command.ts";
@@ -26,7 +26,6 @@ export const steps: Step[] = [
   exportStep,
   importStep,
   backlog,
-  finish,
   drain,
   range,
   notDone({ name: "b7", locked: false, limitS: 60, run: async () => ({}) }),

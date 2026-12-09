@@ -1,7 +1,11 @@
 import process, { env } from 'node:process';
-import { runRelyingParty } from './relying-party.ts';
+import { runRelyingPartyCommand } from './relying-party.ts';
 
-process.exitCode = await runRelyingParty(env, {
-  out: (text) => process.stdout.write(`${text}\n`),
-  err: (text) => process.stderr.write(`${text}\n`),
-});
+process.exitCode = await runRelyingPartyCommand(
+  process.argv.slice(2),
+  {
+    out: (text) => process.stdout.write(`${text}\n`),
+    err: (text) => process.stderr.write(`${text}\n`),
+  },
+  env,
+);

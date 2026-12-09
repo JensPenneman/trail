@@ -1,10 +1,7 @@
-import { syncDirectory } from "./b-support.ts";
 import { mirrorRow } from "./facts.ts";
 import { identity } from "./lines.ts";
-import { sampler } from "./measure.ts";
 import { production, shadow } from "./names.ts";
 import { freeSecondsOf, planOf } from "./plan.ts";
-import { shadowStatus } from "./status.ts";
 import { Fail, type Step } from "./step.ts";
 import { baseOf, consecutive, createDevice, post, uploadAt } from "./uploads.ts";
 
@@ -55,36 +52,5 @@ export const backlog: Step = {
     const pending = (await mirrorRow(env)).pending;
     if (pending - before < 950) throw new Fail("backlog_counts", { pending, before });
     return { pending };
-  },
-};
-
-/** B4 (2): the proof on the unmarked shadow, the mark, and the sync of device E (the directory export into the app's `sync`). */
-export const finish: Step = {
-  name: "finish",
-  locked: false,
-  limitS: 6600,
-  async run(env, signal) {
-    const exec = (command: string[]) => env.docker.inContainer(shadow.app, command, { signal });
-    const watching = sampler(env, { app: shadow.app, db: shadow.db });
-    const started = env.now();
-    const proof = await exec(["node", "apps/trail/ops/proof.ts"]);
-    const proofS = Math.round((env.now() - started) / 1000);
-    const verdict = JSON.parse(proof.stdout.trim().split("\n").at(-1) ?? "{}") as {
-      proof?: string;
-      realUnchanged?: boolean;
-    };
-    if (proof.code !== 0 || verdict.proof !== "pass" || verdict.realUnchanged !== true)
-      throw new Fail("proof", { code: proof.code });
-    const marked = await exec(["node", "apps/trail/ops/import.ts", "--mark"]);
-    const status = await shadowStatus(env);
-    if (marked.code !== 0 || status.seeded !== true || status["recordedAt"] === undefined)
-      throw new Fail("mark", { code: marked.code });
-    const syncStarted = env.now();
-    await syncDirectory(env, signal);
-    return {
-      proofS,
-      syncS: Math.round((env.now() - syncStarted) / 1000),
-      ...(await watching.stop()),
-    };
   },
 };

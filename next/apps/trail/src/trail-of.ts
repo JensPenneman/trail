@@ -50,6 +50,17 @@ export const trailOf = (
           actions: ['*'],
           reason: 'An API key is not accepted by the dashboard routes; they take the session.',
         },
+        {
+          // The address of a passkey link is public (the link is the authority), so the line is drawn here:
+          // only the link routes of the dashboard call it, never a general endpoint, the agents' or the operator.
+          id: 'trail.noAddressOfLinkOffRoutes',
+          module: 'app',
+          effect: 'deny',
+          principal: ['anonymous', 'user', 'service', 'operator'],
+          subject: { transports: ['http', 'mcp', 'ops'] },
+          actions: ['people.addressOfLink'],
+          reason: "The address of a passkey link is answered by Trail's link routes only.",
+        },
       ],
     },
   });

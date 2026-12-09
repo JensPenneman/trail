@@ -1,14 +1,10 @@
 import { ApiError } from '../api-error.ts';
 import type { Route, Routes } from '../route-types.ts';
-import { linkSignInUnavailable } from '../routes/link-sign-in-unavailable.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { passkeyBodies } from '../routes/passkey-bodies.ts';
-import { sessionUserOf } from '../routes/session-user-of.ts';
-import { signedOut } from '../routes/signed-out.ts';
+import type { PasskeyLinks } from './passkey-link-route.ts';
 import { passkeyRefusals } from './passkey-refusals.ts';
-
-/** The answer of a step of the sign-in that is not yet in this version: the password sign-in is the way in meanwhile. */
-const returnsLater = new ApiError(503, 'unavailable', linkSignInUnavailable);
+import { type OpenedSession, sessionAnswer } from './session-answer.ts';
 
 /** The options of a sign-in the browser holds a passkey for; the start names no address, so every caller gets the same answer. */
 const options = async (call: Parameters<Route>[0]) => {
@@ -36,47 +32,36 @@ const start: Route = async (call) => {
 const passkey: Route = async (call) => Response.json(await options(call));
 
 /**
- * `POST /api/auth/finish` with an assertion: the module checks it and opens a session, which the cookie
- * carries (set as the password sign-in sets it); the answer holds the person and no token. An attestation
- * is a registration of the link, not a sign-in: it answers 503 until the link returns.
+ * `POST /api/auth/finish`: with an assertion, the module checks it and opens a session, which the cookie
+ * carries (set as the password sign-in sets it); the answer holds the person and no token. With an
+ * attestation it is a registration through a passkey link, which the link routes finish.
  */
-const finish: Route = async ({ invoke, invokeBearing, cookies, body }) => {
-  const { ceremonyId, response } = parseBody(passkeyBodies.finish, body);
-  if (!('signature' in response.response)) throw returnsLater;
-  const session = (await invoke(
-    'auth.signInWithPasskey',
-    {
-      ceremonyId,
-      credential: {
-        id: response.id,
-        rawId: response.rawId,
-        type: response.type,
-        response: response.response,
+const finish =
+  (finishLink: PasskeyLinks['finish']): Route =>
+  async (call) => {
+    const { invoke, body } = call;
+    const { ceremonyId, response } = parseBody(passkeyBodies.finish, body);
+    if (!('signature' in response.response)) return finishLink(call, body);
+    const session = (await invoke(
+      'auth.signInWithPasskey',
+      {
+        ceremonyId,
+        credential: {
+          id: response.id,
+          rawId: response.rawId,
+          type: response.type,
+          response: response.response,
+        },
       },
-    },
-    passkeyRefusals,
-  )) as { sessionToken: string; expiresAt: Temporal.Instant };
-  // The hint reads the expiry as text; without it the cookie would end with the browser, not with the session.
-  const setCookies = cookies('auth.signInWithPasskey', {
-    ...session,
-    expiresAt: session.expiresAt.toString(),
-  });
-  if (setCookies.length === 0) {
-    throw new ApiError(500, 'internal', 'The sign-in could not be completed.');
-  }
-  const profile = await invokeBearing(session.sessionToken)(
-    'people.me',
-    {},
-    { 'people.no_person': signedOut },
-  );
-  const answer = Response.json({ user: sessionUserOf(profile), created: false });
-  for (const cookie of setCookies) answer.headers.append('set-cookie', cookie);
-  return answer;
-};
+      passkeyRefusals,
+    )) as OpenedSession;
+    return sessionAnswer(call, 'auth.signInWithPasskey', session);
+  };
 
-/** The passkey sign-in routes (discoverable passkeys only; the sign-in reads no address). */
-export const passkeySignInRoutes: Routes = new Map<string, Route>([
-  ['POST /api/auth/start', start],
-  ['POST /api/auth/passkey', passkey],
-  ['POST /api/auth/finish', finish],
-]);
+/** The passkey sign-in routes (discoverable passkeys only; the sign-in reads no address), with the link's finish for an attestation. */
+export const passkeySignInRoutes = (finishLink: PasskeyLinks['finish']): Routes =>
+  new Map<string, Route>([
+    ['POST /api/auth/start', start],
+    ['POST /api/auth/passkey', passkey],
+    ['POST /api/auth/finish', finish(finishLink)],
+  ]);

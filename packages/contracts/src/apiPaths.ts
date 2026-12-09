@@ -20,8 +20,12 @@ export const apiPaths = {
     passkey: "/api/auth/passkey",
     finish: "/api/auth/finish",
     logout: "/api/auth/logout",
+    /** POST, body `{token}`: what a passkey link is for, before it is used. */
+    passkeyLink: "/api/auth/link",
+    /** POST, body `{token}`: the options of a passkey for a passkey link. */
+    linkStart: "/api/auth/link/start",
+    /** GET: an invite link's address and expiry; the token travels in the address. */
     link: (token: string) => `/api/auth/link/${id(token)}`,
-    linkStart: (token: string) => `/api/auth/link/${id(token)}/start`,
   },
   me: {
     root: "/api/me",

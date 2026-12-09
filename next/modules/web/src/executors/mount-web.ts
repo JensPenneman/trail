@@ -71,6 +71,8 @@ export async function mountWeb(
         api: withHeaders(api, headers),
         mcp: withHeaders(mcp, headers),
         site: withHeaders(siteHandler(files), headers),
+        // The page of a passkey link: the token sits in the part after the `#`, which no server sees; no referrer anyway.
+        link: withHeaders(siteHandler(files), { ...headers, 'referrer-policy': 'no-referrer' }),
         interim: (handler: HttpHandler) => withHeaders(handler, headers),
       };
     } catch (error) {
@@ -78,7 +80,13 @@ export async function mountWeb(
       ctx.log.error('The web settings are wrong; every route answers unavailable.', {
         issues: error.issues,
       });
-      return { api: unavailable, mcp: unavailable, site: unavailable, interim: () => unavailable };
+      return {
+        api: unavailable,
+        mcp: unavailable,
+        site: unavailable,
+        link: unavailable,
+        interim: () => unavailable,
+      };
     }
   };
   let opened: ReturnType<typeof open> | undefined;
@@ -97,6 +105,7 @@ export async function mountWeb(
   for (const [path, handler] of interimRoutes) {
     route(path, (request, call) => now().interim(handler)(request, call));
   }
+  route('/link', (request, call) => now().link(request, call));
   route('/', (request, call) => now().site(request, call));
   return { close: () => Promise.resolve() };
 }
