@@ -206,45 +206,52 @@ describe('the passkey-link command takes --add, one address, and its help flags'
     expect(spy.calls).toEqual([]);
   });
 
-  test('an address with --add asks for the link with allowExisting, as the operator', async () => {
-    const opened: string[] = [];
-    const calls: { action: string; input: unknown }[] = [];
-    const answers: Record<string, unknown> = {
-      'people.signInOf': { personId: 'person-1', authSubject: 'subject-1' },
-      'auth.issuePasskeyLink': {
-        token: 'token-1',
-        expiresAt: Temporal.Instant.from('2026-12-09T16:00:00Z'),
-        subject: 'subject-1',
-      },
-    };
-    const printed: string[] = [];
-    const code = await runPasskeyLinkCommand(
-      ['a@trail.test', '--add'],
-      { out: (text) => printed.push(text), err: () => {} },
-      settings,
-      {
-        terminal: true,
-        open: (_env, reason) => {
-          opened.push(reason);
-          return Promise.resolve({
-            invoke: (action: string, input: unknown) => {
-              calls.push({ action, input });
-              return Promise.resolve(answers[action]);
-            },
-            stop: () => Promise.resolve(),
-          });
+  test.each([
+    ['the address alone', ['a@trail.test'], false],
+    ['the address then --add', ['a@trail.test', '--add'], true],
+    ['--add then the address', ['--add', 'a@trail.test'], true],
+  ])(
+    'an accepted form, %s, asks for the link as the operator with allowExisting %s',
+    async (_name, argv, allowExisting) => {
+      const opened: string[] = [];
+      const calls: { action: string; input: unknown }[] = [];
+      const answers: Record<string, unknown> = {
+        'people.signInOf': { personId: 'person-1', authSubject: 'subject-1' },
+        'auth.issuePasskeyLink': {
+          token: 'token-1',
+          expiresAt: Temporal.Instant.from('2026-12-09T16:00:00Z'),
+          subject: 'subject-1',
         },
-      },
-    );
-    expect(code).toBe(0);
-    expect(opened).toEqual(['passkey link']);
-    expect(calls).toEqual([
-      { action: 'people.signInOf', input: { email: 'a@trail.test' } },
-      {
-        action: 'auth.issuePasskeyLink',
-        input: { subject: 'subject-1', allowExisting: true },
-      },
-    ]);
-    expect(printed[0]).toBe('https://trail.test/link#token-1');
-  });
+      };
+      const printed: string[] = [];
+      const code = await runPasskeyLinkCommand(
+        argv,
+        { out: (text) => printed.push(text), err: () => {} },
+        settings,
+        {
+          terminal: true,
+          open: (_env, reason) => {
+            opened.push(reason);
+            return Promise.resolve({
+              invoke: (action: string, input: unknown) => {
+                calls.push({ action, input });
+                return Promise.resolve(answers[action]);
+              },
+              stop: () => Promise.resolve(),
+            });
+          },
+        },
+      );
+      expect(code).toBe(0);
+      expect(opened).toEqual(['passkey link']);
+      expect(calls).toEqual([
+        { action: 'people.signInOf', input: { email: 'a@trail.test' } },
+        {
+          action: 'auth.issuePasskeyLink',
+          input: { subject: 'subject-1', allowExisting },
+        },
+      ]);
+      expect(printed[0]).toBe('https://trail.test/link#token-1');
+    },
+  );
 });
