@@ -170,10 +170,9 @@ describe('GET /api/admin/users and the stubs', () => {
     }
   });
 
-  test('the settings of passkeys, browsers and tokens, and the other parts that come later, answer 503', async () => {
+  test('the settings of browsers and tokens, and the other parts that come later, answer 503', async () => {
     const { s, cookie } = await asAda();
     for (const [method, path] of [
-      ['GET', '/api/me/passkeys'],
       ['GET', '/api/me/sessions'],
       ['PATCH', '/api/me/tokens/abc'],
       ['POST', '/api/me/tokens/abc/roll'],
