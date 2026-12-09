@@ -8,7 +8,7 @@ export interface McpEndpointOptions {
   readonly invoker: Invoker;
   readonly log: Logger;
   /** The app's clock; the system clock when the app has none. */
-  readonly clock?: Clock;
+  readonly clock?: Clock | undefined;
 }
 
 /** The whole of `POST /mcp`: its checks (`mcp-route.ts`) in front of the four tools (`mcp-protocol.ts`). */
