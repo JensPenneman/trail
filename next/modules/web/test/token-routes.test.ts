@@ -4,6 +4,7 @@ import { ApiError } from '../src/api-error.ts';
 import { tokenRoutes } from '../src/executors/token-routes.ts';
 import type { Route } from '../src/route-types.ts';
 import { createKeyBody } from '../src/routes/create-key-body.ts';
+import { signedOut } from '../src/routes/signed-out.ts';
 
 /*
  * The owner's key routes with the action calls answered by hand: what each route asks of the module,
@@ -32,7 +33,7 @@ interface Recorded {
 /** A call of a route: the principal, the path under /api, the body, and the action answers of the test. */
 function callOf(options: {
   path: string;
-  principal?: { kind: string };
+  principal?: { kind: string; via?: string };
   body?: unknown;
   answers?: Readonly<Record<string, (input: unknown) => unknown>>;
 }) {
@@ -47,7 +48,9 @@ function callOf(options: {
     request: new Request(`https://trail.test/api${options.path}`),
     ctx: {
       path: options.path,
-      session: { principal: options.principal ?? { kind: 'user', subject: personId } },
+      session: {
+        principal: options.principal ?? { kind: 'user', subject: personId, via: 'auth.session' },
+      },
     },
     body: options.body,
     invoke,
@@ -257,6 +260,23 @@ describe('DELETE /api/me/tokens/:id', () => {
     await expect(routeOf('DELETE /api/me/tokens/:id')(call)).rejects.toMatchObject({ status: 401 });
     expect(recorded).toEqual([]);
   });
+});
+
+describe('a request that carries an API key', () => {
+  // The principal the key's resolver gives a key's request: a person's user, through the key and not the session.
+  const keyPrincipal = { kind: 'user', subject: personId, via: 'api-keys.key' };
+  test.each([
+    ['GET /api/me/tokens', '/me/tokens', undefined],
+    ['POST /api/me/tokens', '/me/tokens', validBody],
+    ['DELETE /api/me/tokens/:id', `/me/tokens/${keyId}`, undefined],
+  ] as const)(
+    '%s is the signed-out answer and the module is not asked',
+    async (route, path, body) => {
+      const { call, recorded } = callOf({ path, body, principal: keyPrincipal });
+      await expect(routeOf(route)(call)).rejects.toBe(signedOut);
+      expect(recorded).toEqual([]);
+    },
+  );
 });
 
 describe('the route table', () => {

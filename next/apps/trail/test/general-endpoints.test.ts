@@ -111,9 +111,14 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
   for (const [name, header] of principals) await attempt(name, header);
   expect(succeeded).toEqual([]);
   expect(await stored()).toEqual(before);
-  // A key's use schedules the module's own last-use job, so the store check above covers the callers without a key.
   await attempt('an API key', { authorization: `Bearer ${key}` });
   expect(succeeded).toEqual([]);
+  // A key's use schedules the module's own last-use job and its history, and stamps the key's last use (a column that the counts do not hold): those tables are left out.
+  const outsideJobs = (counts: Record<string, number>) =>
+    Object.fromEntries(
+      Object.entries(counts).filter(([table]) => !/kw_job|kw_schedule|timer/.test(table)),
+    );
+  expect(outsideJobs(await stored())).toEqual(outsideJobs(before));
 });
 
 test('the rule that closes them names the anonymous, the signed-in and the device-token caller, every action, and the host transport', async () => {
