@@ -18731,6 +18731,90 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "after": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "tag": 4
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "from": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 2
+          },
+          "to": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-JKbUDvI9lmtaUBQHW5LMkfXlUN_-4NcAOTTxfjbxL0I",
+      "instance": false,
+      "kind": "query",
+      "module": "tracks",
+      "mount": "module",
+      "name": "exportPoints",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "items": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 3
+          },
+          "nextAfter": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 4
+          },
+          "spanFrom": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 1
+          },
+          "spanTo": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-dhU_g-RLWXOSIGU9ULH1qiSwnz13WDjt50hVVdKW7U4",
+      "ref": "tracks.exportPoints",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "errors": [
         "tracks.import_recorded"
       ],
@@ -24826,7 +24910,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-dF-cEFoRRqL8sW2eGg4p26Dcw4KRcfwdr8vbj_3NwoQ",
+  "hash": "sha256-Qzjphaxrb2f7D5816MSwCwCF-C9H2tTh4qh5TmwDUbE",
   "modules": [
     {
       "id": "api-keys",
