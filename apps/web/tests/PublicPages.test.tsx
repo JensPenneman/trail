@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { InvitePage } from "../src/pages/invite/InvitePage";
@@ -119,6 +119,33 @@ describe("public pages", () => {
     });
     renderPage(<LinkPage />, { path: "/link", url: "/link" });
     expect(await screen.findByText("This link can’t be used")).toBeInTheDocument();
+  });
+
+  it("reads a fresh link pasted into the open page and clears the address bar", async () => {
+    const nextToken = "pkl_0a1b2c3d4e5f60718293a4b5c6d7e8f9";
+    window.history.replaceState(null, "", `/link#${passkeyToken}`);
+    let checks = 0;
+    const { calls } = mockApi({
+      "POST /api/auth/link": () => {
+        checks += 1;
+        return {
+          status: 200,
+          body: checks === 1 ? linkAccount : { ...linkAccount, email: "sam@example.com" },
+        };
+      },
+    });
+    renderPage(<LinkPage />, { path: "/link", url: "/link" });
+    expect(await screen.findByText("jens@example.com")).toBeInTheDocument();
+    window.location.hash = nextToken;
+    expect(await screen.findByText("sam@example.com")).toBeInTheDocument();
+    await waitFor(() => expect(window.location.hash).toBe(""));
+    expect(window.location.pathname).toBe("/link");
+    const checked = calls.filter((call) => call.path === "/api/auth/link");
+    expect(checked.map((call) => call.body)).toEqual([
+      { token: passkeyToken },
+      { token: nextToken },
+    ]);
+    expect(calls.some((call) => call.url?.includes(nextToken))).toBe(false);
   });
 
   it("has a way back from an unknown address", () => {
