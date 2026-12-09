@@ -43,18 +43,15 @@ export function AccountsPage() {
 function Accounts() {
   const format = useFormatter();
   const scrollable = useScrollableFocus();
-  const invites = useInvites(true);
+  const invitesServed = isServed("invites");
+  const invites = useInvites(invitesServed);
   const users = useAdminUsers(true);
   const revoke = useRevokeInvite();
   const announce = useAnnounce();
   const now = useNow(60_000);
-  const invitesServed = isServed("invites");
 
   return (
-    <SettingsPage
-      page="accounts"
-      description={invitesServed ? undefined : "Who has an account on this server."}
-    >
+    <SettingsPage page="accounts">
       {invitesServed ? (
         <>
           <SettingsGroup title="Invite someone" id="invite" variant="card">

@@ -135,7 +135,8 @@ export function parseMapSearch(params: URLSearchParams, today: string): MapSearc
   const { deviceIds, ...period } = parseHistorySelection(params, today);
   const person = parsePerson(params);
   return {
-    view: isMapView(view) ? view : "live",
+    // Heat while the server does not serve it is Live, as an unknown view is.
+    view: isMapView(view) && (view !== "heat" || isServed("heatmap")) ? view : "live",
     person,
     list: parseList(person, params.get("list")),
     at: parseAtText(params.get("at")),

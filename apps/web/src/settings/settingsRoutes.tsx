@@ -89,9 +89,9 @@ export function settingsRoute(): RouteObject {
       },
       ...settingsPageNodes.filter(isServedNode).flatMap((page): RouteObject[] => [
         { path: relative(page.path), lazy: pageModules[page.id as SettingsPageId] },
-        ...(page.details ?? []).filter(isServedNode).flatMap((detail): RouteObject[] => [
+        ...(page.details ?? []).flatMap((detail): RouteObject[] => [
           { path: relative(detail.path), lazy: detailModules[detail.id as SettingsDetailId] },
-          ...(detail.parts ?? []).filter(isServedNode).map((part) => ({
+          ...(detail.parts ?? []).map((part) => ({
             path: relative(part.path),
             lazy: partModules[part.id as SettingsPartId],
           })),

@@ -1,6 +1,6 @@
 import { cleanup, screen } from "@testing-library/react";
 import type { RouteObject } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { availability, type FeatureGroup } from "../src/app/availability";
 import { appRoutes } from "../src/app/createAppRouter";
 import { PrimaryNav } from "../src/app/PrimaryNav";
@@ -45,5 +45,28 @@ describe("the availability of feature groups", () => {
     availability.sharing = true;
     expect(settingsAddresses()).toContain("/settings/sharing");
     expect(hasRoute(appRoutes(), "sharing")).toBe(true);
+  });
+
+  it("ships with every group off: no Insights link, no node of an unserved feature, no hidden route", async () => {
+    // Fresh modules without the suite's override (tests/setup.ts): the list as it ships.
+    vi.resetModules();
+    const shipped = await import("../src/app/availability");
+    const { appRoutes: shippedRoutes } = await import("../src/app/createAppRouter");
+    const { PrimaryNav: ShippedPrimaryNav } = await import("../src/app/PrimaryNav");
+    const { settingsGroupsFor: shippedGroups } = await import("../src/settings/settingsTree");
+    const { renderPage: renderShipped } = await import("./support/renderPage");
+
+    expect(Object.values(shipped.availability).every((served) => served === false)).toBe(true);
+
+    renderShipped(<ShippedPrimaryNav />, { path: "/", url: "/" });
+    expect(screen.queryByRole("link", { name: "Insights" })).not.toBeInTheDocument();
+
+    const nodes = shippedGroups(true).flatMap(({ nodes }) => nodes);
+    expect(nodes.filter((node) => node.feature !== undefined)).toEqual([]);
+
+    const routes = shippedRoutes();
+    for (const path of ["insights", "invite/:token", "s"]) {
+      expect(hasRoute(routes, path)).toBe(false);
+    }
   });
 });

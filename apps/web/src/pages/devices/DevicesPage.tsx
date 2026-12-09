@@ -196,7 +196,7 @@ export function DevicesPage() {
                 <strong>OsmAnd</strong> or <strong>GPSLogger</strong> on Android
               </>
             ) : null}
-            . All are free.
+            .{isServed("owntracks") || isServed("osmand") ? " All are free." : null}
           </li>
           <li>
             Add a device here, choose the app, and scan the code it shows or copy the values into

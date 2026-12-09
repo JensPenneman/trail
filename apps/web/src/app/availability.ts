@@ -5,6 +5,7 @@
  */
 export type FeatureGroup =
   | "insights"
+  | "insightsPlaces"
   | "heatmap"
   | "sessions"
   | "accessLog"
@@ -22,6 +23,7 @@ export type FeatureGroup =
 /** The state of each group, as origin/main serves it: `false` until the server answers it. */
 export const availability: Record<FeatureGroup, boolean> = {
   insights: false,
+  insightsPlaces: false,
   heatmap: false,
   sessions: false,
   accessLog: false,
