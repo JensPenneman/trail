@@ -142,6 +142,55 @@ describe('the four tools through the library client', () => {
     expect(timeline?.input).toMatchObject({ limit: 501, deviceIds: [deviceId, otherDeviceId] });
     await client.close();
   });
+  test('a stop with no centre and a move with no distance are left out of the timeline, not answered as 0', async () => {
+    const valid = {
+      id: 's3',
+      deviceId,
+      kind: 'stop',
+      startedAt: '2026-12-04T11:00:00.000Z',
+      endedAt: '2026-12-04T11:10:00.000Z',
+      durationS: 600,
+      distanceM: 0,
+      mode: null,
+      modeInferred: null,
+      modeUser: null,
+      needsReview: false,
+      confidence: null,
+      averageSpeed: null,
+      centroid: { lat: 50.8, lon: 4.3 },
+    };
+    const noCentre = { ...valid, id: 's4', centroid: null };
+    const noDistance = {
+      id: 'm3',
+      deviceId,
+      kind: 'move',
+      startedAt: '2026-12-04T11:10:00.000Z',
+      endedAt: '2026-12-04T11:20:00.000Z',
+      durationS: 600,
+      mode: 'walking',
+      modeInferred: 'walking',
+      modeUser: null,
+      needsReview: false,
+      confidence: 0.5,
+      averageSpeed: 1,
+      centroid: null,
+    };
+    const { client } = await connected(defaultDevices, {
+      'processing.timeline': () => ({
+        items: JSON.stringify([valid, noCentre, noDistance]),
+        pending: false,
+      }),
+    });
+    const result = await client.callTool({
+      name: 'get_timeline',
+      arguments: { from: '2026-12-04T00:00:00+01:00', to: '2026-12-05T00:00:00+01:00' },
+    });
+    const parsed = getTimelineOutputSchema.parse(result.structuredContent);
+    expect(parsed.items.map((item) => item.kind)).toEqual(['stop']);
+    expect(parsed.items[0]).toMatchObject({ place: { lat: 50.8, lon: 4.3 } });
+    expect(JSON.stringify(parsed)).not.toContain('"lat":0');
+    await client.close();
+  });
   test('get_visits answers the contract, oldest arrival first, with the durations', async () => {
     const { client } = await connected();
     const result = await client.callTool({

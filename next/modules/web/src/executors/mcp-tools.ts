@@ -118,7 +118,7 @@ export function mcpTools(deps: ToolDeps) {
         const { zone, devices } = await devicesOf();
         const chosen = devicesAsked(devices, device);
         const byId = new Map(devices.map((one) => [one.id, one]));
-        const found: { at: number; item: ReturnType<typeof timelineItemOf> }[] = [];
+        const found: { at: number; item: NonNullable<ReturnType<typeof timelineItemOf>> }[] = [];
         let pending = false;
         for (let i = 0; i < chosen.length; i += mcpLimits.timelineDevices) {
           const group = chosen.slice(i, i + mcpLimits.timelineDevices);
@@ -131,11 +131,9 @@ export function mcpTools(deps: ToolDeps) {
           pending = pending || answer.pending;
           for (const segment of JSON.parse(answer.items) as Segment[]) {
             const owner = byId.get(segment.deviceId);
-            if (owner === undefined) continue;
-            found.push({
-              at: Date.parse(segment.startedAt),
-              item: timelineItemOf(segment, owner, zone),
-            });
+            const item = owner === undefined ? null : timelineItemOf(segment, owner, zone);
+            if (item === null) continue;
+            found.push({ at: Date.parse(segment.startedAt), item });
           }
         }
         found.sort((a, b) => a.at - b.at);

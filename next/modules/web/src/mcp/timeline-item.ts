@@ -20,7 +20,10 @@ export interface Segment {
   readonly centroid?: { lat: number; lon: number } | null;
 }
 
-/** A stop or a move as `get_timeline` answers it; the speed is turned from m/s into km/h. */
+/**
+ * A stop or a move as `get_timeline` answers it; the speed is turned from m/s into km/h. A stop with no
+ * centre or a move with no distance is none of the answer (the contract requires both): null, never a made-up 0.
+ */
 export function timelineItemOf(segment: Segment, device: DeviceRecord, zone: string) {
   const startedAt = localTime(Temporal.Instant.from(segment.startedAt), zone);
   const endedAt = localTime(Temporal.Instant.from(segment.endedAt), zone);
@@ -28,15 +31,18 @@ export function timelineItemOf(segment: Segment, device: DeviceRecord, zone: str
     (Date.parse(segment.endedAt) - Date.parse(segment.startedAt)) / 1000,
   );
   if (segment.kind === 'stop') {
+    const centroid = segment.centroid;
+    if (centroid === null || centroid === undefined) return null;
     return {
       kind: 'stop' as const,
       device: deviceRefOf(device),
       startedAt,
       endedAt,
       durationS,
-      place: { lat: segment.centroid?.lat ?? 0, lon: segment.centroid?.lon ?? 0 },
+      place: { lat: centroid.lat, lon: centroid.lon },
     };
   }
+  if (typeof segment.distanceM !== 'number') return null;
   const averageSpeed = segment.averageSpeed ?? null;
   return {
     kind: 'move' as const,
@@ -48,7 +54,7 @@ export function timelineItemOf(segment: Segment, device: DeviceRecord, zone: str
     modeSetByUser: segment.modeUser !== null && segment.modeUser !== undefined,
     confidence: segment.confidence ?? null,
     needsReview: segment.needsReview === true,
-    distanceM: segment.distanceM ?? 0,
+    distanceM: segment.distanceM,
     averageSpeedKmh: averageSpeed === null ? null : kmhOf(averageSpeed),
   };
 }
