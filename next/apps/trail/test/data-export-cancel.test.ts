@@ -28,7 +28,10 @@ describe('a cancelled download', () => {
       request: new Request(
         `https://trail.test/api/export?from=${range}&to=2026-12-02T00:00:00Z&format=csv`,
       ),
-      ctx: { session: { principal: { kind: 'user', via: 'auth.session', subject: 'ada' } } },
+      ctx: {
+        carrier: {},
+        session: { principal: { kind: 'user', via: 'auth.session', subject: 'ada' } },
+      },
       invoke: async (action: string, input: { after?: unknown }) => {
         if (action === 'devices.listDevices') {
           return {
