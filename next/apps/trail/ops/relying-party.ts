@@ -25,23 +25,40 @@ export function relyingPartyOf(env: Readonly<Record<string, string | undefined>>
   return { rpId: url.hostname, name: relyingPartyName, origins: [url.origin] };
 }
 
+/** The switch that lets a run move the host of a relying party with passkeys live on the old one. */
+export const abandonPasskeysSwitch = '--abandon-existing-passkeys';
+
+/** What `--help` of the command prints: the switch, what it does, and that nothing is changed without it. */
+export const relyingPartyHelp = [
+  'relying-party: sets the passkey relying party of the tenant (its host and origin).',
+  `${abandonPasskeysSwitch}: needed only when the host changes while passkeys exist. Every passkey`,
+  '  bound to the old host stops working, and people must enrol their passkeys again. Without the',
+  '  switch such a run is refused and changes nothing.',
+  'Setting the relying party also ends the sign-ins that are in progress.',
+].join('\n');
+
 /**
  * Sets the relying party of the tenant that holds TRAIL_TENANT_DOMAIN, as the operator
  * (`auth.setRelyingParty`): the passkeys of the site belong to its host and its origin is the one
  * the site is reached at. A run again replaces the row. The output is one line with no address and
- * no setting; the error stream gets a code, never a value.
+ * no setting, and says that the sign-ins in progress end; the error stream gets a code, never a
+ * value. The framework refuses a move of the host while passkeys exist, unless `abandonPasskeys`.
  */
 export async function runRelyingParty(
   env: Readonly<Record<string, string | undefined>>,
   { out, err }: Streams,
   deps: { open?: typeof openOperator } = {},
+  options: { abandonPasskeys?: boolean } = {},
 ): Promise<number> {
   let operator: Awaited<ReturnType<typeof openOperator>> | undefined;
   try {
     const relyingParty = relyingPartyOf(env);
     operator = await (deps.open ?? openOperator)(env, 'relying party');
-    await operator.invoke('auth.setRelyingParty', relyingParty);
-    out(JSON.stringify({ relyingParty: 'set' }));
+    await operator.invoke(
+      'auth.setRelyingParty',
+      options.abandonPasskeys === true ? { ...relyingParty, abandonPasskeys: true } : relyingParty,
+    );
+    out(JSON.stringify({ relyingParty: 'set', signInsInProgress: 'ended' }));
     return 0;
   } catch (error) {
     err(
