@@ -9,7 +9,7 @@ import { mcpLimits } from '../mcp/limits.ts';
 import { listedDevice } from '../mcp/listed-device.ts';
 import { localTime } from '../mcp/local-time.ts';
 import { McpFailure } from '../mcp/mcp-failure.ts';
-import { oneDecimalOrNull } from '../mcp/one-decimal.ts';
+import { oneDecimalOrNull } from '../mcp/one-decimal-or-null.ts';
 import { rangeFits } from '../mcp/range-fits.ts';
 import { resolveDevice } from '../mcp/resolve-device.ts';
 import { safeText } from '../mcp/safe-text.ts';

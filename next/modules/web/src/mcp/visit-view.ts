@@ -1,7 +1,7 @@
 import type { DeviceRecord } from '../device-summary.ts';
 import { deviceRefOf } from './device-ref.ts';
 import { localTime } from './local-time.ts';
-import { oneDecimalOrNull } from './one-decimal.ts';
+import { oneDecimalOrNull } from './one-decimal-or-null.ts';
 
 /** One visit of the tracks action (its `visits`, parsed), as the rows the action keeps. */
 export interface Visit {
