@@ -84,7 +84,9 @@ its two roles), `predump`, `migrate`, `setup`, `app`; `backup` runs beside them.
   row. `migrate` waits for it and for its success: a dump that fails, or cannot be read back, stops the
   deploy with the schema and the rows as they were. It runs again at every deploy.
 - `backup` takes one dump and one ledger copy a day (UTC, from the hour set in `BACKUP_HOUR`, 3 unless
-  set). A dump that fails ends the container, which starts again and tries again.
+  set). A dump that fails does not end the container: its line is printed, and the next tick (15 minutes
+  on) tries again until the day's dump file is in place; a failure after that (the ledger copy, the pruning)
+  is not repeated that day. Each dump service has a memory cap of 2.5 GiB (`x-dump-memory` in the compose file).
 - After a dump is read back, its step keeps the 5 newest dumps of `daily` and the 2 newest of
   `pre-migrate` (by the time stamp in the name) and deletes the older ones with their ledger copies.
   A dump in the making, and a file that is not a dump of the service, are never counted or touched;
