@@ -155,7 +155,7 @@ describe('bodies', () => {
 describe('paths of units that have not landed', () => {
   test('answer 503 unavailable with a readable message, behind the same rules', async () => {
     const { send } = await started();
-    const answer = await send('/api/export');
+    const answer = await send('/api/osmand');
     expect(answer.status).toBe(503);
     const error = await errorOf(answer);
     expect(error.code).toBe('unavailable');
