@@ -2,6 +2,7 @@ import { heatMeasures } from "@trail/contracts/heatmap";
 import { type Preferences, pathColours } from "@trail/contracts/preferences";
 import { processingLevels } from "@trail/contracts/transport";
 import { useState } from "react";
+import { isServed } from "../../app/availability";
 import { useSessionUser } from "../../app/useSessionUser";
 import { useCacheBytes } from "../../cache/useCacheBytes";
 import { useCacheEnabled } from "../../cache/useCacheEnabled";
@@ -121,18 +122,20 @@ export function PreferencesPage() {
             if (isLevel(value)) save({ level: value });
           }}
         />
-        <SettingsRow
-          kind="select"
-          icon="target"
-          tone="orange"
-          label="Heat by"
-          detail="What the squares of the heatmap count: points, the time spent at places or the visits to them."
-          selected={preferences.heat}
-          options={heatChoices.map((value) => ({ value, label: heatMeasureInfo[value].option }))}
-          onChange={(value) => {
-            if (isHeat(value)) save({ heat: value });
-          }}
-        />
+        {isServed("heatmap") ? (
+          <SettingsRow
+            kind="select"
+            icon="target"
+            tone="orange"
+            label="Heat by"
+            detail="What the squares of the heatmap count: points, the time spent at places or the visits to them."
+            selected={preferences.heat}
+            options={heatChoices.map((value) => ({ value, label: heatMeasureInfo[value].option }))}
+            onChange={(value) => {
+              if (isHeat(value)) save({ heat: value });
+            }}
+          />
+        ) : null}
         <SettingsRow
           kind="select"
           icon="route"
@@ -193,21 +196,23 @@ export function PreferencesPage() {
           }}
         />
       </SettingsGroup>
-      <SettingsGroup
-        title="Access log"
-        id="access-log"
-        footer="Who viewed you and the access log count what you did yourself only with this on. The switch on those pages changes it too."
-      >
-        <SettingsRow
-          kind="switch"
-          icon="history"
-          tone="gray"
-          label="Your own activity"
-          detail="Also list what you did yourself, not only what others did with your data."
-          checked={preferences.showOwnActivity}
-          onChange={(checked) => save({ showOwnActivity: checked })}
-        />
-      </SettingsGroup>
+      {isServed("accessLog") ? (
+        <SettingsGroup
+          title="Access log"
+          id="access-log"
+          footer="Who viewed you and the access log count what you did yourself only with this on. The switch on those pages changes it too."
+        >
+          <SettingsRow
+            kind="switch"
+            icon="history"
+            tone="gray"
+            label="Your own activity"
+            detail="Also list what you did yourself, not only what others did with your data."
+            checked={preferences.showOwnActivity}
+            onChange={(checked) => save({ showOwnActivity: checked })}
+          />
+        </SettingsGroup>
+      ) : null}
     </SettingsPage>
   );
 }

@@ -1,6 +1,7 @@
 import { type DeviceStatus, deviceStatus } from "@trail/contracts/deviceStatus";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import { isServed } from "../../app/availability";
 import { activitySlots } from "../../devices/activitySlots";
 import { useDeviceColors } from "../../devices/useDeviceColors";
 import { useLiveState } from "../../live/useLiveState";
@@ -183,9 +184,19 @@ export function DevicesPage() {
       <SettingsGroup title="How it works" variant="card">
         <ol className="devices-page__steps">
           <li>
-            Install a tracking app on the phone: <strong>Overland</strong> on an iPhone,{" "}
-            <strong>OwnTracks</strong> or <strong>Traccar Client</strong> on an iPhone or an Android
-            phone, <strong>OsmAnd</strong> or <strong>GPSLogger</strong> on Android. All are free.
+            Install a tracking app on the phone: <strong>Overland</strong> on an iPhone
+            {isServed("owntracks") ? (
+              <>
+                , <strong>OwnTracks</strong> on an iPhone or an Android phone
+              </>
+            ) : null}
+            {isServed("osmand") ? (
+              <>
+                , <strong>Traccar Client</strong> on an iPhone or an Android phone,{" "}
+                <strong>OsmAnd</strong> or <strong>GPSLogger</strong> on Android
+              </>
+            ) : null}
+            . All are free.
           </li>
           <li>
             Add a device here, choose the app, and scan the code it shows or copy the values into

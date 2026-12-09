@@ -46,7 +46,7 @@ export function renderSettings(
     user: options.user ?? defaultUser,
     ...(options.queryClient === undefined ? {} : { queryClient: options.queryClient }),
     routes: [
-      { element: <Frame />, children: [settingsRoute] },
+      { element: <Frame />, children: [settingsRoute()] },
       { path: "*", element: <p>Elsewhere</p> },
     ],
   });

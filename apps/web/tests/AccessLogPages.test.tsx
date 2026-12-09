@@ -80,7 +80,7 @@ function renderSignedInSettings(url: string, account: SessionUser, routes: objec
     routes: [
       {
         element: <RequireSession />,
-        children: [{ element: <Frame />, children: [settingsRoute] }],
+        children: [{ element: <Frame />, children: [settingsRoute()] }],
       },
     ],
   });

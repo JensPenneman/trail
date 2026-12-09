@@ -1,5 +1,6 @@
 import { type HeatMeasure, heatMeasures } from "@trail/contracts/heatmap";
 import { lastInsightsDay } from "@trail/contracts/period";
+import { isServed } from "../../app/availability";
 import { parseLocalDate } from "../../time/parseLocalDate";
 import type { HistorySelection } from "./history/HistorySelection";
 import { parseAtText } from "./history/parseAt";
@@ -118,7 +119,7 @@ function parsePerson(params: URLSearchParams): string | null {
 
 /** The level named by `?list=`, where it can be: Hidden at the root, the devices on Me's page. */
 function parseList(person: string | null, value: string | null): "hidden" | "devices" | null {
-  if (person === null && value === "hidden") return "hidden";
+  if (person === null && value === "hidden" && isServed("sharing")) return "hidden";
   if (person === me && value === "devices") return "devices";
   return null;
 }

@@ -1,5 +1,6 @@
 import type { Invite } from "@trail/contracts/invite";
 import { Navigate } from "react-router";
+import { isServed } from "../../app/availability";
 import { useSessionUser } from "../../app/useSessionUser";
 import { useFormatter } from "../../format/useFormatter";
 import { useAdminUsers } from "../../queries/useAdminUsers";
@@ -47,64 +48,72 @@ function Accounts() {
   const revoke = useRevokeInvite();
   const announce = useAnnounce();
   const now = useNow(60_000);
+  const invitesServed = isServed("invites");
 
   return (
-    <SettingsPage page="accounts">
-      <SettingsGroup title="Invite someone" id="invite" variant="card">
-        <CreateInviteForm />
-      </SettingsGroup>
+    <SettingsPage
+      page="accounts"
+      description={invitesServed ? undefined : "Who has an account on this server."}
+    >
+      {invitesServed ? (
+        <>
+          <SettingsGroup title="Invite someone" id="invite" variant="card">
+            <CreateInviteForm />
+          </SettingsGroup>
 
-      {invites.isPending ? (
-        <LoadingBlock label="Loading invitations">
-          <Skeleton height="3rem" />
-        </LoadingBlock>
-      ) : invites.isError ? (
-        <ErrorState
-          title="Invitations could not be loaded"
-          error={invites.error}
-          onRetry={() => void invites.refetch()}
-        />
-      ) : (
-        <SettingsGroup title="Invitations" id="invitations">
-          {invites.data.length === 0 ? (
-            <SettingsRow kind="plain" muted label="No invitations yet." />
+          {invites.isPending ? (
+            <LoadingBlock label="Loading invitations">
+              <Skeleton height="3rem" />
+            </LoadingBlock>
+          ) : invites.isError ? (
+            <ErrorState
+              title="Invitations could not be loaded"
+              error={invites.error}
+              onRetry={() => void invites.refetch()}
+            />
           ) : (
-            invites.data.map((invite) => {
-              const state = inviteState(invite, now);
-              return (
-                <SettingsRow
-                  key={invite.id}
-                  kind="plain"
-                  label={invite.email ?? "Anyone with the link"}
-                  detail={
-                    state === "used"
-                      ? `Used ${format.dateTime(invite.usedAt ?? invite.createdAt)}${invite.usedByEmail === null ? "" : ` by ${invite.usedByEmail}`}`
-                      : `Created ${format.dateTime(invite.createdAt)} · ${state === "open" ? "expires" : "expired"} ${format.dateTime(invite.expiresAt)}`
-                  }
-                  value={inviteLabels[state]}
-                  end={
-                    state === "open" ? (
-                      <Button
-                        variant="ghost"
-                        icon="trash"
-                        busy={revoke.isPending && revoke.variables === invite.id}
-                        aria-label={`Revoke the invitation for ${invite.email ?? "anyone"}`}
-                        onClick={() =>
-                          revoke.mutate(invite.id, {
-                            onSuccess: () => announce("Invitation revoked."),
-                          })
-                        }
-                      >
-                        Revoke
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              );
-            })
+            <SettingsGroup title="Invitations" id="invitations">
+              {invites.data.length === 0 ? (
+                <SettingsRow kind="plain" muted label="No invitations yet." />
+              ) : (
+                invites.data.map((invite) => {
+                  const state = inviteState(invite, now);
+                  return (
+                    <SettingsRow
+                      key={invite.id}
+                      kind="plain"
+                      label={invite.email ?? "Anyone with the link"}
+                      detail={
+                        state === "used"
+                          ? `Used ${format.dateTime(invite.usedAt ?? invite.createdAt)}${invite.usedByEmail === null ? "" : ` by ${invite.usedByEmail}`}`
+                          : `Created ${format.dateTime(invite.createdAt)} · ${state === "open" ? "expires" : "expired"} ${format.dateTime(invite.expiresAt)}`
+                      }
+                      value={inviteLabels[state]}
+                      end={
+                        state === "open" ? (
+                          <Button
+                            variant="ghost"
+                            icon="trash"
+                            busy={revoke.isPending && revoke.variables === invite.id}
+                            aria-label={`Revoke the invitation for ${invite.email ?? "anyone"}`}
+                            onClick={() =>
+                              revoke.mutate(invite.id, {
+                                onSuccess: () => announce("Invitation revoked."),
+                              })
+                            }
+                          >
+                            Revoke
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  );
+                })
+              )}
+            </SettingsGroup>
           )}
-        </SettingsGroup>
-      )}
+        </>
+      ) : null}
 
       {users.isPending ? (
         <LoadingBlock label="Loading accounts">

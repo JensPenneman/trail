@@ -2,6 +2,7 @@ import { Link, useMatch } from "react-router";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/iconPaths";
 import { PlainList } from "../ui/PlainList";
+import { type FeatureGroup, isServed } from "./availability";
 import "./PrimaryNav.css";
 
 interface NavItem {
@@ -10,6 +11,8 @@ interface NavItem {
   match: { path: string; end: boolean };
   label: string;
   icon: IconName;
+  /** The feature the item leads to; without it the item is always shown. */
+  feature?: FeatureGroup;
 }
 
 const items: readonly NavItem[] = [
@@ -19,6 +22,7 @@ const items: readonly NavItem[] = [
     match: { path: "/insights", end: false },
     label: "Insights",
     icon: "insights",
+    feature: "insights",
   },
   // The list of Settings on phones; beside it, wide screens open its first page. The devices
   // live there too (Settings › Devices).
@@ -50,11 +54,13 @@ export function PrimaryNav() {
   return (
     <nav className="primary-nav" aria-label="Main">
       <PlainList className="primary-nav__list">
-        {items.map((item) => (
-          <li key={item.to}>
-            <PrimaryNavLink item={item} />
-          </li>
-        ))}
+        {items
+          .filter((item) => item.feature === undefined || isServed(item.feature))
+          .map((item) => (
+            <li key={item.to}>
+              <PrimaryNavLink item={item} />
+            </li>
+          ))}
       </PlainList>
     </nav>
   );
