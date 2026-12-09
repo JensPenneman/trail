@@ -71,6 +71,21 @@ describe('the sign-in with a passkey', () => {
     expect(JSON.parse(listed.text).passkeys[0].lastUsedAt).toEqual(expect.any(String));
   });
 
+  test('a passkey sign-in in a browser with a password session ends that session: the new cookie answers Ada, the old one 401', async () => {
+    const s = await passkeyDeployment();
+    const older = await passwordCookie(s);
+    const { authenticator, userHandle } = await addPasskey(s, older);
+    const answer = await signInWithPasskey(s, authenticator, userHandle, undefined, older);
+    expect(answer.status).toBe(200);
+    const fresh = cookieOf(answer);
+    expect(fresh).not.toBe(older);
+    const current = await request(s, 'GET', '/api/auth/session', { cookie: fresh });
+    expect(current.status).toBe(200);
+    expect(JSON.parse(current.text).user.id).toBe(ada.personId);
+    const stale = await request(s, 'GET', '/api/auth/session', { cookie: older });
+    expect(stale.status).toBe(401);
+  });
+
   test('a sign-in refused on its origin, its challenge, its counter, or its credential writes nothing and signs in no one', async () => {
     const s = await passkeyDeployment();
     const cookie = await passwordCookie(s);

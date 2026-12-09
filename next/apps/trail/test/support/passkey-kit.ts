@@ -70,14 +70,18 @@ export async function addPasskey(s: Deployed, cookie: string, aaguid?: Buffer) {
   return { answer, authenticator, userHandle: options.user.id, challenge: options.challenge };
 }
 
-/** A sign-in with a passkey: the start, then the finish with the authenticator's assertion (counter as named, else the next). */
+/** A sign-in with a passkey: the start, then the finish with the authenticator's assertion (counter as named, else the next). A browser's own cookie, when one is given, goes with both requests. */
 export async function signInWithPasskey(
   s: Deployed,
   authenticator: ReturnType<typeof softwareAuthenticator>,
   userHandle: string,
   counter?: number,
+  cookie?: string,
 ) {
-  const started = await request(s, 'POST', '/api/auth/start', { body: { email: ada.email } });
+  const started = await request(s, 'POST', '/api/auth/start', {
+    body: { email: ada.email },
+    ...(cookie === undefined ? {} : { cookie }),
+  });
   const { ceremonyId, options } = JSON.parse(started.text) as {
     ceremonyId: string;
     options: { challenge: string; rpId: string };
@@ -88,5 +92,8 @@ export async function signInWithPasskey(
     userHandle,
     ...(counter === undefined ? {} : { counter }),
   });
-  return request(s, 'POST', '/api/auth/finish', { body: { ceremonyId, response } });
+  return request(s, 'POST', '/api/auth/finish', {
+    body: { ceremonyId, response },
+    ...(cookie === undefined ? {} : { cookie }),
+  });
 }
