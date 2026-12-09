@@ -357,10 +357,7 @@ export const settingsNodes = [
     description: "Connect an agent to Trail's MCP server, so it can plan around where you are.",
     keywords: ["model context protocol", "agent", "tools", "connect"],
     adminOnly: false,
-    rows: [
-      { label: "Create an Agent token", keywords: ["agent template"] },
-      { label: "Server address", anchor: "connect", keywords: ["mcp url", "authorization"] },
-    ],
+    rows: [{ label: "Server address", anchor: "connect", keywords: ["mcp url", "authorization"] }],
   },
   {
     kind: "external",

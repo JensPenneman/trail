@@ -1,4 +1,4 @@
-import { type ApiToken, apiTokenRetentionDays } from "@trail/contracts/apiToken";
+import type { ApiKey } from "@trail/contracts/apiKey";
 import { useRevokeApiToken } from "../../queries/useRevokeApiToken";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -6,7 +6,7 @@ import { ErrorState } from "../../ui/ErrorState";
 import { useAnnounce } from "../../ui/useAnnounce";
 
 interface RevokeApiTokenDialogProps {
-  token: ApiToken | null;
+  token: ApiKey | null;
   onClose: () => void;
 }
 
@@ -27,7 +27,7 @@ export function RevokeApiTokenDialog({ token, onClose }: RevokeApiTokenDialogPro
     >
       <p>
         Whatever uses it loses access at once, and that cannot be undone. The token stays in the
-        list as revoked for {apiTokenRetentionDays} days.
+        list as revoked.
       </p>
       {revoke.isError ? (
         <ErrorState title="The token was not revoked" error={revoke.error} />

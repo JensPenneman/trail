@@ -22,7 +22,7 @@ const configuration = (address: string) =>
 
 /**
  * Settings › MCP: how to connect an agent to this server's MCP endpoint
- * (docs/mcp.md) — a token from the Agent template, the address, the header —
+ * (docs/mcp.md) — a token for the agent, the address, the header —
  * with a shortcut to that token.
  */
 export function McpPage() {
@@ -32,13 +32,13 @@ export function McpPage() {
     <SettingsPage page="mcp">
       <SettingsGroup
         title="1. A token for the agent"
-        footer="Every read permission, and telling Trail how you travel now. Leave out what the agent does not need, limit it to some devices, and give it an expiry."
+        footer="It reads your data and changes nothing. Give it an expiry, and revoke it when the agent no longer needs it."
       >
         <SettingsRow
           kind="action"
           icon="plus"
           tone="pink"
-          label="Create an Agent token"
+          label="Create token"
           onClick={() => setCreating(true)}
         />
       </SettingsGroup>
@@ -75,7 +75,7 @@ export function McpPage() {
           detail="Roll or revoke the agent's token"
         />
       </SettingsGroup>
-      <CreateApiTokenDialog open={creating} onClose={() => setCreating(false)} template="agent" />
+      <CreateApiTokenDialog open={creating} onClose={() => setCreating(false)} />
     </SettingsPage>
   );
 }

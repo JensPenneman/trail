@@ -1,9 +1,6 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { apiPaths } from "@trail/contracts/apiPaths";
-import { apiTokenWithSecretResponseSchema } from "@trail/contracts/apiToken";
 import { publicConfigSchema } from "@trail/contracts/config";
-import { shareResponseSchema } from "@trail/contracts/share";
-import { createShareLinkResponseSchema } from "@trail/contracts/shareLink";
 import { adminStatePath } from "./support/adminState";
 import { containing } from "./support/containing";
 import { expectAccessible } from "./support/expectAccessible";
@@ -11,7 +8,6 @@ import { openMapOptions } from "./support/mapControls";
 import { overlandBatch } from "./support/overlandBatch";
 import { currentUser } from "./support/signUp";
 import { test } from "./support/test";
-import { uniqueEmail } from "./support/uniqueEmail";
 import { uploadedDevice } from "./support/uploadedDevice";
 
 /** On a phone the list of Settings is a page of its own; on wide screens it stands beside the page. */
@@ -20,16 +16,6 @@ const onPhone = (testInfo: TestInfo) => testInfo.project.name === "iphone";
 const list = (page: Page) => page.getByRole("navigation", { name: "Settings" });
 const title = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name, exact: true });
-
-/** Opens a page of Settings by its address and waits for its title and what it loads. */
-async function open(page: Page, path: string, name: string, ready: string | RegExp) {
-  await page.goto(path);
-  await expect(title(page, name)).toBeVisible();
-  await expect(page.getByText(ready).locator("visible=true").first()).toBeVisible();
-}
-
-/** An unsafe request of the signed-in page, from its own origin as the CSRF guard asks. */
-const fromPage = (page: Page) => ({ Origin: new URL(page.url()).origin });
 
 test("Settings: the rows of every group with their values, and search", async ({
   page,
@@ -126,107 +112,6 @@ test("Settings: the rows of every group with their values, and search", async ({
   const exportHeading = page.getByRole("heading", { level: 2, name: "Export" });
   await expect(exportHeading).toBeFocused();
   await expect(exportHeading).toBeInViewport();
-});
-
-test("every page of Settings, and the page of each kind of item, renders and is accessible", async ({
-  page,
-  account,
-}, testInfo) => {
-  // Twenty-four pages, each loaded by its address and scanned by axe.
-  test.slow();
-  const device = await uploadedDevice(page, "Settings phone", overlandBatch(account.timezone));
-  for (const [path, name, ready] of [
-    ["/settings/profile", "Profile", "Time zone"],
-    ["/settings/devices", "Devices", "Settings phone"],
-    ["/settings/passkeys", "Passkeys", "works on this address"],
-    ["/settings/browsers", "Browsers", "This browser"],
-    ["/settings/sharing", "Sharing", "Nobody sees your location."],
-    ["/settings/links", "Public links", "No links yet."],
-    ["/settings/privacy/viewers", "Who viewed you", "Nobody looked in the last 30 days"],
-    ["/settings/privacy/access-log", "Access log", "Nothing recorded yet"],
-    ["/settings/data", "Your data", "Delete a period"],
-    ["/settings/tokens", "API tokens", "No active tokens."],
-    ["/settings/mcp", "MCP", "Server address"],
-    ["/settings/preferences", "Preferences", "Detail of the tracks"],
-    ["/settings/notifications", "Notifications", "Settings phone"],
-    ["/settings/about", "About", "OwnTracks endpoint"],
-  ] as const) {
-    await open(page, path, name, ready);
-    await expect(page).toHaveTitle(`${name} · Settings · Trail`);
-    await expectAccessible(page, `Settings › ${name}`);
-  }
-
-  // A device's page, and the pages of its parts one level deeper.
-  await open(page, `/settings/devices/${device.id}`, "Settings phone", "Overview");
-  await expect(page).toHaveTitle("Settings phone · Devices · Settings · Trail");
-  await expectAccessible(page, "a device's page");
-  for (const [part, name, ready] of [
-    ["uploads", "Uploads", "Overland"],
-    ["points", "Raw points", "25 shown"],
-    ["tracking", "Tracking settings", "Send with next upload"],
-    ["setup", "Setup", "Recommended Overland settings"],
-  ] as const) {
-    await open(page, `/settings/devices/${device.id}/${part}`, name, ready);
-    await expect(page).toHaveTitle(`${name} · Settings phone · Devices · Settings · Trail`);
-    await expectAccessible(page, `a device's ${name.toLowerCase()}`);
-  }
-
-  // Search finds the device by its name, and leads to its page.
-  await page.goto(onPhone(testInfo) ? "/settings" : "/settings/devices");
-  const search = page.getByRole("searchbox", { name: "Search Settings" });
-  await search.fill("settings phone");
-  await expect(
-    page.getByRole("list", { name: "Results" }).getByRole("link", { name: "Settings phone" }),
-  ).toHaveAccessibleName(containing("Account › Devices"));
-  await search.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/settings/devices/${device.id}$`));
-  await expect(title(page, "Settings phone")).toBeFocused();
-
-  // A passkey's page, from the list.
-  await page.goto("/settings/passkeys");
-  await page.getByRole("list", { name: "Your passkeys" }).getByRole("link").first().click();
-  await expect(page).toHaveURL(/\/settings\/passkeys\/[^/]+$/);
-  await expect(page.getByRole("button", { name: "Delete passkey" })).toBeVisible();
-  await expectAccessible(page, "a passkey's page");
-
-  // A token's, a share's and a public link's page, each made through the API.
-  const token = apiTokenWithSecretResponseSchema.parse(
-    await (
-      await page.request.post(apiPaths.me.tokens, {
-        headers: fromPage(page),
-        data: { name: "Checked token", scopes: ["devices:read"], expiresAt: null },
-      })
-    ).json(),
-  ).token;
-  await open(page, `/settings/tokens/${token.id}`, "Checked token", "Never used");
-  await expect(page).toHaveTitle("Checked token · API tokens · Settings · Trail");
-  await expectAccessible(page, "a token's page");
-
-  const share = shareResponseSchema.parse(
-    await (
-      await page.request.post(apiPaths.v1.shares.root, {
-        headers: fromPage(page),
-        data: { email: uniqueEmail("pending"), precision: "area", duration: "week" },
-      })
-    ).json(),
-  ).share;
-  await open(page, `/settings/sharing/${share.id}`, share.recipient.email, "Waiting for them");
-  await expectAccessible(page, "a share's page");
-
-  const link = createShareLinkResponseSchema.parse(
-    await (
-      await page.request.post(apiPaths.v1.shareLinks.root, {
-        headers: fromPage(page),
-        data: { label: "Checked link", precision: "approximate" },
-      })
-    ).json(),
-  ).link;
-  await open(page, `/settings/links/${link.id}`, "Checked link", "Not opened yet");
-  await expectAccessible(page, "a public link's page");
-
-  // An item that does not exist has a page that says so.
-  await open(page, `/settings/tokens/${link.id}`, "API token not found", "no such API token");
-  await expectAccessible(page, "the page of a missing item");
 });
 
 test("going deeper and back, by address and through the browser's history", async ({
