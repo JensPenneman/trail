@@ -7,12 +7,6 @@ import type { PostgresServer } from './server.ts';
 /** What compose writes `$` as in a file it prints: the script of the dump service, as the container runs it. */
 const unescaped = (text: string) => text.replaceAll('$$', '$');
 
-/** A volume of the lane (labelled, so that the end of the run removes it). */
-export async function makeVolume(owner: number, name: string) {
-  await docker(['volume', 'create', ...labelArguments(owner), name]);
-  return name;
-}
-
 /** What a dump step is run with: the database, further variables, shell text that runs first, and (for a service that must restart) its restart policy. */
 interface DumpOptions {
   readonly database?: string;
@@ -110,6 +104,12 @@ export async function startDaily(
   });
   await docker(['start', created]);
   return created;
+}
+
+/** A volume of the lane (labelled, so that the end of the run removes it). */
+export async function makeVolume(owner: number, name: string) {
+  await docker(['volume', 'create', ...labelArguments(owner), name]);
+  return name;
 }
 
 /** Runs shell text in a container of `image` with the volume `volume` at /v (read only unless `write`); answers what it printed. */
