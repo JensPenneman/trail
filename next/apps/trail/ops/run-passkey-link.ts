@@ -1,18 +1,8 @@
 import { codeOf } from './call.ts';
 import { openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
+import { relyingPartyOf } from './relying-party.ts';
 import type { Streams } from './run-setup.ts';
-
-/**
- * The origin of the site, from its settings: the one address the link may name. https, or http only
- * on localhost, as the relying party requires: a one-use token never travels in plain text.
- */
-const originOf = (env: Readonly<Record<string, string | undefined>>) => {
-  const url = URL.parse(env.PUBLIC_URL ?? '');
-  const local = url !== null && url.protocol === 'http:' && url.hostname === 'localhost';
-  if (url === null || (url.protocol !== 'https:' && !local)) throw new Refusal('no_public_url');
-  return url.origin;
-};
 
 /** What the operator's check answers of the person: the id, and the subject when the person has one. */
 interface SignInOf {
@@ -33,8 +23,9 @@ interface IssuedLink {
  * the link go to a subject that already holds a passkey. A person without one gets a subject drawn
  * by the framework, which is stored on the person before the link is printed: a store that fails
  * prints nothing. Prints the link and its expiry to the terminal only, once. Refuses before any
- * call unless standard output is a terminal, an address is given and PUBLIC_URL has an origin. The
- * error stream gets a code, never the link, the token, an address or a subject.
+ * call unless standard output is a terminal, an address is given and PUBLIC_URL passes the checks of
+ * the relying party (`relyingPartyOf`). The error stream gets a code, never the link, the token, an
+ * address or a subject.
  */
 export async function runPasskeyLink(
   env: Readonly<Record<string, string | undefined>>,
@@ -47,7 +38,7 @@ export async function runPasskeyLink(
   try {
     if (!deps.terminal) throw new Refusal('not_a_terminal');
     if (address === undefined || address === '') throw new Refusal('no_address');
-    const origin = originOf(env);
+    const origin = relyingPartyOf(env).origins[0];
     operator = await (deps.open ?? openOperator)(env, 'passkey link');
     const { invoke } = operator;
     const { personId, authSubject } = (await invoke('people.signInOf', {
