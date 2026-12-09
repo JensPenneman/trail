@@ -1,9 +1,9 @@
 # Trail's MCP server
 
-Trail serves the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp` on its own address, so an assistant can read your devices: where they are now, where they have been, and how they travelled. The endpoint is read-only and Streamable HTTP: the assistant sends each request as a `POST` and gets one JSON answer back. No session is kept.
+Trail serves the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp`, under your Trail address, so an assistant can read your devices: where they are now, where they have been, and how they travelled. The endpoint is read-only and Streamable HTTP: the assistant sends each request as a `POST`. No session is kept.
 
 - **Address:** `https://<your Trail address>/mcp`. **Settings › MCP** shows it, ready to copy.
-- **Transport:** Streamable HTTP, stateless, protocol revisions 2025-11-25 (its `initialize` handshake) and 2026-07-28. `GET` and `DELETE` on `/mcp` answer `405`.
+- **Transport:** Streamable HTTP, stateless, in two forms by protocol revision (see [Protocol revisions](#protocol-revisions)). `GET` and `DELETE` on `/mcp` answer `405`.
 - **Sign-in:** an API key in the `Authorization` header. There is no sign-in flow and no OAuth.
 
 ## The key
@@ -14,7 +14,7 @@ In **Settings › API tokens**, press **Create token** and fill in the form:
 2. **Permission:** `read`, shown as a fact. It cannot be changed.
 3. **Expires:** "In 30 days" (the default), "In 90 days", "In 1 year", or "On a date of your choice". A chosen date is the last day the key works, at most a year ahead.
 
-The key starts with `kwk_`. Trail shows it once, in the dialog that makes it, so copy it before closing the dialog. Afterwards the token's page shows only its last four characters.
+The key starts with `kwk_`. Trail shows it once, in the dialog that makes it, so copy it before closing the dialog. Afterwards the token's page shows only `kwk_…` and four characters of the key.
 
 To cut the assistant off, open the token in **Settings › API tokens** and press **Revoke token**. A revoked key is refused at its next call. A key whose expiry has passed is refused the same way.
 
@@ -39,6 +39,13 @@ A generic client configuration, with a placeholder address and key to replace:
   }
 }
 ```
+
+## Protocol revisions
+
+The endpoint serves the protocol in two forms. A client uses the one its revision belongs to:
+
+- **2026-07-28.** The request names the revision in its `_meta`, under `io.modelcontextprotocol/protocolVersion`. An `MCP-Protocol-Version` header, if the client sends one, must name the same revision. The answer is one JSON object (`application/json`). No `Accept` rule applies.
+- **2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 and 2024-10-07.** The client negotiates one of these with `initialize`; a revision it asks for that is not in this list is answered with 2025-11-25. The answer is an event stream (`text/event-stream`) that carries the result and ends. The client must send `Accept: application/json, text/event-stream`; a call whose `Accept` lacks either type is answered `406`.
 
 ## Tools
 
@@ -87,7 +94,8 @@ Input: `from`, `to`, and `device`, optional. Without `device`, every device is c
 Refused before the protocol, with an HTTP error:
 
 - `401`: no key, a key in the query string, a session cookie alone, or a key that is unknown, revoked or expired. The answer to a call with no key carries `WWW-Authenticate: Bearer realm="trail"`.
-- `403`: an `Origin` that is neither one of the origins the dashboard runs at nor listed in `MCP_ALLOWED_ORIGINS`.
+- `403`: an `Origin` that is neither `PUBLIC_URL` nor one of `ADDITIONAL_ORIGINS`, the origins the dashboard runs at. A call with no `Origin` header is not checked this way.
+- `404`: a `POST` to a path below `/mcp`, such as `/mcp/x`.
 - `405`: any method but `POST`, with `Allow: POST`.
 - `415`: a body that is not `application/json`, a `Content-Encoding` other than identity, or a body that is not JSON.
 - `413`: a body over 64 KiB.
@@ -95,7 +103,7 @@ Refused before the protocol, with an HTTP error:
 - `429`: over 60 calls in the minute.
 - `500`: an internal failure, answered with a generic message.
 
-Refused by the protocol, with `400` and a JSON-RPC error whose `id` is null:
+Refused before the protocol, with `400` and a JSON-RPC error whose `id` is null:
 
 - `-32600`: the request names no method.
 - `-32601`: a method that is not served. Only `initialize`, `notifications/initialized`, `notifications/cancelled`, `ping`, `server/discover`, `tools/list` and `tools/call` are.
