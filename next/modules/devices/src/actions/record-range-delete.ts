@@ -4,10 +4,10 @@ import { devicesBase } from '../base.ts';
 import { cacheAfterRangeDelete, type RangeReadings } from '../lib/cache-after-range-delete.ts';
 
 /**
- * Takes a range delete into its device (called by the delete, as the system, after the unit that
- * deleted the rows): the points it removed come off the total (never below zero), and a cached
- * position or battery whose time lies in the range takes the readings the delete found left, or
- * none. A device that is gone is left alone.
+ * Takes a range delete into its device (invoked by the delete, as the system: a sync invoke that runs
+ * after the delete's events, in a savepoint of the same unit): the points it removed come off the
+ * total (never below zero), and a cached position or battery whose time lies in the range takes the
+ * readings the delete found left, or none. A device that is gone is left alone.
  */
 export const recordRangeDelete = defineCommand(devicesBase, {
   input: shape({

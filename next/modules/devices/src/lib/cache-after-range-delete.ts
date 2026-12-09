@@ -12,8 +12,8 @@ export interface RangeReadings {
 
 /**
  * The cache text after the records of `[fromMs, toMs)` are deleted: a position or battery whose time
- * lies in that span takes the reading given (none when there is none left); the others and the trip
- * in progress stay as they are.
+ * lies in that span takes the reading given (none when there is none left); a trip in progress whose
+ * start lies in that span is dropped; the others stay as they are.
  */
 export function cacheAfterRangeDelete(
   text: string | undefined,
@@ -25,9 +25,11 @@ export function cacheAfterRangeDelete(
     member != null &&
     Date.parse(member.recordedAt) >= span.fromMs &&
     Date.parse(member.recordedAt) < span.toMs;
+  const startedAt = (cached.liveTrip as { startedAt?: unknown } | null | undefined)?.startedAt;
+  const tripInSpan = typeof startedAt === 'string' && inSpan({ recordedAt: startedAt });
   return JSON.stringify({
     lastLocation: inSpan(cached.lastLocation) ? readings.position : (cached.lastLocation ?? null),
     battery: inSpan(cached.battery) ? readings.battery : (cached.battery ?? null),
-    liveTrip: cached.liveTrip ?? null,
+    liveTrip: tripInSpan ? null : (cached.liveTrip ?? null),
   });
 }
