@@ -755,6 +755,21 @@ describe("the summary in a zone with half hours", () => {
 describe("retention", () => {
   it("prunes hours older than DATA_ACCESS_RETENTION_DAYS and keeps the rest", async () => {
     await t.ctx.dataAccess.flush();
+    // The prune works on the whole table: this case empties it and keeps only its own rows,
+    // dated from the present, so no row an earlier case left behind can change its counts.
+    await t.ctx.db.execute(sql`DELETE FROM data_access_events`);
+    const own = (action: string, at: Date): AccessRecord => ({
+      ownerUserId: owner.id,
+      channel: "web",
+      actor: { kind: "owner", sessionId: owner.sessionId, label: "Firefox on Mac" },
+      action,
+      access: "read",
+      resource: {},
+      status: 200,
+      at,
+    });
+    // Forty days old: outside a retention of 30 days, inside one of 365. And a recent one.
+    await seed([own("dashboard.visits", ago(40 * 24)), own("dashboard.tracks", ago(2))]);
     const count = async () =>
       Number(
         (await t.ctx.db.execute(sql`SELECT count(*)::int AS n FROM data_access_events`)).rows[0]?.[
