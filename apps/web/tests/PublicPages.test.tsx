@@ -89,6 +89,18 @@ describe("public pages", () => {
     expect(calls.some((call) => call.url?.includes(passkeyToken))).toBe(false);
   });
 
+  it("shows a passkey answer on the invite address as an invalid link, with no navigation", async () => {
+    const { calls } = mockApi({
+      [`GET /api/auth/link/${token}`]: { status: 200, body: linkAccount },
+    });
+    renderPage(<InvitePage />, { path: "/invite/:token", url: `/invite/${token}` });
+    expect(await screen.findByText("This link can’t be used")).toBeInTheDocument();
+    expect(screen.queryByText("Elsewhere")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create account with a passkey" })).toBeNull();
+    expect(window.location.href).not.toContain(token);
+    expect(calls).toHaveLength(1);
+  });
+
   it("asks nothing for a link without a fragment and says it can't be used", async () => {
     window.history.replaceState(null, "", "/link");
     const { calls } = mockApi({});
