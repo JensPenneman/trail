@@ -221,7 +221,7 @@ describe('the sign-in with a passkey', () => {
     expect(logged).not.toContain(response.response.signature);
   });
 
-  test('a finish with an attestation answers 503, as the link is not back yet', async () => {
+  test('an attestation of a sign-in ceremony is no link: the link finish refuses it as ceremony_expired, with no cookie', async () => {
     const s = await passkeyDeployment();
     const cookie = await passwordCookie(s);
     const { answer } = await addPasskey(s, cookie);
@@ -234,7 +234,8 @@ describe('the sign-in with a passkey', () => {
     const refused = await request(s, 'POST', '/api/auth/finish', {
       body: { ceremonyId: begun.ceremonyId, response: registration },
     });
-    expect(refused.status).toBe(503);
+    expect(refused.status).toBe(400);
+    expect(JSON.parse(refused.text).error.code).toBe('ceremony_expired');
     expect(refused.cookies).toEqual([]);
   });
 });
