@@ -76,6 +76,25 @@ test("nothing scrolls sideways on a 320 px wide screen", async ({ page, account 
   expect(await overflow(page), "OwnTracks' setup for Android").toBe(0);
 });
 
+test("the header fits a 320 px wide screen while the live stream is not open", async ({
+  page,
+  account,
+}) => {
+  // The stream is held back: the connection pill keeps its "Connecting" text and the freshness
+  // line stays on screen, the widest state of the header.
+  const isStream = (url: URL) => url.pathname === "/api/events";
+  await page.route(isStream, () => {});
+  await page.goto("/settings");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Settings", exact: true }),
+  ).toBeVisible();
+  // Signed in as the account the fixture made: its name is in the header, on every width.
+  await expect(page.getByText(account.displayName, { exact: true }).first()).toBeAttached();
+  await expect(page.getByText("Connecting", { exact: true }).locator("visible=true")).toBeVisible();
+  await expect(page.getByText(/^Updated /).locator("visible=true")).toBeVisible();
+  expect(await overflow(page), "the header with the live stream not open").toBe(0);
+});
+
 test("the People page with someone who shares fits a 320 px wide screen", async ({
   page,
   account,
