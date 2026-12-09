@@ -124,6 +124,7 @@ export function mcpTools(deps: ToolDeps) {
         const byId = new Map(devices.map((one) => [one.id, one]));
         const found: { at: number; item: NonNullable<ReturnType<typeof timelineItemOf>> }[] = [];
         let pending = false;
+        let cut = false;
         for (let i = 0; i < chosen.length; i += mcpLimits.timelineDevices) {
           const group = chosen.slice(i, i + mcpLimits.timelineDevices);
           const answer = (await invoke('processing.timeline', {
@@ -133,7 +134,9 @@ export function mcpTools(deps: ToolDeps) {
             limit: mcpLimits.maxItems + 1,
           })) as { items: string; pending: boolean };
           pending = pending || answer.pending;
-          for (const segment of JSON.parse(answer.items) as Segment[]) {
+          const segments = JSON.parse(answer.items) as Segment[];
+          if (segments.length > mcpLimits.maxItems) cut = true;
+          for (const segment of segments) {
             const owner = byId.get(segment.deviceId);
             const item = owner === undefined ? null : timelineItemOf(segment, owner, zone);
             if (item === null) continue;
@@ -147,7 +150,7 @@ export function mcpTools(deps: ToolDeps) {
             to: localTime(end, zone),
             items: found.slice(0, mcpLimits.maxItems).map((one) => one.item),
             pending,
-            truncated: found.length > mcpLimits.maxItems,
+            truncated: cut || found.length > mcpLimits.maxItems,
           },
           line: `${Math.min(found.length, mcpLimits.maxItems)} stops and moves.`,
         };

@@ -191,6 +191,41 @@ describe('the four tools through the library client', () => {
     expect(parsed.truncated).toBe(true);
     await client.close();
   });
+  test('a timeline cut by its own limit is truncated, though items were left out', async () => {
+    // 501 segments come back, the action's limit reached; two stops without a centre are left out.
+    const many = Array.from({ length: 501 }, (_, i) => {
+      const startedAt = new Date(Date.parse('2026-12-04T08:00:00Z') + i * 60_000).toISOString();
+      const endedAt = new Date(Date.parse(startedAt) + 60_000).toISOString();
+      const stop = i < 2;
+      return {
+        id: `x${i}`,
+        deviceId,
+        kind: stop ? 'stop' : 'move',
+        startedAt,
+        endedAt,
+        durationS: 60,
+        distanceM: stop ? 0 : 100,
+        mode: stop ? null : 'walking',
+        modeInferred: stop ? null : 'walking',
+        modeUser: null,
+        needsReview: false,
+        confidence: stop ? null : 0.9,
+        averageSpeed: stop ? null : 5,
+        centroid: null,
+      };
+    });
+    const { client } = await connected(defaultDevices, {
+      'processing.timeline': () => ({ items: JSON.stringify(many), pending: false }),
+    });
+    const result = await client.callTool({
+      name: 'get_timeline',
+      arguments: { from: '2026-12-04T00:00:00+01:00', to: '2026-12-05T00:00:00+01:00' },
+    });
+    const parsed = getTimelineOutputSchema.parse(result.structuredContent);
+    expect(parsed.items).toHaveLength(499);
+    expect(parsed.truncated).toBe(true);
+    await client.close();
+  });
   test('a device name is cut to 80 code points and holds no control or bidi mark', async () => {
     // A bidi override and a bell are dropped, a line break becomes a space; then the 80-code-point cut.
     const name = `a\u202Eb\u0007c\nd${'é'.repeat(100)}`;
