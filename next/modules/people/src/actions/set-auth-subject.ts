@@ -15,6 +15,7 @@ export const setAuthSubject = defineCommand(peopleBase, {
   }),
   errors: [noPerson, subjectConflict],
   execution: 'sync',
+  isolation: 'serializable',
   principal: 'operator',
   *decide(input, ctx) {
     const person = yield* ctx.load.people.person.byId(input.personId);
