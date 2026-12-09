@@ -3,6 +3,7 @@ import { ApiError } from './api-error.ts';
 import { adminUsersRoute } from './executors/admin-users-route.ts';
 import { deviceRoutes } from './executors/device-routes.ts';
 import { eventsRoute } from './executors/events-route.ts';
+import { exportRoute } from './executors/export-route.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
 import { passkeyLinkRoutes } from './executors/passkey-link-route.ts';
@@ -36,7 +37,6 @@ const later = [
   'PATCH /api/me/tokens/:id',
   'POST /api/me/tokens/:id/roll',
   'POST /api/admin/invites',
-  'GET /api/export',
   'GET /api/heatmap',
   'GET /api/v1/openapi.json',
   'GET /api/v1/me',
@@ -94,6 +94,7 @@ export const chainRoutes = (deps: {
     ...passkeyRegisterRoutes,
     ...passkeyManageRoutes,
     ['GET /api/events', eventsRoute(deps.clock)],
+    ['GET /api/export', exportRoute],
     ['GET /api/auth/session', profileRoute],
     ['POST /api/auth/password/login', loginRoute],
     ['POST /api/auth/password/reset', resetRoute],
