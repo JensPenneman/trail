@@ -16,6 +16,16 @@ import { LoadingBlock } from "../../ui/LoadingBlock";
 import { Skeleton } from "../../ui/Skeleton";
 import "../login/LoginPage.css";
 
+/** Takes the fragment out of the address bar and its history entry, keeping the path and the query. */
+function clearFragment() {
+  if (window.location.hash !== "")
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
+}
+
 /** The token of a link: the address's fragment (`/link#<token>`), which browsers never send to a server. */
 function tokenOf(hash: string): string {
   return hash.startsWith("#") ? hash.slice(1) : hash;
@@ -41,7 +51,10 @@ export function LinkPage() {
   }, []);
   useEffect(() => {
     const onHashChange = () => {
-      if (busy.current) return;
+      if (busy.current) {
+        clearFragment();
+        return;
+      }
       // The check of the earlier token is cached with no token in its key; drop it so the new one is asked.
       queryClient.removeQueries({ queryKey: queryKeys.linkCheck });
       setArrival((count) => count + 1);
@@ -54,14 +67,7 @@ export function LinkPage() {
 
 function LinkFlow({ setBusy }: { setBusy: (value: boolean) => void }) {
   const [token] = useState(() => tokenOf(window.location.hash));
-  useLayoutEffect(() => {
-    if (window.location.hash !== "")
-      window.history.replaceState(
-        window.history.state,
-        "",
-        window.location.pathname + window.location.search,
-      );
-  }, []);
+  useLayoutEffect(clearFragment, []);
   const check = useLinkCheck(token);
   const { isFetching: checking } = check;
   useEffect(() => {
