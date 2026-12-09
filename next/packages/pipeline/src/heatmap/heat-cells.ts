@@ -79,3 +79,30 @@ export function applyCellDeltas(
 export function heatCellsText(cells: readonly HeatCellEntry[]): string {
   return JSON.stringify([...cells].sort(compareCells));
 }
+
+/** Whether a value is a whole number, not below zero, that JSON can hold exactly. */
+const wholeCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+/**
+ * The cells of a stored row (written by `heatCellsText`). Refuses a text the writer cannot have
+ * written: not an array of `[x, y, count]` rows with whole numbers, or rows not strictly sorted by
+ * x, then y.
+ */
+export function heatCellsFromText(text: string): HeatCellEntry[] {
+  const parsed: unknown = JSON.parse(text);
+  if (!Array.isArray(parsed)) throw new RangeError('A heat cell row is not an array');
+  const cells: HeatCellEntry[] = [];
+  for (const row of parsed) {
+    if (!Array.isArray(row) || row.length !== 3 || !row.every(wholeCount)) {
+      throw new RangeError('A heat cell is not a row of whole numbers [x, y, count]');
+    }
+    const cell = row as [number, number, number];
+    const previous = cells[cells.length - 1];
+    if (previous !== undefined && compareCells(previous, cell) >= 0) {
+      throw new RangeError('The heat cells of a row are not sorted by x, then y');
+    }
+    cells.push(cell);
+  }
+  return cells;
+}

@@ -45,11 +45,6 @@ export function utcDay(hour: number): string {
   return new Date(hour * 1000).toISOString().slice(0, 10);
 }
 
-/** The UTC hour of an hour start, two digits: `00` to `23`. */
-export function utcHourText(hour: number): string {
-  return new Date(hour * 1000).toISOString().slice(11, 13);
-}
-
 /** The stored key of a day's rows: `p:YYYY-MM-DD` or `m:YYYY-MM-DD`. */
 export function heatDayKey(part: HeatPart, day: string): string {
   return `${part}:${day}`;
@@ -123,6 +118,9 @@ export function moveEntries(
   let previous: { index: number; point: AveragedPoint } | undefined;
   for (const [index, point] of averaged.entries()) {
     if (!point.kept) continue;
+    if (previous !== undefined && point.t < previous.point.t) {
+      throw new RangeError('Kept points are not in ascending time order');
+    }
     const from = previous;
     previous = { index, point };
     if (from === undefined) continue;
@@ -175,29 +173,69 @@ function toHours<E extends PointEntry>(sums: Map<number, Map<string, E>>): HourE
   return hours;
 }
 
+/** The hours of a UTC day: the array of 24 has the entries of the hour at its index. */
+const hoursPerDay = 24;
+
 /**
- * The stored text of the rows of one UTC day: a JSON object keyed by the
- * two-digit hour, hours ascending, entries sorted, hours without entries absent.
- * Equal hours give equal text.
+ * The stored text of the rows of one UTC day: a JSON array of 24 arrays, the index being the UTC
+ * hour; each holds that hour's entries sorted by x, then y, then mode name (an hour without
+ * entries holds `[]`). An hour that is not a whole hour of `day` is refused, never left out.
  */
 export function heatDayText<E extends Sortable>(hours: HourEntries<E>, day: string): string {
-  // Built by hand: a JS object would put keys such as "10" before "09".
-  const parts: string[] = [];
-  for (const hour of [...hours.keys()].sort((a, b) => a - b)) {
-    const entries = hours.get(hour) ?? [];
-    if (entries.length === 0 || utcDay(hour) !== day) continue;
-    const key = JSON.stringify(utcHourText(hour));
-    parts.push(`${key}:${JSON.stringify([...entries].sort(compareEntries))}`);
+  const rows: E[][] = Array.from({ length: hoursPerDay }, () => []);
+  for (const [hour, entries] of hours) {
+    if (hour % hourS !== 0 || utcDay(hour) !== day) {
+      throw new RangeError(`An hour of ${utcDay(hour)} is not an hour of ${day}`);
+    }
+    rows[new Date(hour * 1000).getUTCHours()] = [...entries].sort(compareEntries);
   }
-  return `{${parts.join(',')}}`;
+  return JSON.stringify(rows);
 }
 
-/** The hours of a stored day text, by the hour starts of `day`. */
-export function heatDayHours<E>(text: string, day: string): HourEntries<E> {
-  const object = JSON.parse(text) as Record<string, E[]>;
+/** Whether a value is a whole number, not below zero, that JSON can hold exactly. */
+const wholeCount = (value: unknown): boolean =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+/** Whether an entry has the shape its part is written with. */
+function entryFits(part: HeatPart, entry: unknown): boolean {
+  if (!Array.isArray(entry)) return false;
+  if (part === 'p') {
+    return entry.length === 3 && entry.every(wholeCount);
+  }
+  const [x, y, mode, moveS, speedS, maxSpeed] = entry;
+  return (
+    entry.length === 6 &&
+    wholeCount(x) &&
+    wholeCount(y) &&
+    typeof mode === 'string' &&
+    [moveS, speedS, maxSpeed].every((value) => typeof value === 'number' && value >= 0)
+  );
+}
+
+/**
+ * The hours of a stored day text (written by `heatDayText`), by their hour starts. Refuses a text
+ * the writer cannot have written: not 24 arrays, an entry of another shape for the part, or entries
+ * of an hour out of order. Hours without entries are left out.
+ */
+export function heatDayHours<E>(text: string, day: string, part: HeatPart): HourEntries<E> {
+  const dayStart = Date.parse(`${day}T00:00:00Z`) / 1000;
+  const parsed: unknown = JSON.parse(text);
+  if (!Array.isArray(parsed) || parsed.length !== hoursPerDay) {
+    throw new RangeError('A day text is not 24 hours');
+  }
   const hours: HourEntries<E> = new Map();
-  for (const [hourText, entries] of Object.entries(object)) {
-    hours.set(Date.parse(`${day}T${hourText}:00:00Z`) / 1000, [...entries]);
+  for (const [index, row] of parsed.entries()) {
+    if (!Array.isArray(row)) throw new RangeError('An hour of a day text is not an array');
+    let previous: Sortable | undefined;
+    for (const entry of row) {
+      if (!entryFits(part, entry)) throw new RangeError('An entry of a day text has another shape');
+      const current = entry as Sortable;
+      if (previous !== undefined && compareEntries(previous, current) >= 0) {
+        throw new RangeError('The entries of an hour are not sorted');
+      }
+      previous = current;
+    }
+    if (row.length > 0) hours.set(dayStart + index * hourS, row as E[]);
   }
   return hours;
 }

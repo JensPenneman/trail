@@ -6,6 +6,7 @@ import {
   cellDeltas,
   type HeatCellEntry,
   heatCellKey,
+  heatCellsFromText,
   heatCellsText,
 } from '../../src/heatmap/heat-cells.ts';
 import type { PointEntry } from '../../src/heatmap/heat-hours.ts';
@@ -140,5 +141,38 @@ describe('heatCellsText', () => {
     expect(heatCellsText(forward)).toBe('[[1,9,1],[2,1,3]]');
     expect(heatCellsText(backward)).toBe(heatCellsText(forward));
     expect(heatCellsText([])).toBe('[]');
+  });
+});
+
+describe('heatCellsFromText', () => {
+  it('reads back what heatCellsText wrote, and writes it again byte-equal', () => {
+    const text = heatCellsText([
+      [2, 1, 3],
+      [1, 9, 1],
+    ]);
+    expect(heatCellsFromText(text)).toEqual([
+      [1, 9, 1],
+      [2, 1, 3],
+    ]);
+    expect(heatCellsText(heatCellsFromText(text))).toBe(text);
+    expect(heatCellsFromText('[]')).toEqual([]);
+  });
+
+  it('refuses a text that is not an array of [x, y, count] rows', () => {
+    for (const text of ['{}', '[[1,2]]', '[[1,2,3,4]]', '[[1,2,"3"]]', '[1]', 'null']) {
+      expect(() => heatCellsFromText(text), text).toThrow(RangeError);
+    }
+  });
+
+  it('refuses a number that is not whole, or below zero', () => {
+    for (const text of ['[[1.5,2,3]]', '[[1,2,-1]]', '[[1,2,1e400]]']) {
+      expect(() => heatCellsFromText(text), text).toThrow(RangeError);
+    }
+  });
+
+  it('refuses rows that are not sorted by x, then y, or repeat a cell', () => {
+    expect(() => heatCellsFromText('[[2,1,1],[1,9,1]]')).toThrow(RangeError);
+    expect(() => heatCellsFromText('[[1,9,1],[1,2,1]]')).toThrow(RangeError);
+    expect(() => heatCellsFromText('[[1,2,1],[1,2,4]]')).toThrow(RangeError);
   });
 });

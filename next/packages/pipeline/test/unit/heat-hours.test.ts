@@ -170,8 +170,9 @@ describe('heatDayText and heatDayHours', () => {
     [x, 2, 1],
     [1, 1, 3],
   ];
+  const emptyDay: unknown[][] = Array.from({ length: 24 }, () => []);
 
-  it('writes hours ascending with sorted entries, leaves out empty hours, and is byte-equal for equal input', () => {
+  it('writes 24 hour arrays by UTC hour, sorted entries, and is byte-equal for equal input', () => {
     const forward: HourEntries<PointEntry> = new Map([
       [first, entries(9)],
       [first + 5 * 3600, entries(7)],
@@ -184,34 +185,91 @@ describe('heatDayText and heatDayHours', () => {
     ]);
     const text = heatDayText(forward, day);
     expect(text).toBe(heatDayText(backward, day));
-    expect(text).toBe('{"00":[[1,1,3],[9,2,1]],"05":[[1,1,3],[7,2,1]]}');
+    const expected = structuredClone(emptyDay);
+    expected[0] = [
+      [1, 1, 3],
+      [9, 2, 1],
+    ];
+    expected[5] = [
+      [1, 1, 3],
+      [7, 2, 1],
+    ];
+    expect(text).toBe(JSON.stringify(expected));
   });
 
-  it('orders two-digit hours as text: 09 before 10 and 23', () => {
+  it('puts the hours in their index, so 09, 10 and 23 keep their places', () => {
     const hours: HourEntries<PointEntry> = new Map([
       [first + 23 * 3600, entries(9)],
       [first + 9 * 3600, entries(9)],
       [first + 10 * 3600, entries(9)],
     ]);
-    expect(heatDayText(hours, day)).toBe(
-      '{"09":[[1,1,3],[9,2,1]],"10":[[1,1,3],[9,2,1]],"23":[[1,1,3],[9,2,1]]}',
+    const parsed = JSON.parse(heatDayText(hours, day)) as unknown[][];
+    expect(parsed).toHaveLength(24);
+    expect(parsed[9]).toEqual(parsed[10]);
+    expect(parsed[23]).toEqual(parsed[9]);
+    expect(parsed[11]).toEqual([]);
+  });
+
+  it('writes an emptied day as 24 empty arrays', () => {
+    expect(heatDayText(new Map(), day)).toBe(JSON.stringify(emptyDay));
+  });
+
+  it('refuses an hour of another day, rather than leaving it out', () => {
+    const hours: HourEntries<PointEntry> = new Map([[first + 24 * 3600, entries(1)]]);
+    expect(() => heatDayText(hours, day)).toThrow(RangeError);
+  });
+
+  it('reads back what it wrote, and writes it again byte-equal', () => {
+    const hours: HourEntries<PointEntry> = new Map([[first + 3600, entries(4)]]);
+    const text = heatDayText(hours, day);
+    const back = heatDayHours<PointEntry>(text, day, 'p');
+    expect(back.get(first + 3600)).toEqual([...entries(4)].sort((a, b) => a[0] - b[0]));
+    expect(heatDayText(back, day)).toBe(text);
+  });
+
+  it('refuses a day text that is not 24 arrays', () => {
+    expect(() => heatDayHours('{}', day, 'p')).toThrow(RangeError);
+    expect(() => heatDayHours(JSON.stringify(emptyDay.slice(1)), day, 'p')).toThrow(RangeError);
+    expect(() => heatDayHours(JSON.stringify([1, ...emptyDay.slice(1)]), day, 'p')).toThrow(
+      RangeError,
     );
   });
 
-  it('leaves out the hours of other days', () => {
-    const hours: HourEntries<PointEntry> = new Map([[first + 24 * 3600, entries(1)]]);
-    expect(heatDayText(hours, day)).toBe('{}');
+  it('refuses an entry of another shape for its part', () => {
+    const withEntry = (entry: unknown[]) => {
+      const row = structuredClone(emptyDay);
+      row[3] = [entry];
+      return JSON.stringify(row);
+    };
+    expect(() => heatDayHours(withEntry([1, 2]), day, 'p')).toThrow(RangeError);
+    expect(() => heatDayHours(withEntry([1, 2, 1.5]), day, 'p')).toThrow(RangeError);
+    expect(() => heatDayHours(withEntry([1, 2, 1, 0.5]), day, 'p')).toThrow(RangeError);
+    expect(() => heatDayHours(withEntry([1, 2, 'car', 1, 1, 1]), day, 'p')).toThrow(RangeError);
+    expect(() => heatDayHours(withEntry([1, 2, 1]), day, 'm')).toThrow(RangeError);
+    expect(() => heatDayHours(withEntry([1, 2, 'car', 1, 1, 1]), day, 'm')).not.toThrow();
   });
 
-  it('reads back what it wrote', () => {
-    const hours: HourEntries<PointEntry> = new Map([[first + 3600, entries(4)]]);
-    const back = heatDayHours<PointEntry>(heatDayText(hours, day), day);
-    expect(back.get(first + 3600)).toEqual([...entries(4)].sort((a, b) => a[0] - b[0]));
+  it('refuses entries of an hour that are not sorted by x, then y', () => {
+    const row = structuredClone(emptyDay);
+    row[2] = [
+      [9, 2, 1],
+      [1, 1, 3],
+    ];
+    expect(() => heatDayHours(JSON.stringify(row), day, 'p')).toThrow(RangeError);
   });
 
   it('keys the rows by part and UTC day', () => {
     expect(heatDayKey('p', day)).toBe('p:2026-12-09');
     expect(heatDayKey('m', day)).toBe('m:2026-12-09');
+  });
+});
+
+describe('moveEntries order', () => {
+  it('refuses kept points that are not in ascending time order', () => {
+    const points = [averaged(base + 600, 4), averaged(base, 4)];
+    expect(() =>
+      moveEntries(points, noMapped(2), [segment('move', base - 100, base + 2000)]),
+    ).toThrow(RangeError);
   });
 });
 
