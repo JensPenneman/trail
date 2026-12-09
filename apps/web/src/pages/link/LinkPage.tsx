@@ -1,6 +1,8 @@
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { useLayoutEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "react-router";
+import { queryKeys } from "../../api/queryKeys";
 import { DocumentTitle } from "../../app/DocumentTitle";
 import type { AuthProblem } from "../../auth/AuthProblem";
 import { AuthProblemNotice } from "../../auth/AuthProblemNotice";
@@ -23,9 +25,26 @@ function tokenOf(hash: string): string {
  * A one-time link (from Settings or the server's `trail passkey-link` command)
  * that adds a passkey for this web address to an existing account. The token is
  * read from the fragment once and taken out of the address bar before any request;
- * it is kept in memory and sent in request bodies only.
+ * it is kept in memory and sent in request bodies only. A fragment pasted into the
+ * open page (a change of the fragment, which the address bar does not reload) starts
+ * the page again, so the new token is read the same way.
  */
 export function LinkPage() {
+  const queryClient = useQueryClient();
+  const [arrival, setArrival] = useState(0);
+  useEffect(() => {
+    const onHashChange = () => {
+      // The check of the earlier token is cached with no token in its key; drop it so the new one is asked.
+      queryClient.removeQueries({ queryKey: queryKeys.linkCheck });
+      setArrival((count) => count + 1);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [queryClient]);
+  return <LinkFlow key={arrival} />;
+}
+
+function LinkFlow() {
   const [token] = useState(() => tokenOf(window.location.hash));
   useLayoutEffect(() => {
     if (window.location.hash !== "")
