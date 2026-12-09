@@ -8,6 +8,9 @@ import { signedOut } from '../routes/signed-out.ts';
 
 type Call = Parameters<Route>[0];
 
+/** The module-auth resolver of a browser's session: the owner's keys are for a signed-in browser alone. */
+const sessionResolver = 'auth.session';
+
 /** A key as the module's actions answer it; the verifier is never read. */
 interface KeyRow {
   readonly id: string;
@@ -49,9 +52,10 @@ const viewOf = (key: KeyRow, now: Temporal.Instant) => ({
  */
 export function tokenRoutes(deps: { readonly clock: Clock }): Routes {
   const { clock } = deps;
-  /** An action as the signed-in person; a request with no signed-in person is 401 before the action is called. */
+  /** An action as the signed-in person; a request with no signed-in browser session is 401 before the action is called. */
   const run = async <O>(call: Call, action: string, input: unknown): Promise<O> => {
-    if (call.ctx.session.principal.kind !== 'user') throw signedOut;
+    const { principal } = call.ctx.session;
+    if (principal.kind !== 'user' || principal.via !== sessionResolver) throw signedOut;
     return (await call.invoke(action, input)) as O;
   };
   /**
