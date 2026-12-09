@@ -46,7 +46,7 @@ const positionOf = (record: Stored): RangeReadings['position'] => ({
 });
 
 /** The newest reading the cache takes after a range is deleted: a position, a battery, or none (null). */
-export interface RangeReadings {
+interface RangeReadings {
   readonly position: {
     readonly lat: number;
     readonly lon: number;
