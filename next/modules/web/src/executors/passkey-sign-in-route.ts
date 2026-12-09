@@ -2,10 +2,9 @@ import { ApiError } from '../api-error.ts';
 import type { Route, Routes } from '../route-types.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { passkeyBodies } from '../routes/passkey-bodies.ts';
-import { sessionUserOf } from '../routes/session-user-of.ts';
-import { signedOut } from '../routes/signed-out.ts';
 import type { PasskeyLinks } from './passkey-link-route.ts';
 import { passkeyRefusals } from './passkey-refusals.ts';
+import { type OpenedSession, sessionAnswer } from './session-answer.ts';
 
 /** The options of a sign-in the browser holds a passkey for; the start names no address, so every caller gets the same answer. */
 const options = async (call: Parameters<Route>[0]) => {
@@ -40,7 +39,7 @@ const passkey: Route = async (call) => Response.json(await options(call));
 const finish =
   (finishLink: PasskeyLinks['finish']): Route =>
   async (call) => {
-    const { invoke, invokeBearing, cookies, body } = call;
+    const { invoke, body } = call;
     const { ceremonyId, response } = parseBody(passkeyBodies.finish, body);
     if (!('signature' in response.response)) return finishLink(call, body);
     const session = (await invoke(
@@ -55,23 +54,8 @@ const finish =
         },
       },
       passkeyRefusals,
-    )) as { sessionToken: string; expiresAt: Temporal.Instant };
-    // The hint reads the expiry as text; without it the cookie would end with the browser, not with the session.
-    const setCookies = cookies('auth.signInWithPasskey', {
-      ...session,
-      expiresAt: session.expiresAt.toString(),
-    });
-    if (setCookies.length === 0) {
-      throw new ApiError(500, 'internal', 'The sign-in could not be completed.');
-    }
-    const profile = await invokeBearing(session.sessionToken)(
-      'people.me',
-      {},
-      { 'people.no_person': signedOut },
-    );
-    const answer = Response.json({ user: sessionUserOf(profile), created: false });
-    for (const cookie of setCookies) answer.headers.append('set-cookie', cookie);
-    return answer;
+    )) as OpenedSession;
+    return sessionAnswer(call, 'auth.signInWithPasskey', session);
   };
 
 /** The passkey sign-in routes (discoverable passkeys only; the sign-in reads no address), with the link's finish for an attestation. */

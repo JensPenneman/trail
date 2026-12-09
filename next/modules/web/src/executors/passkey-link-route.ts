@@ -7,9 +7,8 @@ import { errorResponse } from '../error-response.ts';
 import type { Refusals, Route, Routes } from '../route-types.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { passkeyBodies } from '../routes/passkey-bodies.ts';
-import { sessionUserOf } from '../routes/session-user-of.ts';
-import { signedOut } from '../routes/signed-out.ts';
 import { passkeyRefusals } from './passkey-refusals.ts';
+import { type OpenedSession, sessionAnswer } from './session-answer.ts';
 
 type Call = Parameters<Route>[0];
 
@@ -147,22 +146,8 @@ export function passkeyLinkRoutes(clock: Clock): PasskeyLinks {
         },
       },
       finishRefusals,
-    )) as { sessionToken: string; expiresAt: Temporal.Instant };
-    const setCookies = call.cookies('auth.finishLinkRegistration', {
-      ...session,
-      expiresAt: session.expiresAt.toString(),
-    });
-    if (setCookies.length === 0) {
-      throw new ApiError(500, 'internal', 'The sign-in could not be completed.');
-    }
-    const profile = await call.invokeBearing(session.sessionToken)(
-      'people.me',
-      {},
-      { 'people.no_person': signedOut },
-    );
-    const answer = Response.json({ user: sessionUserOf(profile), created: false });
-    for (const cookie of setCookies) answer.headers.append('set-cookie', cookie);
-    return answer;
+    )) as OpenedSession;
+    return sessionAnswer(call, 'auth.finishLinkRegistration', session);
   };
 
   return {
