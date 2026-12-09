@@ -2,6 +2,7 @@ import type { DeviceRecord } from '../device-summary.ts';
 import { deviceSummary } from '../device-summary.ts';
 import { batteryOf } from './battery-of.ts';
 import { statusOf } from './device-status.ts';
+import { mcpLimits } from './limits.ts';
 import { localTime } from './local-time.ts';
 import { safeText } from './safe-text.ts';
 
@@ -13,7 +14,7 @@ export function listedDevice(device: DeviceRecord, zone: string, now: Temporal.I
   const trip = summary.liveTrip;
   return {
     id: device.id,
-    name: safeText(device.name),
+    name: safeText(device.name, mcpLimits.textCodePoints),
     app: summary.source,
     status: statusOf(lastSeen, now),
     lastSeenAt: lastSeen === null ? null : localTime(lastSeen, zone),
@@ -26,7 +27,7 @@ export function listedDevice(device: DeviceRecord, zone: string, now: Temporal.I
       trip === null
         ? null
         : {
-            mode: safeText(trip.mode),
+            mode: safeText(trip.mode, mcpLimits.textCodePoints),
             startedAt: localTime(Temporal.Instant.from(trip.startedAt), zone),
             distanceM: trip.distanceM,
           },

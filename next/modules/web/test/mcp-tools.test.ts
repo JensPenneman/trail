@@ -191,6 +191,27 @@ describe('the four tools through the library client', () => {
     expect(JSON.stringify(parsed)).not.toContain('"lat":0');
     await client.close();
   });
+  test('the motion values of a position arrive cleaned and cut to 40 characters, and at most eight of them', async () => {
+    const motion = ['walk\ning\u202e', 'y'.repeat(200), 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+    const moving = row(deviceId, 'Ada', {
+      ...positioned,
+      lastLocation: { ...positioned.lastLocation, motion },
+    });
+    const { client } = await connected([moving]);
+    const result = await client.callTool({ name: 'get_current_location', arguments: {} });
+    const parsed = getCurrentLocationOutputSchema.parse(result.structuredContent);
+    expect(parsed.location?.motion).toEqual([
+      'walk ing',
+      'y'.repeat(40),
+      'c',
+      'd',
+      'e',
+      'f',
+      'g',
+      'h',
+    ]);
+    await client.close();
+  });
   test('get_visits answers the contract, oldest arrival first, with the durations', async () => {
     const { client } = await connected();
     const result = await client.callTool({

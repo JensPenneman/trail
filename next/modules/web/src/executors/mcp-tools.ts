@@ -11,6 +11,7 @@ import { localTime } from '../mcp/local-time.ts';
 import { McpFailure } from '../mcp/mcp-failure.ts';
 import { rangeFits } from '../mcp/range-fits.ts';
 import { resolveDevice } from '../mcp/resolve-device.ts';
+import { safeText } from '../mcp/safe-text.ts';
 import { mcpSchemas } from '../mcp/schemas.ts';
 import { type Segment, timelineItemOf } from '../mcp/timeline-item.ts';
 import type { ToolAnswer, ToolDeps } from '../mcp/tool-types.ts';
@@ -93,7 +94,9 @@ export function mcpTools(deps: ToolDeps) {
                 speedKmh: position.speed === null ? null : kmhOf(position.speed),
                 altitudeM: position.altitude,
                 courseDeg: position.course,
-                motion: position.motion,
+                motion: position.motion
+                  .slice(0, mcpLimits.motionValues)
+                  .map((value) => safeText(value, mcpLimits.motionCodePoints)),
               };
         return {
           structured: {

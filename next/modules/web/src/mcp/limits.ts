@@ -8,8 +8,12 @@ export const mcpLimits = {
   maxRangeDays: 31,
   /** The most items one result lists; the rest needs a narrower range. */
   maxItems: 500,
-  /** The longest device name a result carries, in code points (longer ones are cut). */
+  /** The longest device name, mode name or other text a result carries, in code points (longer ones are cut). */
   textCodePoints: 80,
+  /** The most motion values of a position a result carries (the old tools' bound). */
+  motionValues: 8,
+  /** The longest motion value a result carries, in code points (the old tools' bound). */
+  motionCodePoints: 40,
   /** The most devices one timeline call names (the action's own bound). */
   timelineDevices: 50,
 } as const;
