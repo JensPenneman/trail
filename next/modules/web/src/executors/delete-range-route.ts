@@ -51,7 +51,8 @@ export const deleteRangeRoute: Route = async (call) => {
       if (next === undefined) return Response.json({ deleted });
     }
   } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
+    // a failure of the first call is the caller's own answer: it passes on unchanged
+    if (!(error instanceof ApiError) || calls === 1) throw error;
     throw new ApiError(
       error.status,
       error.code,
