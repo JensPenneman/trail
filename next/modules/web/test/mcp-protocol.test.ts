@@ -47,6 +47,15 @@ describe('the protocol through the library client', () => {
     expect((await client.listTools()).tools).toHaveLength(4);
     await client.close();
   });
+  test('the server says its tools do not change: listChanged is false on both legs', async () => {
+    for (const negotiation of ['auto', 'legacy'] as const) {
+      const fake = fakeInvoker(answersOf(defaultDevices));
+      const { client, transport } = clientOver(route(fake.invoker), negotiation);
+      await client.connect(transport);
+      expect(client.getServerCapabilities()?.tools?.listChanged, negotiation).toBe(false);
+      await client.close();
+    }
+  });
   test('list_devices answers the contract, cleaned names included, through the actions as the mcp carrier', async () => {
     const { client, calls } = await connected();
     const result = await client.callTool({ name: 'list_devices', arguments: {} });
