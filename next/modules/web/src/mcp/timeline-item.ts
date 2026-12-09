@@ -1,5 +1,6 @@
 import type { DeviceRecord } from '../device-summary.ts';
 import { deviceRefOf } from './device-ref.ts';
+import { kmhOf } from './kmh-of.ts';
 import { localTime } from './local-time.ts';
 import { modeOrUnknown } from './mode-or-unknown.ts';
 
@@ -48,6 +49,6 @@ export function timelineItemOf(segment: Segment, device: DeviceRecord, zone: str
     confidence: segment.confidence ?? null,
     needsReview: segment.needsReview === true,
     distanceM: segment.distanceM ?? 0,
-    averageSpeedKmh: averageSpeed === null ? null : Math.round(averageSpeed * 3.6 * 10) / 10,
+    averageSpeedKmh: averageSpeed === null ? null : kmhOf(averageSpeed),
   };
 }
