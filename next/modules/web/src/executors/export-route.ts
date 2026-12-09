@@ -5,11 +5,10 @@ import type { ExportDevice, ExportRow, ExportTrip, ExportVisit } from '../export
 import { formatterFor } from '../export/formatter-for.ts';
 import { plainIds } from '../plain-ids.ts';
 import type { Route } from '../route-types.ts';
+import { capDevices } from '../routes/device-cap.ts';
 import { parseBody } from '../routes/parse-body.ts';
-import { signedOut } from '../routes/signed-out.ts';
+import { requireBrowserCall } from '../routes/require-browser-call.ts';
 
-/** The module-auth resolver of a browser's session: the download is for a signed-in browser alone. */
-const sessionResolver = 'auth.session';
 const dayMs = 86_400_000;
 /** The longest range one visits or trips read takes (the tracks reads' own limit): the range is read in windows of it. */
 const windowMs = 400 * dayMs;
@@ -133,8 +132,7 @@ async function visitsAndTrips(
  * client asks for the next chunk, so a client that goes away stops the reads there.
  */
 export const exportRoute: Route = async (call: Call) => {
-  const { principal } = call.ctx.session;
-  if (principal.kind !== 'user' || principal.via !== sessionResolver) throw signedOut;
+  requireBrowserCall(call);
   const query = parseBody(exportQuery, Object.fromEntries(new URL(call.request.url).searchParams));
 
   const listed = (await call.invoke('devices.listDevices', {})) as {
@@ -150,6 +148,7 @@ export const exportRoute: Route = async (call: Call) => {
       deviceKey: record.deviceKey,
     },
   }));
+  if (query.deviceIds === undefined) capDevices(listed.devices.map((record) => record.id));
   if (query.deviceIds !== undefined) {
     const wanted = new Set(query.deviceIds.map((id) => id.toLowerCase()));
     owned = owned.filter((one) => wanted.has(one.device.id));

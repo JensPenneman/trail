@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { ApiError } from '../api-error.ts';
 import type { Route, Routes } from '../route-types.ts';
+import { capDevices } from '../routes/device-cap.ts';
 import { parseBody } from '../routes/parse-body.ts';
-import { requireBrowserSession } from '../routes/require-browser-session.ts';
-import { signedOut } from '../routes/signed-out.ts';
+import { requireBrowserCall } from '../routes/require-browser-call.ts';
 
 type Call = Parameters<Route>[0];
 
@@ -47,10 +47,6 @@ const withMode = period.extend({ mode: z.enum(modes).optional() });
  * The period rules (order, span of three years) are the action's; the shapes are checked here.
  */
 export function insightsRoutes(): Routes {
-  const session = (call: Call): void => {
-    if (call.ctx.carrier.token !== undefined) throw signedOut;
-    requireBrowserSession(call.ctx.session.principal);
-  };
   const queryOf = (call: Call) => Object.fromEntries(new URL(call.request.url).searchParams);
   const run = async (call: Call, input: Record<string, unknown>): Promise<unknown> => {
     const answer = (await call.invoke('processing.insights', input, refusals)) as {
@@ -67,13 +63,13 @@ export function insightsRoutes(): Routes {
     const { devices: own } = (await call.invoke('devices.listDevices', {})) as {
       devices: readonly { id: string }[];
     };
-    return own.map((device) => device.id);
+    return capDevices(own.map((device) => device.id));
   };
 
   const view =
     (name: 'overview' | 'time' | 'roads', schema: typeof period | typeof withMode): Route =>
     async (call) => {
-      session(call);
+      requireBrowserCall(call);
       const query = parseBody(schema, queryOf(call));
       const mode = 'mode' in query ? query.mode : undefined;
       return Response.json(
@@ -88,7 +84,7 @@ export function insightsRoutes(): Routes {
     };
 
   const mode: Route = async (call) => {
-    session(call);
+    requireBrowserCall(call);
     const { mode: named } = parseBody(z.object({ mode: z.enum(modes) }), {
       mode: call.ctx.path.split('/')[4],
     });
