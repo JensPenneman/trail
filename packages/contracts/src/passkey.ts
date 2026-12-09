@@ -2,7 +2,10 @@ import { z } from "zod";
 import { creationOptionsSchema, registrationResponseSchema } from "./webauthn";
 
 export const passkeySchema = z.object({
-  /** Credential ID (base64url). */
+  /**
+   * The framework's row id of the passkey, which the rename and the removal take. Never the
+   * WebAuthn credential id: a WebAuthn signal call takes that one.
+   */
   id: z.string(),
   /** User-editable label; defaults to the provider name (e.g. "iCloud Keychain"). */
   name: z.string(),

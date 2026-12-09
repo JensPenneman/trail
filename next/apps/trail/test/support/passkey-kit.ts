@@ -13,15 +13,19 @@ export const origin = `https://${domain}`;
 
 /**
  * Answers the function that starts the deployment of a test: Ada's password credential and the relying
- * party of the made-up domain are set; the deployment stops after each test.
+ * party of the made-up domain are set; the deployment stops after each test. `passwordId` is the
+ * framework's id of Ada's password credential.
  */
-export function usePasskeyDeployment(): () => Promise<Deployed> {
+export function usePasskeyDeployment(): () => Promise<Deployed & { readonly passwordId: string }> {
   const started = useDeployed();
   return async () => {
     const s = await started();
-    await s.operator('auth.signUp', { identifier: ada.email, password: goodPassword });
+    const { credentialId } = (await s.operator('auth.signUp', {
+      identifier: ada.email,
+      password: goodPassword,
+    })) as { credentialId: string };
     await s.operator('auth.setRelyingParty', { rpId: domain, name: 'Trail', origins: [origin] });
-    return s;
+    return { ...s, passwordId: credentialId };
   };
 }
 
@@ -39,6 +43,21 @@ export function request(
     forwardedFor: fromAddress(),
   });
 }
+
+/**
+ * An action called as the signed-in browser itself, through the framework: its cookie and the dashboard's
+ * host are the carrier, so the rules judge it as the person's session (the operator's call is no person's,
+ * and the rules refuse it a credential's revocation). Answers the framework's outcome.
+ */
+export const asSignedIn = (s: Deployed, cookie: string) => (action: string, input: unknown) =>
+  s.runtime.invoker.invoke({
+    action,
+    input,
+    carrier: { transport: 'web', host: domain, headers: { cookie } },
+    requestId: crypto.randomUUID(),
+    commandId: crypto.randomUUID(),
+    signal: new AbortController().signal,
+  });
 
 /** The `name=value` of the session cookie an answer sets. */
 export const cookieOf = (answer: { cookies: readonly string[] }) =>
