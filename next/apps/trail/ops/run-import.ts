@@ -1,3 +1,4 @@
+import { unknownArgument } from './arguments.ts';
 import { codeOf } from './call.ts';
 import { checkOnly } from './check-only.ts';
 import { givenDigest, hashedLines, verifiedFile } from './checksum.ts';
@@ -63,6 +64,9 @@ export async function runImport(
 ): Promise<number> {
   let operator: Awaited<ReturnType<typeof openOperator>> | undefined;
   try {
+    if (unknownArgument(argv, ['--check-only'], ['--file', '--sha256'])) {
+      throw new Refusal('unknown_argument');
+    }
     if (argv.includes('--check-only')) {
       const file = argv.indexOf('--file');
       return await checkOnly(file < 0 ? input : (await sourceOf(argv, input)).lines, print);

@@ -1,3 +1,4 @@
+import { unknownArgument } from './arguments.ts';
 import { codeOf } from './call.ts';
 import { openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
@@ -31,9 +32,11 @@ export const abandonPasskeysSwitch = '--abandon-existing-passkeys';
 /** What `--help` of the command prints: the switch, what it does, and that nothing is changed without it. */
 export const relyingPartyHelp = [
   'relying-party: sets the passkey relying party of the tenant (its host and origin).',
+  'Accepted: --help or -h (this text), and the switch below, spelled exactly.',
   `${abandonPasskeysSwitch}: needed only when the host changes while passkeys exist. Every passkey`,
-  '  bound to the old host stops working, and people must enrol their passkeys again. Without the',
-  '  switch such a run is refused and changes nothing.',
+  '  bound to the old host stops working: it stays listed but no longer works, and each',
+  '  person needs a new one through the operator command passkey-link.ts <email> [--add].',
+  'Without the switch such a run is refused and changes nothing.',
   'Setting the relying party also ends the sign-ins that are in progress.',
 ].join('\n');
 
@@ -68,4 +71,28 @@ export async function runRelyingParty(
   } finally {
     await operator?.stop();
   }
+}
+
+/**
+ * The command as the program runs it, with its arguments. Only `--help` and `-h` (the help, exit 0)
+ * and the switch in exactly its spelling are accepted; any other word prints the help to the error
+ * stream and exits 2. Help and refusal run nothing.
+ */
+export async function runRelyingPartyCommand(
+  argv: readonly string[],
+  streams: Streams,
+  env: Readonly<Record<string, string | undefined>>,
+  deps: { open?: typeof openOperator } = {},
+): Promise<number> {
+  if (unknownArgument(argv, ['--help', '-h', abandonPasskeysSwitch], [])) {
+    streams.err(relyingPartyHelp);
+    return 2;
+  }
+  if (argv.includes('--help') || argv.includes('-h')) {
+    streams.out(relyingPartyHelp);
+    return 0;
+  }
+  return runRelyingParty(env, streams, deps, {
+    abandonPasskeys: argv.includes(abandonPasskeysSwitch),
+  });
 }
