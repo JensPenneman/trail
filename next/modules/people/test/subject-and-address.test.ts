@@ -18,7 +18,6 @@ const zone = 'Pacific/Kiritimati';
 // Made-up subjects of the length a credential's subject has (32 hex characters).
 const adaSubject = 'a1'.repeat(16);
 const bobSubject = 'b2'.repeat(16);
-const carlSubject = 'c3'.repeat(16);
 const strangerSubject = 'e5'.repeat(16);
 
 let runtime: Awaited<ReturnType<typeof startTestRuntime<typeof app>>> | undefined;
@@ -113,9 +112,6 @@ test('an unknown person is refused and nothing is written', async () => {
       subject: strangerSubject,
     }),
   ).toMatchObject({ ok: false, error: { code: 'people.no_person', kind: 'not_found' } });
-  expect(
-    await operator.attempt('people.addressOfSubject', { subject: strangerSubject }),
-  ).toMatchObject({ ok: false, error: { code: 'people.no_person' } });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
     linked: false,
     personId: ada,
@@ -161,26 +157,3 @@ test.each([
     });
   },
 );
-
-test('addressOfSubject answers the address of the subject, and nothing else, to anonymous and signed-in callers', async () => {
-  const { current, operator } = await started();
-  await operator.invoke('people.setAuthSubject', { personId: ada as never, subject: adaSubject });
-  for (const principal of [testPrincipal(null), testPrincipal(bob)]) {
-    const client = createLocalClient(current, { principal, tenant: 'acme' });
-    expect(await client.invoke('people.addressOfSubject', { subject: adaSubject })).toStrictEqual({
-      email: 'ada@example.test',
-    });
-  }
-});
-
-test('addressOfSubject answers nothing for a subject no person holds, or for a person without an address', async () => {
-  const { current, operator } = await started();
-  await operator.invoke('people.setAuthSubject', { personId: carl as never, subject: carlSubject });
-  const anonymous = createLocalClient(current, { principal: testPrincipal(null), tenant: 'acme' });
-  for (const subject of [strangerSubject, carlSubject]) {
-    expect(await anonymous.attempt('people.addressOfSubject', { subject })).toMatchObject({
-      ok: false,
-      error: { code: 'people.no_person', kind: 'not_found' },
-    });
-  }
-});

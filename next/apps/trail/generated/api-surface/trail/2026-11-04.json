@@ -16876,56 +16876,6 @@
       "since": "2026-11-04"
     },
     {
-      "auth": "public",
-      "changedIn": [],
-      "errors": [
-        "people.no_person"
-      ],
-      "execution": "sync",
-      "hints": {},
-      "idempotent": true,
-      "input": {
-        "access": "read-write",
-        "fields": {
-          "subject": {
-            "access": "read-write",
-            "kind": "string",
-            "maxLength": 64,
-            "minLength": 1,
-            "optional": false,
-            "tag": 1
-          }
-        },
-        "kind": "shape",
-        "optional": false
-      },
-      "inputHash": "sha256-qO-CW-kavmRlLvNsgG5CU608I4H5YUL_AF62D6a7u6Y",
-      "instance": false,
-      "kind": "query",
-      "module": "people",
-      "mount": "module",
-      "name": "addressOfSubject",
-      "offline": false,
-      "output": {
-        "access": "read-write",
-        "fields": {
-          "email": {
-            "access": "read-write",
-            "kind": "string",
-            "optional": false,
-            "tag": 1
-          }
-        },
-        "kind": "shape",
-        "optional": false
-      },
-      "outputHash": "sha256-UNurmQofk-GKrWGsAcGd2amrsH7P7ERan1HQZHQGrbc",
-      "ref": "people.addressOfSubject",
-      "resumable": false,
-      "scope": "tenant",
-      "since": "2026-11-04"
-    },
-    {
       "auth": "policy",
       "changedIn": [],
       "errors": [
@@ -24748,7 +24698,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-i3yzHERr5Kz4L8ioQfO8-BvpNwcWwHmpjV7-AjXOclk",
+  "hash": "sha256-Cq8NABvm93ZmsQ-cjAmGEDuk-Cy3555vmkgk7nULitQ",
   "modules": [
     {
       "id": "api-keys",

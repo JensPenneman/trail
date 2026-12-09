@@ -3859,22 +3859,6 @@
     },
     {
       "aliases": [],
-      "auth": "public",
-      "flags": [
-        {
-          "kind": "string",
-          "name": "subject",
-          "required": true
-        }
-      ],
-      "kind": "query",
-      "positionals": [],
-      "ref": "people.addressOfSubject",
-      "route": "call people.addressOfSubject",
-      "scope": "tenant"
-    },
-    {
-      "aliases": [],
       "auth": "policy",
       "flags": [
         {
@@ -4788,5 +4772,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-i3yzHERr5Kz4L8ioQfO8-BvpNwcWwHmpjV7-AjXOclk"
+  "surface": "sha256-Cq8NABvm93ZmsQ-cjAmGEDuk-Cy3555vmkgk7nULitQ"
 }

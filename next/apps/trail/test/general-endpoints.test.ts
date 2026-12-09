@@ -55,7 +55,6 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
       'auth.signUp',
       'core.capabilities',
       'core.me',
-      'people.addressOfSubject',
       'people.me',
       'people.setAuthSubject',
       'people.signInOf',
