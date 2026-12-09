@@ -15,28 +15,33 @@ import {
   subjectOf,
 } from './support/passkey-link-kit.ts';
 import { softwareAuthenticator } from './support/software-passkey.ts';
-import { ada, domain, goodPassword } from './support/start-deployed.ts';
+import { ada, type Deployed, domain, goodPassword } from './support/start-deployed.ts';
 
 const passkeyDeployment = usePasskeyDeployment();
+
+/** Grace, a second person of the tenant, signed in with her password: the session's cookie. */
+async function graceSignedIn(s: Deployed): Promise<string> {
+  const grace = 'grace@example.test';
+  await s.operator('people.importPerson', {
+    personId: '01900000-0000-7000-8000-000000000002',
+    email: grace,
+    displayName: 'Grace',
+    timeZone: 'Europe/Brussels',
+    isAdmin: false,
+    joinedAt: Temporal.Instant.from('2026-01-01T10:00:00Z'),
+  });
+  await s.operator('auth.signUp', { identifier: grace, password: goodPassword });
+  return cookieOf(
+    await request(s, 'POST', '/api/auth/password/login', {
+      body: { email: grace, password: goodPassword },
+    }),
+  );
+}
 
 describe('a passkey link, finished by another person or after a retirement', () => {
   test("a signed-in browser of another person registers nothing on Ada's link: the passkey goes to Ada", async () => {
     const s = await passkeyDeployment();
-    const grace = 'grace@example.test';
-    await s.operator('people.importPerson', {
-      personId: '01900000-0000-7000-8000-000000000002',
-      email: grace,
-      displayName: 'Grace',
-      timeZone: 'Europe/Brussels',
-      isAdmin: false,
-      joinedAt: Temporal.Instant.from('2026-01-01T10:00:00Z'),
-    });
-    await s.operator('auth.signUp', { identifier: grace, password: goodPassword });
-    const graceCookie = cookieOf(
-      await request(s, 'POST', '/api/auth/password/login', {
-        body: { email: grace, password: goodPassword },
-      }),
-    );
+    const graceCookie = await graceSignedIn(s);
     const address = clientAddress();
     const token = await issue(s, await subjectOf(s));
     const started = await s.web('POST', `/api/auth/link/${token}/start`, {
@@ -62,6 +67,39 @@ describe('a passkey link, finished by another person or after a retirement', () 
     expect(JSON.parse(finished.text)).toMatchObject({ user: { email: ada.email } });
     const adaCookie = await passwordCookie(s);
     expect((await passkeysOf(s, adaCookie)).map((passkey) => passkey.addedBy)).toEqual(['link']);
+  });
+
+  test("the session a signed-in browser of another person had ends when that browser finishes Ada's link", async () => {
+    const s = await passkeyDeployment();
+    const graceCookie = await graceSignedIn(s);
+    const before = await s.web('GET', '/api/me', { headers: { cookie: graceCookie } });
+    expect(before.status).toBe(200);
+    const address = clientAddress();
+    const token = await issue(s, await subjectOf(s));
+    const started = await s.web('POST', `/api/auth/link/${token}/start`, {
+      forwardedFor: address,
+      headers: { cookie: graceCookie },
+    });
+    const begun = JSON.parse(started.text) as {
+      ceremonyId: string;
+      options: { challenge: string; rp: { id: string } };
+    };
+    const finished = await s.web('POST', '/api/auth/finish', {
+      body: {
+        ceremonyId: begun.ceremonyId,
+        response: softwareAuthenticator(origin).register({
+          challenge: begun.options.challenge,
+          rpId: begun.options.rp.id,
+        }),
+      },
+      forwardedFor: address,
+      headers: { cookie: graceCookie },
+    });
+    expect(finished.status).toBe(200);
+    const adaCookie = cookieOf(finished);
+    expect(adaCookie).not.toBe(graceCookie);
+    expect((await s.web('GET', '/api/me', { headers: { cookie: graceCookie } })).status).toBe(401);
+    expect((await s.web('GET', '/api/me', { headers: { cookie: adaCookie } })).status).toBe(200);
   });
 
   test('the finish of a ceremony begun on a link since retired answers link_invalid, writes nothing, sets no cookie', async () => {
