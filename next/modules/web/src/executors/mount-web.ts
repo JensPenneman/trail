@@ -65,6 +65,7 @@ export async function mountWeb(
         invoker: ctx.invoker,
         log: ctx.log,
         clock: ctx.clock,
+        thresholds: settings.thresholds,
       });
       return {
         api: withHeaders(api, headers),

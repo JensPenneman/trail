@@ -2,6 +2,7 @@ import type { HttpContext, Invoker } from '@keelwerk/core';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { mcpProtocol } from '../src/executors/mcp-protocol.ts';
 import { mcpRoute } from '../src/executors/mcp-route.ts';
+import type { StatusThresholds } from '../src/mcp/device-status.ts';
 
 /* Helpers shared by the MCP tests: a fake invoker, a route with the protocol over it, and an in-process client. */
 const now = Temporal.Instant.from('2026-12-04T12:00:00Z');
@@ -154,12 +155,16 @@ function keyCaller(): HttpContext {
 const silentLog = { error: () => undefined };
 
 /** The route, as the mount has it, with the protocol over the fake invoker; `log` takes what it logs. */
-function route(invoker: Invoker, log: { error: (...args: unknown[]) => void } = silentLog) {
+function route(
+  invoker: Invoker,
+  log: { error: (...args: unknown[]) => void } = silentLog,
+  thresholds: StatusThresholds = { liveMinutes: 15, staleHours: 12 },
+) {
   return mcpRoute({
     allowedOrigins: [origin],
     clock,
     log: log as never,
-    serve: mcpProtocol(invoker, log as never, clock),
+    serve: mcpProtocol(invoker, log as never, clock, thresholds),
   });
 }
 

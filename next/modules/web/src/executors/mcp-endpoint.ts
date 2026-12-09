@@ -1,4 +1,5 @@
 import type { Clock, Invoker, Logger } from '@keelwerk/core';
+import type { StatusThresholds } from '../mcp/device-status.ts';
 import { mcpProtocol } from './mcp-protocol.ts';
 import { mcpRoute } from './mcp-route.ts';
 
@@ -7,6 +8,8 @@ export interface McpEndpointOptions {
   readonly allowedOrigins: readonly string[];
   readonly invoker: Invoker;
   readonly log: Logger;
+  /** The dashboard's freshness thresholds: the tools answer a device's status by the same rule. */
+  readonly thresholds: StatusThresholds;
   /** The app's clock; the system clock when the app has none. */
   readonly clock?: Clock | undefined;
 }
@@ -18,6 +21,6 @@ export function mcpEndpoint(options: McpEndpointOptions) {
     allowedOrigins: options.allowedOrigins,
     clock,
     log: options.log,
-    serve: mcpProtocol(options.invoker, options.log, clock),
+    serve: mcpProtocol(options.invoker, options.log, clock, options.thresholds),
   });
 }

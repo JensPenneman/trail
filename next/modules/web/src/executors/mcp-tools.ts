@@ -24,7 +24,7 @@ import { type Visit, visitOf } from '../mcp/visit-view.ts';
  * session; each answer holds the fields of its schema (copied from the contract) and nothing else.
  */
 export function mcpTools(deps: ToolDeps) {
-  const { invoke, clock } = deps;
+  const { invoke, clock, thresholds } = deps;
 
   /** The devices of the owner, oldest first, and the account's time zone (UTC when it has none). */
   const devicesOf = async () => {
@@ -56,7 +56,7 @@ export function mcpTools(deps: ToolDeps) {
       run: async (): Promise<ToolAnswer> => {
         const { zone, devices } = await devicesOf();
         const now = clock.now();
-        const listed = devices.map((device) => listedDevice(device, zone, now));
+        const listed = devices.map((device) => listedDevice(device, zone, now, thresholds));
         return { structured: { devices: listed }, line: `${listed.length} devices.` };
       },
     },

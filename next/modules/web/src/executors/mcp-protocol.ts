@@ -5,6 +5,7 @@ import {
   type StandardSchemaWithJSON,
 } from '@modelcontextprotocol/server';
 import { mcpAnswers } from '../mcp/answers.ts';
+import type { StatusThresholds } from '../mcp/device-status.ts';
 import { mcpLimits } from '../mcp/limits.ts';
 import { McpFailure } from '../mcp/mcp-failure.ts';
 import { mcpTools } from './mcp-tools.ts';
@@ -15,7 +16,12 @@ import { mcpTools } from './mcp-tools.ts';
  * resources or prompts. The library's error reports are dropped (they could carry what a caller sent);
  * its own warnings are about the server's setup only. A failed tool answers its fixed text as an error result.
  */
-export function mcpProtocol(invoker: Invoker, log: Logger, clock: Clock) {
+export function mcpProtocol(
+  invoker: Invoker,
+  log: Logger,
+  clock: Clock,
+  thresholds: StatusThresholds,
+) {
   return async (request: Request, ctx: HttpContext): Promise<Response> => {
     const invoke = async (action: string, input: unknown): Promise<unknown> => {
       const outcome = await invoker.invoke({
@@ -40,7 +46,7 @@ export function mcpProtocol(invoker: Invoker, log: Logger, clock: Clock) {
         );
         // Before the tools: the library would announce a list that changes (tools.listChanged true); the tools never change.
         server.server.registerCapabilities({ tools: { listChanged: false } });
-        for (const tool of mcpTools({ invoke, clock })) {
+        for (const tool of mcpTools({ invoke, clock, thresholds })) {
           server.registerTool(
             tool.name,
             {
