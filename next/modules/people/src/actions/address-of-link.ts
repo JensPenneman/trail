@@ -11,7 +11,7 @@ import { ofSubject } from '../lib/of-subject.ts';
  */
 export const addressOfLink = defineQuery(peopleBase, {
   input: shape({ subject: field.subject() }),
-  output: shape({ email: field.string() }),
+  output: shape({ email: field.string().personal() }),
   errors: [noPerson],
   auth: { public: true },
   *read(input, ctx) {
