@@ -1,6 +1,6 @@
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { queryKeys } from "../../api/queryKeys";
 import { DocumentTitle } from "../../app/DocumentTitle";
@@ -16,6 +16,16 @@ import { LoadingBlock } from "../../ui/LoadingBlock";
 import { Skeleton } from "../../ui/Skeleton";
 import "../login/LoginPage.css";
 
+/** Takes the fragment out of the address bar and its history entry, keeping the path and the query. */
+function clearFragment() {
+  if (window.location.hash !== "")
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
+}
+
 /** The token of a link: the address's fragment (`/link#<token>`), which browsers never send to a server. */
 function tokenOf(hash: string): string {
   return hash.startsWith("#") ? hash.slice(1) : hash;
@@ -27,13 +37,24 @@ function tokenOf(hash: string): string {
  * read from the fragment once and taken out of the address bar before any request;
  * it is kept in memory and sent in request bodies only. A fragment pasted into the
  * open page (a change of the fragment, which the address bar does not reload) starts
- * the page again, so the new token is read the same way.
+ * the page again, so the new token is read the same way. While a check or a passkey
+ * creation of the token on the page is in flight, a change is ignored: the page keeps
+ * that token, and the answer of its check or its creation (which signs in as that
+ * account) is never applied to another token.
  */
 export function LinkPage() {
   const queryClient = useQueryClient();
   const [arrival, setArrival] = useState(0);
+  const busy = useRef(false);
+  const setBusy = useCallback((value: boolean) => {
+    busy.current = value;
+  }, []);
   useEffect(() => {
     const onHashChange = () => {
+      if (busy.current) {
+        clearFragment();
+        return;
+      }
       // The check of the earlier token is cached with no token in its key; drop it so the new one is asked.
       queryClient.removeQueries({ queryKey: queryKeys.linkCheck });
       setArrival((count) => count + 1);
@@ -41,20 +62,18 @@ export function LinkPage() {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [queryClient]);
-  return <LinkFlow key={arrival} />;
+  return <LinkFlow key={arrival} setBusy={setBusy} />;
 }
 
-function LinkFlow() {
+function LinkFlow({ setBusy }: { setBusy: (value: boolean) => void }) {
   const [token] = useState(() => tokenOf(window.location.hash));
-  useLayoutEffect(() => {
-    if (window.location.hash !== "")
-      window.history.replaceState(
-        window.history.state,
-        "",
-        window.location.pathname + window.location.search,
-      );
-  }, []);
+  useLayoutEffect(clearFragment, []);
   const check = useLinkCheck(token);
+  const { isFetching: checking } = check;
+  useEffect(() => {
+    setBusy(checking);
+  }, [checking, setBusy]);
+  useEffect(() => () => setBusy(false), [setBusy]);
   const format = useFormatter();
   const completeSignIn = useCompleteSignIn("/");
   const [working, setWorking] = useState(false);
@@ -64,12 +83,14 @@ function LinkFlow() {
   const create = async () => {
     setProblem(null);
     setWorking(true);
+    setBusy(true);
     try {
       const result = await addPasskeyWithLink(token);
       completeSignIn(result.user);
     } catch (error) {
       setProblem(classifyAuthError(error));
       setWorking(false);
+      setBusy(false);
     }
   };
 

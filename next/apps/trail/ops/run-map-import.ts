@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
+import { unknownArgument } from './arguments.ts';
 import { codeOf } from './call.ts';
 import { hashedLines, verifiedFile } from './checksum.ts';
 import { type Closing, readMapLine, type Tile } from './map-form.ts';
@@ -82,6 +83,7 @@ export async function runMapImport(
 ): Promise<number> {
   let operator: Awaited<ReturnType<typeof openOperator>> | undefined;
   try {
+    if (unknownArgument(argv, ['--check-only'], ['--file'])) throw new Refusal('unknown_argument');
     const path = argv[argv.indexOf('--file') + 1];
     if (argv.indexOf('--file') < 0 || path === undefined) throw new Refusal('no_file');
     const whole = await verifiedFile(path);

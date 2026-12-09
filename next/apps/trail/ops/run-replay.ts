@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { chmod, readFile, rename, writeFile } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
+import { unknownArgument } from './arguments.ts';
 import { codeOf } from './call.ts';
 import { type Invoke, openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
@@ -129,6 +130,9 @@ export async function runReplay(
 ): Promise<number> {
   let operator: Awaited<ReturnType<typeof openOperator>> | undefined;
   try {
+    if (unknownArgument(argv, [], ['--device', '--since', '--to', '--state'])) {
+      throw new Refusal('unknown_argument');
+    }
     const device = argumentOf(argv, '--device');
     const since = Temporal.Instant.from(argumentOf(argv, '--since') ?? '');
     const target = URL.parse(argumentOf(argv, '--to') ?? '');

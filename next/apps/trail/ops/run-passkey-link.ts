@@ -1,3 +1,4 @@
+import { unknownArgument } from './arguments.ts';
 import { codeOf } from './call.ts';
 import { openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
@@ -65,4 +66,42 @@ export async function runPasskeyLink(
   } finally {
     await operator?.stop();
   }
+}
+
+/** What `--help` of the command prints: its form, the switch and when it is needed. */
+export const passkeyLinkHelp = [
+  'passkey-link: prints, to the terminal only, a one-time link (15 minutes, one use) on which the',
+  'person adds a passkey.',
+  'Usage: passkey-link.ts <email> [--add]',
+  '  --add  needed for a person who already holds a passkey, and after a move of the relying party:',
+  '         the dead passkeys of the old host still count, so the link is refused without it.',
+  'Accepted: --help or -h (this text, exit 0), one address and the switch, spelled exactly.',
+].join('\n');
+
+/**
+ * The command as the program runs it, with its arguments: `--add` is the only switch and one address
+ * is required. `--help` and `-h` print the help (exit 0). Any other argument, a second word, or no
+ * address prints the help to the error stream and exits 2: nothing is opened or called.
+ */
+export async function runPasskeyLinkCommand(
+  argv: readonly string[],
+  streams: Streams,
+  env: Readonly<Record<string, string | undefined>>,
+  deps: { terminal: boolean; open?: typeof openOperator },
+): Promise<number> {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    if (argv.length !== 1) {
+      streams.err(passkeyLinkHelp);
+      return 2;
+    }
+    streams.out(passkeyLinkHelp);
+    return 0;
+  }
+  const flags = argv.filter((word) => word.startsWith('-'));
+  const operands = argv.filter((word) => !word.startsWith('-'));
+  if (unknownArgument(flags, ['--add'], []) || operands.length !== 1) {
+    streams.err(passkeyLinkHelp);
+    return 2;
+  }
+  return runPasskeyLink(env, operands[0], argv.includes('--add'), streams, deps);
 }
