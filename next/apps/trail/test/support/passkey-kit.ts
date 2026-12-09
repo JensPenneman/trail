@@ -67,7 +67,7 @@ export async function addPasskey(s: Deployed, cookie: string, aaguid?: Buffer) {
       response: authenticator.register({ challenge: options.challenge, rpId: options.rp.id }),
     },
   });
-  return { answer, authenticator, userHandle: options.user.id };
+  return { answer, authenticator, userHandle: options.user.id, challenge: options.challenge };
 }
 
 /** A sign-in with a passkey: the start, then the finish with the authenticator's assertion (counter as named, else the next). */

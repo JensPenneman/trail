@@ -81,9 +81,33 @@ describe('adding a passkey', () => {
       cookie,
       body: { ceremonyId, response: wrong },
     });
-    expect(answer.status).toBe(401);
+    expect(answer.status).toBe(400);
     expect(JSON.parse(answer.text).error.code).toBe('webauthn_failed');
     expect(await listOf(s, cookie)).toEqual([]);
+  });
+
+  test('a passkey past the limit of 25 is refused with 409 and the list keeps the 25', async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    for (let made = 0; made < 25; made += 1) {
+      expect((await addPasskey(s, cookie)).answer.status).toBe(201);
+    }
+    const refused = await request(s, 'POST', '/api/me/passkeys/options', { cookie });
+    expect(refused.status).toBe(409);
+    expect(JSON.parse(refused.text).error.code).toBe('conflict');
+    expect(refused.cookies).toEqual([]);
+    expect(await listOf(s, cookie)).toHaveLength(25);
+  });
+
+  test('a registration start from another site is refused with 403', async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    const answer = await request(s, 'POST', '/api/me/passkeys/options', {
+      cookie,
+      origin: 'https://evil.example',
+    });
+    expect(answer.status).toBe(403);
+    expect(answer.cookies).toEqual([]);
   });
 
   test('a start sends a fresh handle nonce, never a constant one, and the nonce is in no answer', async () => {

@@ -9,7 +9,7 @@ export const passkeyRefusals: Refusals = {
     'This attempt expired. Please try again.',
   ),
   'auth.passkey_refused': new ApiError(
-    401,
+    400,
     'webauthn_failed',
     'The passkey could not be verified.',
   ),

@@ -9,9 +9,11 @@ import {
   usePasskeyDeployment,
 } from './support/passkey-kit.ts';
 import { softwareAuthenticator } from './support/software-passkey.ts';
-import { ada, type Deployed, domain } from './support/start-deployed.ts';
+import { ada, type Deployed, domain, useDeployed } from './support/start-deployed.ts';
 
 const passkeyDeployment = usePasskeyDeployment();
+/** A deployment with Ada's password and no relying-party row: no passkey is configured. */
+const withoutRelyingParty = useDeployed();
 
 /** The options of a sign-in start: the start answers the same shape for every address. */
 async function startSignIn(s: Deployed, email = ada.email) {
@@ -91,7 +93,7 @@ describe('the sign-in with a passkey', () => {
     const refused = await request(s, 'POST', '/api/auth/finish', {
       body: { ceremonyId: started1.ceremonyId, response: wrongOrigin },
     });
-    expect(refused.status).toBe(401);
+    expect(refused.status).toBe(400);
     expect(JSON.parse(refused.text).error.code).toBe('webauthn_failed');
     expect(refused.cookies).toEqual([]);
     // A replayed answer: the ceremony is used once, so the same finish again is refused.
@@ -141,7 +143,7 @@ describe('the sign-in with a passkey', () => {
     const { authenticator, userHandle } = await addPasskey(s, cookie);
     expect((await signInWithPasskey(s, authenticator, userHandle, 2)).status).toBe(200);
     const back = await signInWithPasskey(s, authenticator, userHandle, 1);
-    expect(back.status).toBe(401);
+    expect(back.status).toBe(400);
     expect(JSON.parse(back.text).error.code).toBe('webauthn_failed');
     expect(back.cookies).toEqual([]);
   });
@@ -159,6 +161,49 @@ describe('the sign-in with a passkey', () => {
     expect(seventh.status).toBe(429);
     expect(seventh.headers['retry-after']).toBeDefined();
     expect(seventh.cookies).toEqual([]);
+  });
+
+  test('an invitation answers 503 and sets no cookie', async () => {
+    const s = await passkeyDeployment();
+    const answer = await request(s, 'POST', '/api/auth/start', {
+      body: { email: ada.email, inviteToken: 'a-made-up-invitation-token' },
+    });
+    expect(answer.status).toBe(503);
+    expect(JSON.parse(answer.text).error.code).toBe('unavailable');
+    expect(answer.cookies).toEqual([]);
+  });
+
+  test('a deployment without the relying-party row answers 503 on every passkey start', async () => {
+    const s = await withoutRelyingParty();
+    const answer = await request(s, 'POST', '/api/auth/start', { body: { email: ada.email } });
+    expect(answer.status).toBe(503);
+    expect(JSON.parse(answer.text).error.code).toBe('unavailable');
+    expect(answer.cookies).toEqual([]);
+  });
+
+  test('no log line holds a challenge, a session token or an assertion of one registration and one sign-in', async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    const before = s.lines.length;
+    const { authenticator, userHandle, challenge } = await addPasskey(s, cookie);
+    const started = await startSignIn(s);
+    const response = authenticator.assert({
+      challenge: started.options.challenge,
+      rpId: started.options.rpId,
+      userHandle,
+    });
+    const done = await request(s, 'POST', '/api/auth/finish', {
+      body: { ceremonyId: started.ceremonyId, response },
+    });
+    expect(done.status).toBe(200);
+    const token = done.cookies[0]?.split(';')[0]?.split('=').slice(1).join('=') ?? '';
+    expect(token).toMatch(/^pss_/);
+    const logged = JSON.stringify(s.lines.slice(before));
+    expect(s.lines.length).toBeGreaterThan(before);
+    expect(logged).not.toContain(challenge);
+    expect(logged).not.toContain(started.options.challenge);
+    expect(logged).not.toContain(token);
+    expect(logged).not.toContain(response.response.signature);
   });
 
   test('a finish with an attestation answers 503, as the link is not back yet', async () => {
