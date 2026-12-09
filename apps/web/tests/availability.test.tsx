@@ -47,7 +47,7 @@ describe("the availability of feature groups", () => {
     expect(hasRoute(appRoutes(), "sharing")).toBe(true);
   });
 
-  it("ships with every group off: no Insights link, no node of an unserved feature, no hidden route", async () => {
+  it("ships with Insights, export and range delete on and every other group off", async () => {
     // Fresh modules without the suite's override (tests/setup.ts): the list as it ships.
     vi.resetModules();
     const shipped = await import("../src/app/availability");
@@ -56,16 +56,25 @@ describe("the availability of feature groups", () => {
     const { settingsGroupsFor: shippedGroups } = await import("../src/settings/settingsTree");
     const { renderPage: renderShipped } = await import("./support/renderPage");
 
-    expect(Object.values(shipped.availability).every((served) => served === false)).toBe(true);
+    const served = Object.keys(shipped.availability).filter(
+      (group) => shipped.availability[group as FeatureGroup],
+    );
+    expect(served.sort()).toEqual(["export", "insights", "rangeDelete"]);
 
     renderShipped(<ShippedPrimaryNav />, { path: "/", url: "/" });
-    expect(screen.queryByRole("link", { name: "Insights" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Insights" })).toHaveAttribute("href", "/insights");
 
     const nodes = shippedGroups(true).flatMap(({ nodes }) => nodes);
-    expect(nodes.filter((node) => node.feature !== undefined)).toEqual([]);
+    const hidden = nodes.filter(
+      (node) =>
+        node.feature !== undefined &&
+        ![node.feature].flat().some((group) => shipped.availability[group]),
+    );
+    expect(hidden).toEqual([]);
 
     const routes = shippedRoutes();
-    for (const path of ["insights", "invite/:token", "s"]) {
+    expect(hasRoute(routes, "insights")).toBe(true);
+    for (const path of ["invite/:token", "s"]) {
       expect(hasRoute(routes, path)).toBe(false);
     }
   });

@@ -20,15 +20,15 @@ export type FeatureGroup =
   | "osmand"
   | "apiReference";
 
-/** The state of each group, as origin/main serves it: `false` until the server answers it. */
+/** The state of each group, as this wave serves it: `true` where the server answers it, `false` until then. */
 export const availability: Record<FeatureGroup, boolean> = {
-  insights: false,
+  insights: true,
   insightsPlaces: false,
   heatmap: false,
   sessions: false,
   accessLog: false,
-  export: false,
-  rangeDelete: false,
+  export: true,
+  rangeDelete: true,
   accountDelete: false,
   passkeyLinks: false,
   invites: false,
