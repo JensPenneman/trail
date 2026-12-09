@@ -51,7 +51,7 @@ test('signInOf answers linked, the person id and the subject, and leaves the sub
     linked: false,
     personId: ada,
   });
-  await operator.invoke('people.setAuthSubject', { personId: ada as never, subject: adaSubject });
+  await operator.invoke('people.setAuthSubject', { personId: ada as never, subject: adaSubject as never });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
     linked: true,
     personId: ada,
@@ -61,7 +61,7 @@ test('signInOf answers linked, the person id and the subject, and leaves the sub
 
 test('setAuthSubject stores a subject on a person who has none', async () => {
   const { operator } = await started();
-  await operator.invoke('people.setAuthSubject', { personId: bob as never, subject: bobSubject });
+  await operator.invoke('people.setAuthSubject', { personId: bob as never, subject: bobSubject as never });
   expect(await operator.invoke('people.signInOf', { email: 'bob@example.test' })).toStrictEqual({
     linked: true,
     personId: bob,
@@ -71,10 +71,10 @@ test('setAuthSubject stores a subject on a person who has none', async () => {
 
 test('a person who has a subject keeps it: another one, or the same one again, is refused and nothing changes', async () => {
   const { operator } = await started();
-  await operator.invoke('people.setAuthSubject', { personId: ada as never, subject: adaSubject });
+  await operator.invoke('people.setAuthSubject', { personId: ada as never, subject: adaSubject as never });
   for (const subject of [adaSubject, bobSubject]) {
     expect(
-      await operator.attempt('people.setAuthSubject', { personId: ada as never, subject }),
+      await operator.attempt('people.setAuthSubject', { personId: ada as never, subject: subject as never }),
     ).toMatchObject({ ok: false, error: { code: 'people.subject_conflict', kind: 'conflict' } });
   }
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
@@ -86,11 +86,11 @@ test('a person who has a subject keeps it: another one, or the same one again, i
 
 test('a subject another person holds is refused, and the person without one keeps none', async () => {
   const { operator } = await started();
-  await operator.invoke('people.setAuthSubject', { personId: bob as never, subject: bobSubject });
+  await operator.invoke('people.setAuthSubject', { personId: bob as never, subject: bobSubject as never });
   expect(
     await operator.attempt('people.setAuthSubject', {
       personId: ada as never,
-      subject: bobSubject,
+      subject: bobSubject as never,
     }),
   ).toMatchObject({ ok: false, error: { code: 'people.subject_conflict', kind: 'conflict' } });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
@@ -109,7 +109,7 @@ test('an unknown person is refused and nothing is written', async () => {
   expect(
     await operator.attempt('people.setAuthSubject', {
       personId: unknownPerson as never,
-      subject: strangerSubject,
+      subject: strangerSubject as never,
     }),
   ).toMatchObject({ ok: false, error: { code: 'people.no_person', kind: 'not_found' } });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
@@ -126,7 +126,7 @@ test.each([
 ])('%s is refused and nothing is written', async (_what, subject) => {
   const { operator } = await started();
   expect(
-    await operator.attempt('people.setAuthSubject', { personId: ada as never, subject }),
+    await operator.attempt('people.setAuthSubject', { personId: ada as never, subject: subject as never }),
   ).toMatchObject({ ok: false, error: { kind: 'validation' } });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
     linked: false,
@@ -142,7 +142,7 @@ test('a subject of 65 characters is refused by the database bound of the subject
   expect(
     await operator.attempt('people.setAuthSubject', {
       personId: ada as never,
-      subject: 'd'.repeat(65),
+      subject: 'd'.repeat(65) as never,
     }),
   ).toMatchObject({ ok: false, error: { kind: 'internal' } });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
@@ -166,7 +166,7 @@ test.each([
     expect(
       await client.attempt('people.setAuthSubject', {
         personId: ada as never,
-        subject: adaSubject,
+        subject: adaSubject as never,
       }),
     ).toMatchObject({ ok: false, error: { kind } });
     const operator = createLocalClient(current, { principal: testOperator(), tenant: 'acme' });
