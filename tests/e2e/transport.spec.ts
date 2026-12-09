@@ -15,14 +15,10 @@ import {
   startOfToday,
 } from "./support/overlandBatch";
 import { postOverland } from "./support/postOverland";
+import { day, processed } from "./support/processed";
 import { test } from "./support/test";
 import { uploadedDevice } from "./support/uploadedDevice";
 import { walkAndDrive } from "./support/walkAndDrive";
-
-const day = (now = Date.now()) => ({
-  from: new Date(now - 2 * 86_400_000).toISOString(),
-  to: new Date(now + 86_400_000).toISOString(),
-});
 
 /** Five minutes of a phone lying still after the ride: raw jitter that averaging collapses. */
 function restAfter(batch: OverlandBatch): OverlandBatch {
@@ -94,20 +90,6 @@ function stopAndGapBatch(timeZone: string, now = Date.now()): OverlandBatch {
   // The phone records nothing for 45 minutes and wakes up 2 km on.
   for (t = 4080; t <= 4380; t += 5) at(t, 3100 + ((t - 4080) / 300) * 400, 900, 1.4, ["walking"]);
   return { locations };
-}
-
-/** Waits until processing has turned the uploads into a move (the worker runs a few seconds later). */
-async function processed(page: Page): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        const response = await page.request.get("/api/v1/segments", { params: day() });
-        const timeline = timelineResponseSchema.parse(await response.json());
-        return timeline.items.some((segment) => segment.kind === "move") && !timeline.pending;
-      },
-      { timeout: 45_000, intervals: [1_000] },
-    )
-    .toBe(true);
 }
 
 async function tracksAt(page: Page, level: ProcessingLevel) {
