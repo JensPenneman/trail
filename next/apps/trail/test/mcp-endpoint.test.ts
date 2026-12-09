@@ -35,6 +35,7 @@ const toolCall = (name: string, args: Record<string, unknown> = {}) => ({
 const callWith = (secret: string | undefined, name: string, args?: Record<string, unknown>) => ({
   headers: {
     ...(secret === undefined ? {} : { authorization: `Bearer ${secret}` }),
+    accept: 'application/json, text/event-stream',
     'mcp-method': 'tools/call',
     'mcp-name': name,
     'mcp-protocol-version': '2026-07-28',
@@ -183,6 +184,36 @@ describe('the endpoint in the whole app', () => {
     );
   });
 
+  test('a subscriptions/listen is refused at once as JSON, the fixed -32601; the tool calls of a real client still answer', async () => {
+    const s = await started();
+    const cookies = await withPersons(s);
+    const key = await keyOf(s, cookies.ada);
+    const listen = await s.web('POST', '/mcp', {
+      headers: {
+        authorization: `Bearer ${key.secret}`,
+        accept: 'application/json, text/event-stream',
+        'mcp-method': 'subscriptions/listen',
+        'mcp-protocol-version': '2026-07-28',
+      },
+      body: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'subscriptions/listen',
+        params: { notifications: { toolsListChanged: true } },
+      },
+    });
+    expect(listen.status).toBe(400);
+    expect(listen.headers['content-type']).toBe('application/json');
+    expect(JSON.parse(listen.text)).toEqual({
+      jsonrpc: '2.0',
+      id: null,
+      error: { code: -32601, message: 'The method is not available on this endpoint.' },
+    });
+    const answer = await s.web('POST', '/mcp', callWith(key.secret, 'list_devices', {}));
+    expect(answer.status).toBe(200);
+    expect(answer.headers['content-type']).toBe('application/json');
+  });
+
   test('two made-up people: a key reads only its owner’s devices, and the other’s by id or name gets the one fixed text', async () => {
     const s = await started();
     const cookies = await withPersons(s);
@@ -314,7 +345,16 @@ describe('the endpoint in the whole app', () => {
     // backend and the tenant); no value of a call, a position or a device.
     const allowed = ['requestId', 'action', 'backend', 'tenant'];
     for (const line of logged) {
-      expect(Object.keys(line.fields ?? {}).filter((key) => !allowed.includes(key))).toEqual([]);
+      // The framework's quota cache logs its reload: counts and quota row ids with versions, nothing of D9.
+      const quota = line.message === 'the quota rows were loaded';
+      const fields = Object.keys(line.fields ?? {}).filter(
+        (key) => !allowed.includes(key) && !(quota && (key === 'rows' || key === 'changed')),
+      );
+      expect(fields, line.message).toEqual([]);
+      if (quota) {
+        const changed = (line.fields as { changed: { id?: unknown; version?: unknown }[] }).changed;
+        for (const row of changed) expect(Object.keys(row).sort()).toEqual(['id', 'version']);
+      }
     }
   });
 });
