@@ -144,7 +144,7 @@ describe('the checks before the protocol', () => {
     expect((await route(post(), ctxOf())).status).toBe(200);
   });
 
-  test('a body that is not JSON, or is encoded, is 415', async () => {
+  test('a Content-Type that is not JSON, a body that is not JSON, or an encoded body is 415', async () => {
     const { clock } = clockAt('2026-12-04T12:00:00Z');
     const { route, served } = routeWith(clock);
     const plain = new Request(`${origin}/mcp`, {
@@ -153,6 +153,9 @@ describe('the checks before the protocol', () => {
       body,
     });
     expect((await route(plain, ctxOf())).status).toBe(415);
+    // The header says JSON, the bytes are not: the protocol never sees them.
+    expect((await route(post({}, 'not json'), ctxOf())).status).toBe(415);
+    expect((await route(post({}, '{"jsonrpc":'), ctxOf())).status).toBe(415);
     const encoded = post({ 'content-encoding': 'gzip' });
     expect((await route(encoded, ctxOf())).status).toBe(415);
     expect(served).toEqual([]);

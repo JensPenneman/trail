@@ -3,9 +3,9 @@ import { addressLimit } from '../address-limit.ts';
 import { ApiError } from '../api-error.ts';
 import { errorResponse } from '../error-response.ts';
 import { isJsonType } from '../is-json-type.ts';
-import { isBatch } from '../mcp/is-batch.ts';
 import { keyIdOf } from '../mcp/key-id-of.ts';
 import { mcpLimits } from '../mcp/limits.ts';
+import { parsedBody } from '../mcp/parsed-body.ts';
 import { normaliseOrigin } from '../normalise-origin.ts';
 
 /** Only a key answers `/mcp`: its sign-in is the bearer's, never a cookie's and never the lack of one. */
@@ -57,8 +57,8 @@ export interface McpRouteOptions {
  * `POST /mcp`: the checks that stand before the protocol, in this order. Anything but POST is 405
  * (`Allow: POST`); an Origin that is present and not the dashboard's is 403; a caller that is not an
  * API key (no key, a cookie session) is 401 with `WWW-Authenticate`; a key over its calls in a minute is
- * 429; a body that is not JSON (or is encoded) is 415; one over 64 KiB is 413; a batch is 400. Only
- * then the call goes to `serve`. The query is never read: a key in it counts as no key.
+ * 429; a Content-Type that is not JSON, an encoded body or a body that does not parse is 415; one over
+ * 64 KiB is 413; a batch is 400. Only then the call goes to `serve`. The query is never read: a key in it counts as no key.
  */
 export function mcpRoute(options: McpRouteOptions): HttpHandler {
   const calls = addressLimit({
@@ -100,7 +100,11 @@ export function mcpRoute(options: McpRouteOptions): HttpHandler {
     if (bytes === undefined) {
       throw new ApiError(413, 'payload_too_large', 'The request body is over 64 KiB.');
     }
-    if (isBatch(bytes)) {
+    const parsed = parsedBody(bytes);
+    if (parsed === undefined) {
+      throw new ApiError(415, 'bad_request', 'Send the request body as application/json.');
+    }
+    if (Array.isArray(parsed)) {
       throw new ApiError(400, 'bad_request', 'A batch is not accepted: send one call per request.');
     }
     const copy = new Request(request.url, {
