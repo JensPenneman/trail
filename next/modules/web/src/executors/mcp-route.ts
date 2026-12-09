@@ -4,6 +4,7 @@ import { ApiError } from '../api-error.ts';
 import { errorResponse } from '../error-response.ts';
 import { isJsonType } from '../is-json-type.ts';
 import { keyIdOf } from '../mcp/key-id-of.ts';
+import { methodRefusalOf } from '../mcp/method-refusal.ts';
 import { mcpLimits } from '../mcp/limits.ts';
 import { parsedBody } from '../mcp/parsed-body.ts';
 import { normaliseOrigin } from '../normalise-origin.ts';
@@ -107,6 +108,8 @@ export function mcpRoute(options: McpRouteOptions): HttpHandler {
     if (Array.isArray(parsed)) {
       throw new ApiError(400, 'bad_request', 'A batch is not accepted: send one call per request.');
     }
+    const refused = methodRefusalOf(parsed);
+    if (refused !== undefined) return refused;
     const copy = new Request(request.url, {
       method: 'POST',
       headers: request.headers,
