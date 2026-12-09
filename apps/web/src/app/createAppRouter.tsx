@@ -37,7 +37,7 @@ export function appRoutes(): RouteObject[] {
                 import("../pages/invite/InvitePage").then((m) => ({ Component: m.InvitePage })),
             },
             {
-              path: "link/:token",
+              path: "link",
               lazy: () => import("../pages/link/LinkPage").then((m) => ({ Component: m.LinkPage })),
             },
           ],
