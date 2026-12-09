@@ -24,7 +24,7 @@ describe("the no-passkey notice", () => {
     expect(screen.queryByText(new RegExp(SETTINGS_ADVICE))).not.toBeInTheDocument();
     expect(screen.queryByText(/Settings/)).not.toBeInTheDocument();
     expect(
-      screen.getByText("Ask the server’s admin to create a sign-in link for this address."),
+      screen.getByText("Ask the server’s admin to create a passkey link for this address."),
     ).toBeInTheDocument();
   });
 });
