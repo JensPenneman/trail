@@ -101,4 +101,16 @@ describe('the range delete route', () => {
     expect(failure.status).toBe(409);
     expect(failure.message).toContain('0 records');
   });
+
+  test('a failure of the first call passes its own error on unchanged', async () => {
+    const original = new ApiError(404, 'not_found', 'No such device.');
+    const call = callOf(async () => {
+      throw original;
+    });
+    const failure = await failureOf(() => deleteRangeRoute(call));
+    expect(failure).toBe(original);
+    expect(failure.status).toBe(404);
+    expect(failure.message).toBe('No such device.');
+    expect(failure.fields).toBeUndefined();
+  });
 });
