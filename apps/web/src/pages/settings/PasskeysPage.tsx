@@ -1,3 +1,4 @@
+import { isServed } from "../../app/availability";
 import { AuthProblemNotice } from "../../auth/AuthProblemNotice";
 import { classifyAuthError } from "../../auth/classifyAuthError";
 import { useAddPasskey } from "../../queries/useAddPasskey";
@@ -62,13 +63,15 @@ export function PasskeysPage() {
           />
         </SettingsGroup>
       )}
-      <SettingsGroup
-        title="Add a passkey on another device or address"
-        id="passkey-link"
-        variant="card"
-      >
-        <PasskeyLinkForm />
-      </SettingsGroup>
+      {isServed("passkeyLinks") ? (
+        <SettingsGroup
+          title="Add a passkey on another device or address"
+          id="passkey-link"
+          variant="card"
+        >
+          <PasskeyLinkForm />
+        </SettingsGroup>
+      ) : null}
     </SettingsPage>
   );
 }

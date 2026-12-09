@@ -1,3 +1,4 @@
+import { isServed } from "../../app/availability";
 import { useFormatter } from "../../format/useFormatter";
 import { useInsightsOverview } from "../../queries/useInsightsOverview";
 import { SettingsGroup } from "../../settings/SettingsGroup";
@@ -80,15 +81,17 @@ export function SummaryScreen() {
             )}
           />
           <ModeSeriesChart overview={overview.data} />
-          <SettingsGroup title="On the map">
-            <SettingsRow
-              kind="away"
-              to={timeOnMap(state.period, state.devices, state.today)}
-              icon="map"
-              tone="green"
-              label="Where you spent time"
-            />
-          </SettingsGroup>
+          {isServed("heatmap") ? (
+            <SettingsGroup title="On the map">
+              <SettingsRow
+                kind="away"
+                to={timeOnMap(state.period, state.devices, state.today)}
+                icon="map"
+                tone="green"
+                label="Where you spent time"
+              />
+            </SettingsGroup>
+          ) : null}
         </>
       )}
       {wide ? null : <InsightsList placement="root" />}

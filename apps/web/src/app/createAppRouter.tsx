@@ -4,6 +4,7 @@ import { NotFoundPage } from "../pages/notFound/NotFoundPage";
 import { settingsRoute } from "../settings/settingsRoutes";
 import { AppLoading } from "./AppLoading";
 import { AppShell } from "./AppShell";
+import { type FeatureGroup, isServed } from "./availability";
 import { LegacyDevicesRedirect } from "./LegacyDevicesRedirect";
 import { legacyMapPath, legacyPeoplePath } from "./legacyMapPath";
 import { PublicLayout } from "./PublicLayout";
@@ -17,6 +18,8 @@ import { RouteError } from "./RouteError";
  * while the next one loads, with a progress bar in the shell.
  */
 export function appRoutes(): RouteObject[] {
+  const served = (feature: FeatureGroup, route: RouteObject): RouteObject[] =>
+    isServed(feature) ? [route] : [];
   return [
     {
       Component: RootLayout,
@@ -31,11 +34,11 @@ export function appRoutes(): RouteObject[] {
               lazy: () =>
                 import("../pages/login/LoginPage").then((m) => ({ Component: m.LoginPage })),
             },
-            {
+            ...served("invites", {
               path: "invite/:token",
               lazy: () =>
                 import("../pages/invite/InvitePage").then((m) => ({ Component: m.InvitePage })),
-            },
+            }),
             {
               path: "link",
               lazy: () => import("../pages/link/LinkPage").then((m) => ({ Component: m.LinkPage })),
@@ -58,14 +61,14 @@ export function appRoutes(): RouteObject[] {
         // The devices moved into Settings: links and bookmarks of the Devices page land there.
         { path: "devices", Component: LegacyDevicesRedirect },
         { path: "devices/:deviceId", Component: LegacyDevicesRedirect },
-        {
-          // A public link (`/s#<secret>`): no session, no navigation, a layout of its own.
+        // A public link (`/s#<secret>`): no session, no navigation, a layout of its own.
+        ...served("publicLinks", {
           path: "s",
           lazy: () =>
             import("../pages/publicShare/PublicSharePage").then((m) => ({
               Component: m.PublicSharePage,
             })),
-        },
+        }),
         {
           Component: RequireSession,
           children: [
@@ -77,8 +80,8 @@ export function appRoutes(): RouteObject[] {
                   lazy: () =>
                     import("../pages/people/PeoplePage").then((m) => ({ Component: m.PeoplePage })),
                 },
-                insightsRoute,
-                settingsRoute,
+                ...served("insights", insightsRoute),
+                settingsRoute(),
               ],
             },
           ],

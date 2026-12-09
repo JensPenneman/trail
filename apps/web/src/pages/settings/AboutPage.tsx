@@ -1,3 +1,4 @@
+import { isServed } from "../../app/availability";
 import { useFormatter } from "../../format/useFormatter";
 import { useConfig } from "../../queries/useConfig";
 import { useSignOut } from "../../queries/useSignOut";
@@ -33,12 +34,16 @@ export function AboutPage() {
           <SettingsFact label="Overland endpoint">
             <span className="mono">{config.data.ingestUrls.overland}</span>
           </SettingsFact>
-          <SettingsFact label="OwnTracks endpoint">
-            <span className="mono">{config.data.ingestUrls.owntracks}</span>
-          </SettingsFact>
-          <SettingsFact label="Traccar Client, OsmAnd and GPSLogger endpoint">
-            <span className="mono">{config.data.ingestUrls.osmand}</span>
-          </SettingsFact>
+          {isServed("owntracks") ? (
+            <SettingsFact label="OwnTracks endpoint">
+              <span className="mono">{config.data.ingestUrls.owntracks}</span>
+            </SettingsFact>
+          ) : null}
+          {isServed("osmand") ? (
+            <SettingsFact label="Traccar Client, OsmAnd and GPSLogger endpoint">
+              <span className="mono">{config.data.ingestUrls.osmand}</span>
+            </SettingsFact>
+          ) : null}
         </SettingsGroup>
       )}
       <OnThisDevice />

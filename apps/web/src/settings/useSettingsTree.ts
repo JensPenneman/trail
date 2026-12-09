@@ -1,6 +1,7 @@
 import type { DeviceSummary } from "@trail/contracts/device";
 import { deviceAppInfo } from "@trail/contracts/deviceApp";
 import { useMemo } from "react";
+import { isServed } from "../app/availability";
 import { useSessionUser } from "../app/useSessionUser";
 import { useFormatter } from "../format/useFormatter";
 import { useAccessSummary } from "../queries/useAccessSummary";
@@ -55,13 +56,13 @@ export function useSettingsTree(): SettingsTree {
     now,
     count: format.count,
     passkeys: usePasskeys().data,
-    sessions: useSessions().data,
+    sessions: useSessions({ enabled: isServed("sessions") }).data,
     shares: useShares().data,
     links: useShareLinks().data,
     tokens: useApiTokens().data,
     devices,
     config: useConfig().data,
-    viewers: useAccessSummary({ days: 30, actorId: null }).data,
+    viewers: useAccessSummary({ days: 30, actorId: null }, { enabled: isServed("accessLog") }).data,
   };
   const index = useMemo(
     () => settingsSearchIndex(user.isAdmin, { device: (devices ?? []).map(searchItemOf) }),

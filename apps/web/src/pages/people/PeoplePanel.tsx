@@ -2,6 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { DeviceSummary } from "@trail/contracts/device";
 import type { Person } from "@trail/contracts/person";
 import { type ReactNode, type Ref, useRef } from "react";
+import { isServed } from "../../app/availability";
 import { useReadOnly } from "../../app/useReadOnly";
 import type { PersonColors } from "../../people/usePersonColors";
 import type { WhereTheyveBeenPeriod } from "../../people/WhereTheyveBeen";
@@ -97,16 +98,18 @@ export function PeoplePanel({
           title="People"
           titleId="people-page-title"
           actions={
-            <Button
-              variant="ghost"
-              icon="plus"
-              iconOnly
-              disabled={readOnly}
-              aria-describedby={readOnly ? shareOfflineId : undefined}
-              onClick={() => sharing.openShare()}
-            >
-              Share my location
-            </Button>
+            isServed("sharing") ? (
+              <Button
+                variant="ghost"
+                icon="plus"
+                iconOnly
+                disabled={readOnly}
+                aria-describedby={readOnly ? shareOfflineId : undefined}
+                onClick={() => sharing.openShare()}
+              >
+                Share my location
+              </Button>
+            ) : undefined
           }
         />
         {sharing.offlineReason}
