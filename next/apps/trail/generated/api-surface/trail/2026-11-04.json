@@ -16911,13 +16911,14 @@
             "access": "read-write",
             "kind": "string",
             "optional": false,
+            "personal": true,
             "tag": 1
           }
         },
         "kind": "shape",
         "optional": false
       },
-      "outputHash": "sha256-UNurmQofk-GKrWGsAcGd2amrsH7P7ERan1HQZHQGrbc",
+      "outputHash": "sha256-Xom87Rd03jrRKE5JVyG2Dze6t6pOgyV3fZr8rkn2T1g",
       "ref": "people.addressOfLink",
       "resumable": false,
       "scope": "tenant",
@@ -24744,7 +24745,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-6PIMl_PsmyJRug5oeD3OKGkmWzQ86YLYqc6JFD85awY",
+  "hash": "sha256-GXRrmQY5Fp6jUEe1vsn9MaiaEuC2fQPLg481pUHP1LM",
   "modules": [
     {
       "id": "api-keys",
