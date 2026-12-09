@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { enterTenant, inProcess, inTenant } from '../ops/call.ts';
 import { tenantOfDomain } from '../ops/operator.ts';
 import { relyingPartyOf, runRelyingParty } from '../ops/relying-party.ts';
-import { domain, useDeployed } from './support/start-deployed.ts';
+import { addPasskey, passwordCookie, usePasskeyDeployment } from './support/passkey-kit.ts';
+import { type Deployed, domain, useDeployed } from './support/start-deployed.ts';
 import { tenantDomain } from './support/tenant-domain.ts';
 import { useShadow } from './support/use-shadow.ts';
 
@@ -33,6 +34,7 @@ function recorder(answer: (action: string) => Promise<unknown> = async () => ({ 
 async function run(
   env: Record<string, string | undefined>,
   open: ReturnType<typeof recorder>['open'],
+  options: { abandonPasskeys?: boolean } = {},
 ) {
   const out: string[] = [];
   const err: string[] = [];
@@ -40,6 +42,7 @@ async function run(
     env,
     { out: (text) => out.push(text), err: (text) => err.push(text) },
     { open },
+    options,
   );
   return { code, out, err };
 }
@@ -157,7 +160,7 @@ describe('the operator command that sets the relying party', () => {
     const env = settings('https://trail.test', 'trail.test');
     expect(await run(env, rec.open)).toEqual({
       code: 0,
-      out: [JSON.stringify({ relyingParty: 'set' })],
+      out: [JSON.stringify({ relyingParty: 'set', signInsInProgress: 'ended' })],
       err: [],
     });
     expect(rec.calls).toEqual([
@@ -202,6 +205,59 @@ describe('the operator command that sets the relying party', () => {
     const second = relyingRows(await s.dump());
     expect(second).toHaveLength(1);
     expect(second[0]).toContain(`""https://${domain}:8443""]`);
+  });
+});
+
+describe('a move of the host while passkeys exist', () => {
+  const passkeyDeployment = usePasskeyDeployment();
+  const movedDomain = 'moved.test';
+  const movedEnv = settings(`https://${movedDomain}`, movedDomain);
+  const reach = (s: Deployed) =>
+    Promise.resolve({ invoke: s.operator as never, stop: () => Promise.resolve() });
+  const rpIdOf = (s: Deployed) =>
+    s.operator('auth.startPasskeySignIn', {}).then(
+      (answer) => (answer as { options: { rpId: string } }).options.rpId,
+      (error: { code: string }) => error.code,
+    );
+
+  test('is refused without the switch, with one code and nothing changed', async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    await addPasskey(s, cookie);
+    const before = relyingRows(await s.dump());
+    expect(await run(movedEnv, () => reach(s))).toEqual({
+      code: 1,
+      out: [],
+      err: [JSON.stringify({ code: 'auth.relying_party_in_use' })],
+    });
+    expect(relyingRows(await s.dump())).toEqual(before);
+    expect(await rpIdOf(s)).toBe(domain);
+  });
+
+  test('is accepted with the switch, and the new host answers', async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    await addPasskey(s, cookie);
+    expect(await run(movedEnv, () => reach(s), { abandonPasskeys: true })).toMatchObject({
+      code: 0,
+    });
+    expect(await rpIdOf(s)).toBe(movedDomain);
+  });
+
+  test('is accepted without the switch when no passkey exists', async () => {
+    const s = await started();
+    expect(await run(movedEnv, () => reach(s))).toMatchObject({ code: 0 });
+    expect(await rpIdOf(s)).toBe(movedDomain);
+  });
+
+  test('a run that keeps the host is accepted without the switch, with a passkey', async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    await addPasskey(s, cookie);
+    expect(await run(settings(`https://${domain}`, domain), () => reach(s))).toMatchObject({
+      code: 0,
+    });
+    expect(await rpIdOf(s)).toBe(domain);
   });
 });
 
