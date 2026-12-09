@@ -59,7 +59,8 @@ export function McpPage() {
         footer="All four tools only read. Nothing can be changed through MCP."
       >
         <p>
-          <code>list_devices</code>: your devices, with their status, last position and battery.
+          <code>list_devices</code>: your devices, with their status, when each last reported and
+          battery.
         </p>
         <p>
           <code>get_current_location</code>: where one device is now, with its battery and how it
@@ -75,7 +76,10 @@ export function McpPage() {
       <SettingsGroup title="4. Limits" variant="card">
         <p>60 calls a minute per key. A call past that is refused until the minute is over.</p>
         <p>A range covers at most 31 days.</p>
-        <p>An answer holds at most 500 items. When there are more, the answer says it was cut.</p>
+        <p>
+          A timeline or a list of visits holds at most 500 items. When there are more, the answer
+          says it was cut.
+        </p>
       </SettingsGroup>
     </SettingsPage>
   );
