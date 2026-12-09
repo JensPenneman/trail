@@ -4,6 +4,7 @@ import { clearSegmentMode } from './actions/clear-segment-mode.ts';
 import { deviceMode } from './actions/device-mode.ts';
 import { importMapTiles } from './actions/import-map-tiles.ts';
 import { importModeOverrides } from './actions/import-mode-overrides.ts';
+import { insights } from './actions/insights.ts';
 import { levelTracks } from './actions/level-tracks.ts';
 import { markDirty } from './actions/mark-dirty.ts';
 import { pass } from './actions/pass.ts';
@@ -20,6 +21,7 @@ import { signedIn as clearSegmentModeSignedIn } from './policies/clear-segment-m
 import { signedIn as deviceModeSignedIn } from './policies/device-mode/signed-in.ts';
 import { operator as importMapTilesOperator } from './policies/import-map-tiles/operator.ts';
 import { operator as importModeOverridesOperator } from './policies/import-mode-overrides/operator.ts';
+import { signedIn as insightsSignedIn } from './policies/insights/signed-in.ts';
 import { signedIn as levelTracksSignedIn } from './policies/level-tracks/signed-in.ts';
 import { operator as markDirtyOperator } from './policies/mark-dirty/operator.ts';
 import { operator as passOperator } from './policies/pass/operator.ts';
@@ -40,6 +42,7 @@ const processingDef = defineModule(processingBase, {
     deviceMode,
     importMapTiles,
     importModeOverrides,
+    insights,
     levelTracks,
     markDirty,
     pass,
@@ -59,6 +62,7 @@ const processingDef = defineModule(processingBase, {
     deviceMode: { signedIn: deviceModeSignedIn },
     importMapTiles: { operator: importMapTilesOperator },
     importModeOverrides: { operator: importModeOverridesOperator },
+    insights: { signedIn: insightsSignedIn },
     levelTracks: { signedIn: levelTracksSignedIn },
     markDirty: { operator: markDirtyOperator },
     pass: { operator: passOperator },

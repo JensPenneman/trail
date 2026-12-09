@@ -4131,6 +4131,42 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "string",
+          "name": "view",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "device-ids",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "from",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "to",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "mode",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.insights",
+      "route": "call processing.insights",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "ref",
           "name": "device-id",
           "required": true
@@ -4788,5 +4824,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-GXRrmQY5Fp6jUEe1vsn9MaiaEuC2fQPLg481pUHP1LM"
+  "surface": "sha256-dF-cEFoRRqL8sW2eGg4p26Dcw4KRcfwdr8vbj_3NwoQ"
 }
