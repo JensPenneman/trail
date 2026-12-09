@@ -214,10 +214,20 @@ describe('removing a passkey', () => {
     const viaPasskey = cookieOf(await signInWithPasskey(s, authenticator, userHandle));
     expect(viaPasskey).toMatch(/^__Host-keelwerk_session=pss_/);
     expect(await listOf(s, viaPasskey)).toHaveLength(1);
-    expect(
-      (await request(s, 'DELETE', `/api/me/passkeys/${id}`, { cookie: viaPasskey })).status,
-    ).toBe(204);
+    const removed = await request(s, 'DELETE', `/api/me/passkeys/${id}`, { cookie: viaPasskey });
+    expect(removed.status).toBe(204);
+    expect(removed.cookies).toHaveLength(1);
+    expect(removed.cookies[0]).toMatch(/^__Host-keelwerk_session=; .*Max-Age=0/);
     expect((await request(s, 'GET', '/api/me/passkeys', { cookie: viaPasskey })).status).toBe(401);
     expect(await listOf(s, cookie)).toEqual([]);
+  });
+
+  test("removing another passkey than the session's leaves the browser's cookie alone", async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    const { id } = await adaPasskey(s, cookie);
+    const removed = await request(s, 'DELETE', `/api/me/passkeys/${id}`, { cookie });
+    expect(removed.status).toBe(204);
+    expect(removed.cookies).toEqual([]);
   });
 });

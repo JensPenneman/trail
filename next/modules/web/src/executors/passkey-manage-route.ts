@@ -49,18 +49,26 @@ const rename: Route = async (call) => {
   const { name } = parseBody(passkeyBodies.rename, call.body);
   await call.invoke('auth.credential.rename', { id, label: name }, passkeyRefusals);
   const entry = (await passkeysOf(call)).find((passkey) => passkey.id === id);
-  if (entry === undefined) {
-    throw new ApiError(500, 'internal', 'The passkey could not be read back.');
-  }
+  if (entry === undefined) throw notFound;
   return Response.json({ passkey: entry });
 };
 
-/** `DELETE /api/me/passkeys/:id`: removes the passkey; the sessions opened with it end, the caller's own too. */
+/** `DELETE /api/me/passkeys/:id`: removes the passkey; the sessions opened with it end, the caller's own too, and then the browser's cookie is cleared as the sign-out clears it. */
 const remove: Route = async (call) => {
   browserSession(call);
   const id = await ownPasskeyId(call);
+  // The session's reference names the credential it was opened with (module-auth's principalOfSession);
+  // the public type of a reference does not carry it, so it is read here.
+  const sessionRef = call.ctx.session.principal.ref as { credentialId?: unknown } | null | undefined;
+  const ownSession = sessionRef?.credentialId === id;
   await call.invoke('auth.credential.revoke', { id }, removeRefusals);
-  return new Response(null, { status: 204 });
+  const response = new Response(null, { status: 204 });
+  if (ownSession) {
+    for (const cookie of call.cookies('auth.logout', undefined)) {
+      response.headers.append('set-cookie', cookie);
+    }
+  }
+  return response;
 };
 
 /** The passkey routes that rename and remove a passkey of the signed-in person. */
