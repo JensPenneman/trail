@@ -175,9 +175,8 @@ describe('GET /api/admin/users and the stubs', () => {
     for (const [method, path] of [
       ['GET', '/api/me/passkeys'],
       ['GET', '/api/me/sessions'],
-      ['GET', '/api/me/tokens'],
-      ['POST', '/api/me/tokens'],
-      ['DELETE', '/api/me/tokens/abc'],
+      ['PATCH', '/api/me/tokens/abc'],
+      ['POST', '/api/me/tokens/abc/roll'],
     ] as const) {
       const answer = await s.web(method, path, {
         headers: { cookie },
