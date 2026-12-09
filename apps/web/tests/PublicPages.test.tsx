@@ -181,7 +181,8 @@ describe("public pages", () => {
       .click(await screen.findByRole("button", { name: "Create passkey and sign in" }));
     await waitFor(() => expect(registration.start).toHaveBeenCalledTimes(1));
     window.location.hash = otherToken;
-    await waitFor(() => expect(window.location.hash).toBe(`#${otherToken}`));
+    await waitFor(() => expect(window.location.hash).toBe(""));
+    expect(window.location.pathname).toBe("/link");
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.getByText("jens@example.com")).toBeInTheDocument();
     finishRegistration({
@@ -215,7 +216,7 @@ describe("public pages", () => {
     renderPage(<LinkPage />, { path: "/link", url: "/link" });
     await waitFor(() => expect(answer).toBeDefined());
     window.location.hash = otherToken;
-    await waitFor(() => expect(window.location.hash).toBe(`#${otherToken}`));
+    await waitFor(() => expect(window.location.hash).toBe(""));
     await new Promise((resolve) => setTimeout(resolve, 20));
     answer({ status: 200, body: linkAccount });
     expect(await screen.findByText("jens@example.com")).toBeInTheDocument();
