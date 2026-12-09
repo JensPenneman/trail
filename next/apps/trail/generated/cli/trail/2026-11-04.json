@@ -4141,6 +4141,42 @@
       "auth": "policy",
       "flags": [
         {
+          "kind": "string",
+          "name": "view",
+          "required": true
+        },
+        {
+          "kind": "list",
+          "name": "device-ids",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "from",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "to",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "mode",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "processing.insights",
+      "route": "call processing.insights",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
           "kind": "ref",
           "name": "device-id",
           "required": true
@@ -4372,6 +4408,68 @@
       "positionals": [],
       "ref": "tracks.dayStats",
       "route": "call tracks.dayStats",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "after",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.deleteRange",
+      "route": "call tracks.deleteRange",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "after",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "tracks.exportPoints",
+      "route": "call tracks.exportPoints",
       "scope": "tenant"
     },
     {
@@ -4798,5 +4896,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-YXQS5cHoRvckej7uiCGzo6ZjKVtkamHYfq21av3hmGQ"
+  "surface": "sha256-bZ6A25itplSxv-N1gQp8JOmK47BLclynNWYv-ldhSaQ"
 }
