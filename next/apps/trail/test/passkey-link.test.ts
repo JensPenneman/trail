@@ -194,17 +194,29 @@ describe('a passkey link', () => {
     expect(ceremonies[0]).not.toBe(ceremonies[1]);
   });
 
-  test('no log line of Trail holds the link path or the token', async () => {
+  test('no log line of Trail holds a link token, its subject or its address, on any link route', async () => {
     const s = await passkeyDeployment();
     const address = clientAddress();
-    const token = await issue(s, await subjectOf(s));
+    const subject = await subjectOf(s);
+    const token = await issue(s, subject);
+    // The issuing step logs the subject by design; only the lines of the link routes are held to it.
+    const beforeRoutes = s.lines.length;
     await readLink(s, token, address);
     await registerThroughLink(s, token, address);
     await readLink(s, 'forged-token-text', address);
+    await s.web('GET', `/api/auth/link/${token}`, { forwardedFor: address });
+    await s.web('POST', `/api/auth/link?token=${token}`, { body: {}, forwardedFor: address });
+    const refused = await s.web('POST', '/api/auth/link', {
+      body: { token, extra: 'x' },
+      forwardedFor: address,
+    });
+    expect(refused.status).toBe(400);
     const logged = JSON.stringify(s.lines);
+    const routeLogged = JSON.stringify(s.lines.slice(beforeRoutes));
     expect(logged).not.toContain(token);
+    expect(logged).not.toContain(address);
     expect(logged).not.toContain('forged-token-text');
-    expect(logged).not.toContain('/link#');
+    expect(routeLogged).not.toContain(subject);
   });
 
   test('every link answer names no referrer, the refusals too; the page of a link does the same', async () => {
