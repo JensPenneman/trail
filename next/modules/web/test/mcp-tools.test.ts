@@ -212,6 +212,44 @@ describe('the four tools through the library client', () => {
     ]);
     await client.close();
   });
+  test('a name copied from list_devices finds its device: the cleaned name, a name in another Unicode form, one over 80 code points', async () => {
+    const control = row(deviceId, 'Ada\nphone', positioned);
+    const long = row(otherDeviceId, `${'x'.repeat(79)}ylong`, bare);
+    const composed = row(strangerId, 'Caf\u00e9', bare);
+    const { client } = await connected([control, long, composed]);
+    const listed = await client.callTool({ name: 'list_devices', arguments: {} });
+    const names = listDevicesOutputSchema
+      .parse(listed.structuredContent)
+      .devices.map((d) => d.name);
+    expect(names).toEqual(['Ada phone', `${'x'.repeat(79)}y`, 'Café']);
+    for (const [name, id] of [
+      [names[0], deviceId],
+      [names[1], otherDeviceId],
+      ['Cafe\u0301', strangerId],
+    ] as const) {
+      const found = await client.callTool({
+        name: 'get_current_location',
+        arguments: { device: name },
+      });
+      expect(getCurrentLocationOutputSchema.parse(found.structuredContent).device.id, name).toBe(
+        id,
+      );
+    }
+    await client.close();
+  });
+  test('two devices whose cleaned names are equal are ambiguous, as the same name is', async () => {
+    const twins = [row(deviceId, 'Ada\nphone', positioned), row(otherDeviceId, 'Ada phone', bare)];
+    const { client } = await connected(twins);
+    const answer = await client.callTool({
+      name: 'get_current_location',
+      arguments: { device: 'Ada phone' },
+    });
+    expect(answer.isError).toBe(true);
+    expect(textOf(answer)).toBe(
+      'More than one of your devices has that name: pass its id instead.',
+    );
+    await client.close();
+  });
   test('get_visits answers the contract, oldest arrival first, with the durations', async () => {
     const { client } = await connected();
     const result = await client.callTool({
