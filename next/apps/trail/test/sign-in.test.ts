@@ -176,12 +176,9 @@ describe('the sign-in with a password', () => {
     ]);
   });
 
-  test('the passkey sign-in routes answer 503 and point to the page', async () => {
+  test('the passkey link routes answer 503 and point to the page', async () => {
     const s = await started();
     for (const [method, path] of [
-      ['POST', '/api/auth/start'],
-      ['POST', '/api/auth/passkey'],
-      ['POST', '/api/auth/finish'],
       ['GET', '/api/auth/link/abc'],
       ['POST', '/api/auth/link/abc/start'],
     ] as const) {

@@ -5,6 +5,9 @@ import { deviceRoutes } from './executors/device-routes.ts';
 import { eventsRoute } from './executors/events-route.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
+import { passkeyListRoutes } from './executors/passkey-list-route.ts';
+import { passkeyRegisterRoutes } from './executors/passkey-register-route.ts';
+import { passkeySignInRoutes } from './executors/passkey-sign-in-route.ts';
 import { profileRoute } from './executors/profile-route.ts';
 import { rawRoutes } from './executors/raw-routes.ts';
 import { resetRoute } from './executors/reset-route.ts';
@@ -26,9 +29,6 @@ const later = [
   'GET /api/public/share',
   'DELETE /api/me',
   'POST /api/me/passkey-links',
-  'GET /api/me/passkeys',
-  'POST /api/me/passkeys',
-  'POST /api/me/passkeys/options',
   'PATCH /api/me/passkeys/:id',
   'DELETE /api/me/passkeys/:id',
   'GET /api/me/sessions',
@@ -76,14 +76,8 @@ const notYet: Route = () => {
   throw new ApiError(503, 'unavailable', 'This is not available in this version of Trail yet.');
 };
 
-/** The routes of the passkey sign-in, which answer 503 until passkeys return (the interim sign-in stands in). */
-const passkeyLater = [
-  'POST /api/auth/start',
-  'POST /api/auth/passkey',
-  'POST /api/auth/finish',
-  'GET /api/auth/link/:token',
-  'POST /api/auth/link/:token/start',
-] as const;
+/** The routes of the passkey links, which answer 503 until they return (the interim sign-in stands in). */
+const passkeyLater = ['GET /api/auth/link/:token', 'POST /api/auth/link/:token/start'] as const;
 
 /** The routes behind the chain (budget, origin rules, body limits); every unit that lands adds its lines. */
 export const chainRoutes = (deps: {
@@ -97,6 +91,9 @@ export const chainRoutes = (deps: {
     ...rawRoutes(deps),
     ...tokenRoutes(deps),
     ...v1Routes(),
+    ...passkeySignInRoutes,
+    ...passkeyListRoutes,
+    ...passkeyRegisterRoutes,
     ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
     ['GET /api/events', eventsRoute(deps.clock)],
     ['GET /api/auth/session', profileRoute],
