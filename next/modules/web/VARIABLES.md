@@ -21,7 +21,8 @@ says which of them a deployment sets. "Read by" names the unit of the new Trail 
   fields.
 - MAP_CONNECT_SRC: read by `web` (U01b). The map's outside origins in the content security policy (origins only, no path); unset: OpenFreeMap's.
 - DEFAULT_TIMEZONE: read by `people` (U05).
-- MCP_ALLOWED_ORIGINS: read by `web` (U21a).
+- MCP_ALLOWED_ORIGINS: read by nothing under `next/`. The MCP endpoint's allowed origins come from PUBLIC_URL
+  and ADDITIONAL_ORIGINS (`web`, `next/modules/web/src/read-settings.ts`).
 - DATA_ACCESS_RETENTION_DAYS: read by `access` (U17a).
 - SESSION_TTL_DAYS: module-auth's configuration.
 
