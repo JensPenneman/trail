@@ -327,3 +327,25 @@ test("the access log filters by who, channel, period and action, and loads more"
   await expect(listed).toContainText("WhatDay statistics (listDayStats)");
   await expect(listed).toContainText(/Period\d+ \w+ 2026 to 31 Mar 2026/);
 });
+
+test.describe("on a 320 px wide screen", () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test("the pages of the access log fit and stay accessible", async ({ page, account }) => {
+    await uploadedDevice(page, "A phone with a rather long name", overlandBatch(account.timezone));
+    const overflow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+    for (const [path, name, loaded] of [
+      ["/settings/privacy/viewers", "Who viewed you", "Nobody looked in the last 30 days"],
+      ["/settings/privacy/access-log", "Access log", "Nothing recorded yet"],
+    ] as const) {
+      await page.goto(path);
+      await expect(title(page, name)).toBeVisible();
+      await expect(page.getByText(loaded).locator("visible=true").first()).toBeVisible();
+      expect(await overflow(), path).toBe(0);
+      await expectAccessible(page, `${name} at 320 px`);
+    }
+  });
+});
