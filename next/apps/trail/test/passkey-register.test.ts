@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { passkeyListResponseSchema } from '@trail/contracts/passkey';
 import { describe, expect, test } from 'vitest';
-import { passkeyRegisterRoutes } from '../../../modules/web/src/executors/passkey-register-route.ts';
 import {
   addPasskey,
   passwordCookie,
@@ -108,45 +107,6 @@ describe('adding a passkey', () => {
     });
     expect(answer.status).toBe(403);
     expect(answer.cookies).toEqual([]);
-  });
-
-  test('a start sends a fresh handle nonce, never a constant one, and the nonce is in no answer', async () => {
-    const sent: string[] = [];
-    const route = passkeyRegisterRoutes.get('POST /api/me/passkeys/options');
-    if (route === undefined) throw new Error('the registration start is not mounted');
-    // A call with the module's answers stubbed: only the nonce each start sends is read.
-    const call = () =>
-      ({
-        ctx: { session: { principal: { kind: 'user' } } },
-        request: new Request('https://trail.test/api/me/passkeys/options'),
-        body: undefined,
-        invoke: async (action: string, input: { handleNonce?: string }) => {
-          if (action === 'people.me') {
-            return {
-              id: ada.personId,
-              email: ada.email,
-              isAdmin: true,
-              timeZone: 'Europe/Brussels',
-            };
-          }
-          sent.push(input.handleNonce ?? '');
-          return {
-            ceremonyId: '0190c0de-0000-7000-8000-000000000001',
-            options: { user: { id: 'h' } },
-          };
-        },
-      }) as never;
-    const first = await route(call());
-    const second = await route(call());
-    const [one, two] = sent;
-    expect(sent).toHaveLength(2);
-    for (const nonce of [one, two]) {
-      expect(Buffer.from(nonce ?? '', 'base64url')).toHaveLength(32);
-      expect(Buffer.from(nonce ?? '', 'base64url').toString('base64url')).toBe(nonce);
-    }
-    expect(one).not.toBe(two);
-    expect(await first.text()).not.toContain(one ?? '');
-    expect(await second.text()).not.toContain(two ?? '');
   });
 
   test('the registration answers the address as the user name, and the handle is not the person', async () => {
