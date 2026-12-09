@@ -176,18 +176,16 @@ describe('the sign-in with a password', () => {
     ]);
   });
 
-  test('the passkey link routes answer 503 and point to the page', async () => {
+  test('the passkey link routes answer a link that is not one as link_invalid, and the page of the link names no referrer', async () => {
     const s = await started();
     for (const [method, path] of [
       ['GET', '/api/auth/link/abc'],
       ['POST', '/api/auth/link/abc/start'],
     ] as const) {
       const answer = await s.web(method, path, { body: method === 'POST' ? {} : undefined });
-      expect(answer.status, path).toBe(503);
-      expect(JSON.parse(answer.text).error).toEqual({
-        code: 'unavailable',
-        message: 'Signing in with a link is not available yet. Sign in at /sign-in.html',
-      });
+      expect(answer.status, path).toBe(404);
+      expect(JSON.parse(answer.text).error.code).toBe('link_invalid');
+      expect(answer.headers['referrer-policy'], path).toBe('no-referrer');
     }
   });
 

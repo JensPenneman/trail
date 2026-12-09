@@ -121,19 +121,11 @@ describe('adding a passkey', () => {
     expect(begun.text).not.toContain(ada.personId);
   });
 
-  test('the link routes answer 503; only the passkey removal route names the revoke action', async () => {
+  test('the passkey-links route answers 503; only the passkey removal route names the revoke action', async () => {
     const s = await passkeyDeployment();
     const cookie = await passwordCookie(s);
-    for (const [method, path] of [
-      ['POST', '/api/me/passkey-links'],
-      ['GET', '/api/auth/link/abc'],
-    ] as const) {
-      const answer = await request(s, method, path, {
-        cookie,
-        ...(method === 'GET' ? {} : { body: {} }),
-      });
-      expect(answer.status, path).toBe(503);
-    }
+    const answer = await request(s, 'POST', '/api/me/passkey-links', { cookie, body: {} });
+    expect(answer.status).toBe(503);
     // A static reading of the sources: the one route that removes a credential is the removal route.
     const sources = new URL('../../../modules/web/src/', import.meta.url);
     const files = readdirSync(sources, { recursive: true }) as string[];

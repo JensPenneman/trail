@@ -5,6 +5,7 @@ import { deviceRoutes } from './executors/device-routes.ts';
 import { eventsRoute } from './executors/events-route.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
+import { passkeyLinkRoutes } from './executors/passkey-link-route.ts';
 import { passkeyListRoutes } from './executors/passkey-list-route.ts';
 import { passkeyManageRoutes } from './executors/passkey-manage-route.ts';
 import { passkeyRegisterRoutes } from './executors/passkey-register-route.ts';
@@ -18,7 +19,6 @@ import { updateMeRoute } from './executors/update-me-route.ts';
 import { v1Routes } from './executors/v1-routes.ts';
 import type { WebSettings } from './read-settings.ts';
 import type { Route, Routes } from './route-types.ts';
-import { passkeyLaterRoute } from './routes/passkey-later-route.ts';
 
 /** Paths of production Trail whose unit has not landed: they answer 503 `unavailable`, not 404. A `:name` segment is any one segment. */
 const later = [
@@ -75,26 +75,24 @@ const notYet: Route = () => {
   throw new ApiError(503, 'unavailable', 'This is not available in this version of Trail yet.');
 };
 
-/** The routes of the passkey links, which answer 503 until they return (the interim sign-in stands in). */
-const passkeyLater = ['GET /api/auth/link/:token', 'POST /api/auth/link/:token/start'] as const;
-
 /** The routes behind the chain (budget, origin rules, body limits); every unit that lands adds its lines. */
 export const chainRoutes = (deps: {
   readonly invoker: Invoker;
   readonly settings: WebSettings;
   readonly clock: Clock;
-}): Routes =>
-  new Map<string, Route>([
+}): Routes => {
+  const links = passkeyLinkRoutes(deps.clock);
+  return new Map<string, Route>([
     ...later.map((key): [string, Route] => [key, notYet]),
+    ...links.routes,
     ...deviceRoutes(deps),
     ...rawRoutes(deps),
     ...tokenRoutes(deps),
     ...v1Routes(),
-    ...passkeySignInRoutes,
+    ...passkeySignInRoutes(links.finish),
     ...passkeyListRoutes,
     ...passkeyRegisterRoutes,
     ...passkeyManageRoutes,
-    ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
     ['GET /api/events', eventsRoute(deps.clock)],
     ['GET /api/auth/session', profileRoute],
     ['POST /api/auth/password/login', loginRoute],
@@ -109,3 +107,4 @@ export const chainRoutes = (deps: {
     ['GET /api/v1/shares/incoming', stubRoute('shares')],
     ['GET /api/v1/share-links', stubRoute('links')],
   ]);
+};
