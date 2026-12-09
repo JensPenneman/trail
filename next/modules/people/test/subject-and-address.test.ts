@@ -51,7 +51,10 @@ test('signInOf answers linked, the person id and the subject, and leaves the sub
     linked: false,
     personId: ada,
   });
-  await operator.invoke('people.setAuthSubject', { personId: ada as never, subject: adaSubject as never });
+  await operator.invoke('people.setAuthSubject', {
+    personId: ada as never,
+    subject: adaSubject as never,
+  });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
     linked: true,
     personId: ada,
@@ -61,7 +64,10 @@ test('signInOf answers linked, the person id and the subject, and leaves the sub
 
 test('setAuthSubject stores a subject on a person who has none', async () => {
   const { operator } = await started();
-  await operator.invoke('people.setAuthSubject', { personId: bob as never, subject: bobSubject as never });
+  await operator.invoke('people.setAuthSubject', {
+    personId: bob as never,
+    subject: bobSubject as never,
+  });
   expect(await operator.invoke('people.signInOf', { email: 'bob@example.test' })).toStrictEqual({
     linked: true,
     personId: bob,
@@ -71,10 +77,16 @@ test('setAuthSubject stores a subject on a person who has none', async () => {
 
 test('a person who has a subject keeps it: another one, or the same one again, is refused and nothing changes', async () => {
   const { operator } = await started();
-  await operator.invoke('people.setAuthSubject', { personId: ada as never, subject: adaSubject as never });
+  await operator.invoke('people.setAuthSubject', {
+    personId: ada as never,
+    subject: adaSubject as never,
+  });
   for (const subject of [adaSubject, bobSubject]) {
     expect(
-      await operator.attempt('people.setAuthSubject', { personId: ada as never, subject: subject as never }),
+      await operator.attempt('people.setAuthSubject', {
+        personId: ada as never,
+        subject: subject as never,
+      }),
     ).toMatchObject({ ok: false, error: { code: 'people.subject_conflict', kind: 'conflict' } });
   }
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
@@ -86,7 +98,10 @@ test('a person who has a subject keeps it: another one, or the same one again, i
 
 test('a subject another person holds is refused, and the person without one keeps none', async () => {
   const { operator } = await started();
-  await operator.invoke('people.setAuthSubject', { personId: bob as never, subject: bobSubject as never });
+  await operator.invoke('people.setAuthSubject', {
+    personId: bob as never,
+    subject: bobSubject as never,
+  });
   expect(
     await operator.attempt('people.setAuthSubject', {
       personId: ada as never,
@@ -126,7 +141,10 @@ test.each([
 ])('%s is refused and nothing is written', async (_what, subject) => {
   const { operator } = await started();
   expect(
-    await operator.attempt('people.setAuthSubject', { personId: ada as never, subject: subject as never }),
+    await operator.attempt('people.setAuthSubject', {
+      personId: ada as never,
+      subject: subject as never,
+    }),
   ).toMatchObject({ ok: false, error: { kind: 'validation' } });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
     linked: false,
@@ -134,17 +152,15 @@ test.each([
   });
 });
 
-// The subject field has no length bound; the person's subject column is 64 characters at most, and
-// the database refuses a longer one. The answer is an internal error (the field does not refuse it
-// first), so the test pins that nothing is written; a validation answer would need a bound on the field.
-test('a subject of 65 characters is refused by the database bound of the subject column, and nothing is written', async () => {
+// The subject field has no length bound, so the action refuses a longer subject itself, as validation.
+test('a subject of 65 characters of valid characters is refused as validation, and nothing is written', async () => {
   const { operator } = await started();
   expect(
     await operator.attempt('people.setAuthSubject', {
       personId: ada as never,
       subject: 'd'.repeat(65) as never,
     }),
-  ).toMatchObject({ ok: false, error: { kind: 'internal' } });
+  ).toMatchObject({ ok: false, error: { kind: 'validation' } });
   expect(await operator.invoke('people.signInOf', { email: 'ada@example.test' })).toStrictEqual({
     linked: false,
     personId: ada,

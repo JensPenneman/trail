@@ -1,4 +1,4 @@
-import { defineCommand, field, shape } from '@keelwerk/core';
+import { defineCommand, errors, field, shape } from '@keelwerk/core';
 import { peopleBase } from '../base.ts';
 import { noPerson } from '../errors/no-person.ts';
 import { subjectConflict } from '../errors/subject-conflict.ts';
@@ -8,6 +8,9 @@ import { subjectConflict } from '../errors/subject-conflict.ts';
  * made for them). A person that has one, and a subject another person holds, are refused; nothing
  * is written then.
  */
+/** The longest subject the person's subject column holds. */
+const subjectMaxLength = 64;
+
 export const setAuthSubject = defineCommand(peopleBase, {
   input: shape({
     personId: field.ref.own('person'),
@@ -18,6 +21,12 @@ export const setAuthSubject = defineCommand(peopleBase, {
   isolation: 'serializable',
   principal: 'operator',
   *decide(input, ctx) {
+    // The column holds 64 characters at most; a longer subject is refused here, before any write.
+    if (input.subject.length > subjectMaxLength) {
+      throw errors.validation('The subject is longer than 64 characters.', {
+        issues: [{ path: ['subject'], message: 'must be at most 64 characters' }],
+      });
+    }
     const person = yield* ctx.load.people.person.byId(input.personId);
     if (person === undefined) throw noPerson();
     if (person.authSubject !== undefined) throw subjectConflict();
