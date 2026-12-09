@@ -4391,13 +4391,21 @@
     {
       "auth": "policy",
       "changedIn": [],
-      "errors": [],
+      "errors": [
+        "auth.relying_party_in_use"
+      ],
       "execution": "sync",
       "hints": {},
       "idempotent": false,
       "input": {
         "access": "read-write",
         "fields": {
+          "abandonPasskeys": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": true,
+            "tag": 4
+          },
           "name": {
             "access": "read-write",
             "kind": "string",
@@ -4430,7 +4438,7 @@
         "kind": "shape",
         "optional": false
       },
-      "inputHash": "sha256-_DpwYSg8OKXjAaHyzSovrYcRh7PBinF01XCQqLwIgY4",
+      "inputHash": "sha256-yKg59pJH6U6W6m99DButDBscMk_LFedgJzOJQ5mof2Q",
       "instance": false,
       "kind": "command",
       "module": "auth",
@@ -16876,6 +16884,55 @@
       "since": "2026-11-04"
     },
     {
+      "auth": "public",
+      "changedIn": [],
+      "errors": [
+        "people.no_person"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "subject": {
+            "access": "read-write",
+            "kind": "subject",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-MaQpPuuNiSeQgg52VwhxG_P9e931Gv53IJsWYhSTa4Q",
+      "instance": false,
+      "kind": "query",
+      "module": "people",
+      "mount": "module",
+      "name": "addressOfLink",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "email": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "personal": true,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-Xom87Rd03jrRKE5JVyG2Dze6t6pOgyV3fZr8rkn2T1g",
+      "ref": "people.addressOfLink",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
       "auth": "policy",
       "changedIn": [],
       "errors": [
@@ -17283,6 +17340,55 @@
       "auth": "policy",
       "changedIn": [],
       "errors": [
+        "people.no_person",
+        "people.subject_conflict"
+      ],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "personId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "per",
+            "tag": 1,
+            "target": "people.person"
+          },
+          "subject": {
+            "access": "read-write",
+            "kind": "subject",
+            "optional": false,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-QOsa2FDwei5JfQKUVhpAE7UnISE3cvH09YgxWS8gEVc",
+      "instance": false,
+      "kind": "command",
+      "module": "people",
+      "mount": "module",
+      "name": "setAuthSubject",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "kind": "void",
+        "optional": false
+      },
+      "outputHash": "sha256-zej-bMEJmGGq_mKCuqNPNDJAucdkfnebQhqSUKsBmg8",
+      "ref": "people.setAuthSubject",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [
         "people.no_person"
       ],
       "execution": "sync",
@@ -17313,17 +17419,29 @@
       "output": {
         "access": "read-write",
         "fields": {
+          "authSubject": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 3
+          },
           "linked": {
             "access": "read-write",
             "kind": "boolean",
             "optional": false,
             "tag": 1
+          },
+          "personId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": false,
+            "tag": 2
           }
         },
         "kind": "shape",
         "optional": false
       },
-      "outputHash": "sha256-vO1WSXsop05lupbeV8xRLQVWd-WsBJ1Fw2SAlZFDVZ8",
+      "outputHash": "sha256-88N0NnkfXtt-AMB30HRuap_aluTtYmUu1cyKUb-d0wc",
       "ref": "people.signInOf",
       "resumable": false,
       "scope": "tenant",
@@ -20278,6 +20396,12 @@
           "access": "read",
           "kind": "instant",
           "optional": true
+        },
+        "challengeKey": {
+          "access": "write",
+          "kind": "secret",
+          "optional": true,
+          "tag": 5
         },
         "createdAt": {
           "access": "read",
@@ -23564,6 +23688,12 @@
       "retryable": false
     },
     {
+      "code": "auth.relying_party_in_use",
+      "kind": "conflict",
+      "message": "Passkeys are bound to the current relying party id.",
+      "retryable": false
+    },
+    {
       "code": "auth.reset_token_invalid",
       "kind": "unauthenticated",
       "message": "This reset link is invalid, expired or already used.",
@@ -23990,6 +24120,12 @@
       "code": "people.no_person",
       "kind": "not_found",
       "message": "No person belongs to this sign-in.",
+      "retryable": false
+    },
+    {
+      "code": "people.subject_conflict",
+      "kind": "conflict",
+      "message": "The person has a sign-in already, or the sign-in belongs to another person.",
       "retryable": false
     },
     {
@@ -24629,7 +24765,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-Ofd_QOMyTMgzeC6Cufstus4851Fs_focGa2C4X8bmjw",
+  "hash": "sha256-YXQS5cHoRvckej7uiCGzo6ZjKVtkamHYfq21av3hmGQ",
   "modules": [
     {
       "id": "api-keys",

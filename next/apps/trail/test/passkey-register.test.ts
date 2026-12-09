@@ -121,28 +121,19 @@ describe('adding a passkey', () => {
     expect(begun.text).not.toContain(ada.personId);
   });
 
-  test('the rename, the removal and the link routes answer 503; no route revokes a credential', async () => {
+  test('the passkey-links route answers 503; only the passkey removal route names the revoke action', async () => {
     const s = await passkeyDeployment();
     const cookie = await passwordCookie(s);
-    for (const [method, path] of [
-      ['PATCH', '/api/me/passkeys/abc'],
-      ['DELETE', '/api/me/passkeys/abc'],
-      ['POST', '/api/me/passkey-links'],
-      ['GET', '/api/auth/link/abc'],
-    ] as const) {
-      const answer = await request(s, method, path, {
-        cookie,
-        ...(method === 'GET' ? {} : { body: {} }),
-      });
-      expect(answer.status, path).toBe(503);
-    }
-    // A static reading of the routes: none of them reaches the action that removes a credential.
+    const answer = await request(s, 'POST', '/api/me/passkey-links', { cookie, body: {} });
+    expect(answer.status).toBe(503);
+    // A static reading of the sources: the one route that removes a credential is the removal route.
     const sources = new URL('../../../modules/web/src/', import.meta.url);
     const files = readdirSync(sources, { recursive: true }) as string[];
-    for (const file of files.filter((name) => name.endsWith('.ts'))) {
-      expect(readFileSync(new URL(file, sources), 'utf8'), file).not.toContain(
-        'auth.credential.revoke',
+    const naming = files
+      .filter((name) => name.endsWith('.ts'))
+      .filter((name) =>
+        readFileSync(new URL(name, sources), 'utf8').includes('auth.credential.revoke'),
       );
-    }
+    expect(naming).toEqual(['executors/passkey-manage-route.ts']);
   });
 });

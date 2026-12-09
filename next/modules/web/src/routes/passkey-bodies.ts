@@ -38,8 +38,10 @@ const assertion = z.object({
   }),
 });
 
-/** The bodies of the passkey routes: the start (the address is checked for its shape and never used), the sign-in finish, and the registration finish. */
+/** The bodies of the passkey routes: the start (the address is checked for its shape and never used), the sign-in finish, the registration finish, and the rename. */
 export const passkeyBodies = {
+  /** `PATCH /api/me/passkeys/:id`: the new name; the framework trims it and refuses a bad one as validation_failed (400). */
+  rename: z.object({ name: z.string() }),
   start: z.object({
     email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
     inviteToken: z.string().min(16).max(128).optional(),

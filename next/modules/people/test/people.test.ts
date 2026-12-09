@@ -216,9 +216,14 @@ describe('the profile and the link to the sign-in', () => {
     expect(linked).toMatchObject([{ id: ada }]);
     // The subject is the credential's own opaque one, never the person's id.
     expect(linked[0]?.authSubject).toMatch(/^[0-9a-f]{32}$/);
-    expect(await operator.invoke('people.signInOf', { email })).toEqual({ linked: true });
+    expect(await operator.invoke('people.signInOf', { email })).toStrictEqual({
+      linked: true,
+      personId: ada,
+      authSubject: linked[0]?.authSubject,
+    });
     expect(await operator.invoke('people.signInOf', { email: 'bob@example.test' })).toEqual({
       linked: false,
+      personId: bob,
     });
     expect(await operator.attempt('people.signInOf', { email: 'eve@example.test' })).toMatchObject({
       ok: false,

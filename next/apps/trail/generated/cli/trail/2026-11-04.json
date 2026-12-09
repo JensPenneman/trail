@@ -1003,6 +1003,16 @@
           "kind": "list",
           "name": "origins",
           "required": true
+        },
+        {
+          "kind": "boolean",
+          "name": "abandon-passkeys",
+          "required": false
+        },
+        {
+          "kind": "boolean",
+          "name": "no-abandon-passkeys",
+          "required": false
         }
       ],
       "kind": "command",
@@ -3859,6 +3869,22 @@
     },
     {
       "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "subject",
+          "name": "subject",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "people.addressOfLink",
+      "route": "call people.addressOfLink",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
       "auth": "policy",
       "flags": [
         {
@@ -3951,6 +3977,27 @@
       "positionals": [],
       "ref": "people.me",
       "route": "call people.me",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "subject",
+          "name": "subject",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "people.setAuthSubject",
+      "route": "call people.setAuthSubject",
       "scope": "tenant"
     },
     {
@@ -4751,5 +4798,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-Ofd_QOMyTMgzeC6Cufstus4851Fs_focGa2C4X8bmjw"
+  "surface": "sha256-YXQS5cHoRvckej7uiCGzo6ZjKVtkamHYfq21av3hmGQ"
 }

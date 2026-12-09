@@ -31,14 +31,14 @@
     "dist"
   ],
   "dependencies": {
-    "@keelwerk/core": "0.3.4",
+    "@keelwerk/core": "0.3.5",
     "@trail-next/module-devices": "workspace:*",
     "@trail-next/module-people": "workspace:*",
     "@trail-next/pipeline": "workspace:*"
   },
   "devDependencies": {
-    "@keelwerk/module-auth": "0.3.4",
-    "@keelwerk/testing": "0.3.4",
+    "@keelwerk/module-auth": "0.3.5",
+    "@keelwerk/testing": "0.3.5",
     "vitest": "5.1.2"
   }
 }
