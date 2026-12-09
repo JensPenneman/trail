@@ -55,6 +55,18 @@ test('the host bounds the event streams: ten for one person, 5,000 in all', () =
   });
 });
 
+test('a request may take as long as a 5 MiB batch of the phone needs on a 0.25 Mbit/s uplink', () => {
+  const options = (
+    deploymentOf({}).infrastructure as readonly {
+      kind?: string;
+      options?: { maxBodyBytes?: number; requestTimeoutMs?: number };
+    }[]
+  ).find((entry) => entry.kind === 'httpHost')?.options;
+  const batchSeconds = (5 * 1024 * 1024 * 8) / 250_000;
+  expect(options?.maxBodyBytes).toBe(5 * 1024 * 1024);
+  expect(options?.requestTimeoutMs).toBeGreaterThanOrEqual(batchSeconds * 1000);
+});
+
 test('a host or a range that trusts everything is refused as a trusted proxy: the edge is named by its network', () => {
   const hosts = ['172.18.0.2', '172.18.0.2/32', '::1', '::1/128', '::ffff:172.18.0.2/128'];
   const everything = [

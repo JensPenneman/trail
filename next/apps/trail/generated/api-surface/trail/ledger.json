@@ -5,6 +5,7 @@
     {
       "changes": [],
       "modules": {
+        "api-keys": "0.1.0",
         "auth": "0.1.0",
         "core": "0.0.0",
         "devices": "0.1.0",
@@ -13,7 +14,7 @@
         "tracks": "0.1.0",
         "web": "0.0.0"
       },
-      "surfaceHash": "sha256-xt7qMVO4UVIOoljnwFlu8oH-7glkjozNYV_bKLnqUDE",
+      "surfaceHash": "sha256-Ofd_QOMyTMgzeC6Cufstus4851Fs_focGa2C4X8bmjw",
       "version": "2026-11-04"
     }
   ]

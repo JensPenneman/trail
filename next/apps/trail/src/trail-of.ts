@@ -37,6 +37,19 @@ export const trailOf = (
           reason:
             "Actions are called through Trail's own routes, never over the general endpoints.",
         },
+        {
+          // R1: a key reads the API through its own endpoints only. The host resolves a key under `http`,
+          // and the dashboard's routes reuse that session over `web`, so the line is drawn on `web`. Timers
+          // run as their module's service principal, which is not a key, so they are left out.
+          id: 'trail.noApiKeyOnTheDashboard',
+          module: 'app',
+          effect: 'deny',
+          principal: 'user',
+          subject: { transports: ['web'] },
+          when: (ctx: { principal: { via?: string } }) => ctx.principal.via === 'api-keys.key',
+          actions: ['*'],
+          reason: 'An API key is not accepted by the dashboard routes; they take the session.',
+        },
       ],
     },
   });

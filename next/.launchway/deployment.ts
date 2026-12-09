@@ -26,6 +26,11 @@ export const deploymentOf = (variables: Readonly<Record<string, string | undefin
       httpHost({
         // The largest body a request may carry: 5 MiB.
         maxBodyBytes: 5 * 1024 * 1024,
+        // The longest a request may take to arrive whole, its body included. It applies to every request,
+        // not only to uploads: 180 s is kept for all of them by decision, so that a full 5 MiB batch of the
+        // phone over a slow mobile link can finish. The 0.25 Mbit/s uplink behind the figure of about 168
+        // seconds is an estimate, not a measured or sourced figure. Streams are not bound by it.
+        requestTimeoutMs: 180_000,
         // The open event streams of the dashboard: ten for one person (a few tabs), 5,000 in the process.
         live: { maxStreamsPerPrincipal: 10, maxStreams: 5000 },
         // The edge's network: only a peer in it may name the client address (X-Forwarded-For).

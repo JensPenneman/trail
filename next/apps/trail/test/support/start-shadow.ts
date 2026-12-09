@@ -1,4 +1,5 @@
 import type { Clock, DataAdapterFactory, LiveTimers, Scope } from '@keelwerk/core';
+import type { erasure } from '@keelwerk/events';
 import {
   createLocalClient,
   dumpDatabase,
@@ -48,6 +49,8 @@ export async function startShadow(
     readonly second?: true;
     /** Jobs run by workers (a test then drives them with `runtime.drainJobs`), not nested in the call that queued them. */
     readonly workers?: true;
+    /** The erasure worker, which the test passes by hand (`pass`): a `core.eraseSubject` runs in it. */
+    readonly eraser?: ReturnType<typeof erasure>;
     /** The runtime's clock, and the waits that follow it (for a test that moves time): the pinned clock otherwise. */
     readonly time?: { readonly clock: Clock; readonly timers: LiveTimers };
   } = {},
@@ -57,6 +60,7 @@ export async function startShadow(
     ...(options.external === undefined ? { adapter: 'pglite' } : { external: options.external }),
     operators: true,
     ...(options.workers === true ? { workers: true } : {}),
+    ...(options.eraser === undefined ? {} : { eventWorkers: [options.eraser] }),
     tenants: options.second === true ? ['acme', 'beta'] : ['acme'],
     clock: options.time?.clock ?? { now: () => clockStart },
     ...(options.time === undefined ? {} : { timers: options.time.timers }),

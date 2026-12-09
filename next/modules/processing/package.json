@@ -22,15 +22,15 @@
     "dist"
   ],
   "dependencies": {
-    "@keelwerk/core": "0.3.0",
+    "@keelwerk/core": "0.3.4",
     "@trail-next/module-people": "workspace:*",
     "@trail-next/module-devices": "workspace:*",
     "@trail-next/module-tracks": "workspace:*",
     "@trail-next/pipeline": "workspace:*"
   },
   "devDependencies": {
-    "@keelwerk/module-auth": "0.3.0",
-    "@keelwerk/testing": "0.3.0",
+    "@keelwerk/module-auth": "0.3.4",
+    "@keelwerk/testing": "0.3.4",
     "vitest": "5.1.2"
   }
 }

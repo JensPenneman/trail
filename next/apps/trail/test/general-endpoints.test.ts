@@ -1,4 +1,5 @@
 import { deriveSurface } from '@keelwerk/core';
+import { createLocalClient, testPrincipal } from '@keelwerk/testing';
 import { expect, test } from 'vitest';
 import { useShadow } from './support/use-shadow.ts';
 
@@ -64,9 +65,18 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
     Object.fromEntries(
       Object.entries(await current.rowCounts()).filter(([table]) => !/kw_rate_buckets/.test(table)),
     );
+  // A key of a person, made by the module as that person: over HTTP the key is a principal too.
+  const { key } = (await createLocalClient(current.runtime, {
+    principal: testPrincipal('01900000-0000-7000-8000-000000000001'),
+    tenant: 'acme',
+  }).invoke('api-keys.create', {
+    label: 'closure',
+    scopes: ['read'],
+    expiresAt: Temporal.Instant.from('2027-03-04T12:00:00Z'),
+  })) as { key: string };
   const before = await stored();
   const succeeded: string[] = [];
-  for (const [name, header] of principals) {
+  const attempt = async (name: string, header: Record<string, string>) => {
     const post = (path: string, body: unknown) =>
       current.send(path, { body: JSON.stringify(body), headers: header });
     for (const action of refs) {
@@ -97,9 +107,13 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
         if (result.error === undefined) succeeded.push(`${name} batch ${chunk[index]}`);
       });
     }
-  }
+  };
+  for (const [name, header] of principals) await attempt(name, header);
   expect(succeeded).toEqual([]);
   expect(await stored()).toEqual(before);
+  // A key's use schedules the module's own last-use job, so the store check above covers the callers without a key.
+  await attempt('an API key', { authorization: `Bearer ${key}` });
+  expect(succeeded).toEqual([]);
 });
 
 test('the rule that closes them names the anonymous, the signed-in and the device-token caller, every action, and the host transport', async () => {
