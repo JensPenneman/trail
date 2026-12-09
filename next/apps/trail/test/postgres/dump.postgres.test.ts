@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, inject, test } from 'vitest';
 import { createDatabase } from './budget.ts';
-import { inVolume, makeVolume, restoreDump, runDump } from './dump-run.ts';
+import { docker, dockerLogs } from './docker.ts';
+import { inVolume, makeVolume, restoreDump, runDump, startDaily } from './dump-run.ts';
 import { psqlAs } from './psql-as.ts';
 import { composeServices } from './roles.ts';
 
@@ -176,6 +177,23 @@ describe('the daily dump', () => {
     expect([mode.code, mode.output.trim()]).toEqual([1, '{"dump":"failed","step":"mode"}']);
     expect(await list(volumes.backups, 'daily')).toBe('');
   });
+
+  test('in daily mode a failed try leaves the service running: the failed line, then still running and never restarted', async () => {
+    const volumes = await fresh();
+    const id = await startDaily(server, volumes, {
+      database,
+      settings: [at('20261204'), ['PGPORT', '1']],
+    });
+    try {
+      await new Promise((done) => setTimeout(done, 8_000));
+      expect(await dockerLogs(id)).toContain('{"dump":"failed","step":"dump"}');
+      expect(
+        await docker(['inspect', '--format', '{{.State.Running}} {{.RestartCount}}', id]),
+      ).toBe('true 0');
+    } finally {
+      await docker(['rm', '--force', '--volumes', id]);
+    }
+  }, 30_000);
 });
 
 // What a step keeps of the dumps of its directory, run in the image's own shell (busybox) on made-up

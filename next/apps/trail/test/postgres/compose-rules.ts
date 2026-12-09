@@ -98,9 +98,9 @@ export const processLimits: Readonly<Record<string, number>> = {
 /** The memory cap of each service in bytes: its swap limit is the same number. */
 export const memoryCaps: Readonly<Record<string, number>> = {
   app: 1536 * 1024 ** 2,
-  backup: 256 * 1024 ** 2,
+  backup: 1024 ** 3,
   db: 1024 ** 3,
-  predump: 256 * 1024 ** 2,
+  predump: 1024 ** 3,
   migrate: 256 * 1024 ** 2,
   roles: 256 * 1024 ** 2,
   setup: 256 * 1024 ** 2,

@@ -13,33 +13,38 @@ export async function makeVolume(owner: number, name: string) {
   return name;
 }
 
+/** What a dump step is run with: the database, further variables, shell text that runs first, and (for a service that must restart) its restart policy. */
+interface DumpOptions {
+  readonly database?: string;
+  readonly settings?: readonly (readonly [string, string])[];
+  readonly before?: string;
+  readonly restart?: string;
+}
+
 /**
- * Runs the compose file's `predump` service, its script and image as the file has them, in the mode
- * `mode` (the last word of its command, as `backup` runs `daily`), against `server`'s database
- * `database`, in that server's network, with the backups in the volume `backups` and the ledger in
- * the volume `ledger`. `settings` are further variables (the clock of the script, the hour,
- * a wrong password); `before` is shell text that runs first (a function that stands in for a tool).
- * Answers the exit code and what the container printed, standard output and error together.
+ * Makes (does not start) a container of the compose file's dump service `service` (`predump` or
+ * `backup`), its script and image as the file has them, in the mode `mode` (the last word of its
+ * command, as `backup` runs `daily`), against `server`'s database, in that server's network, with the
+ * backups in the volume `backups` and the ledger in the volume `ledger`. `settings` are further
+ * variables (the clock of the script, the hour, a wrong password); `before` is shell text that runs
+ * first (a function that stands in for a tool). Answers the container's id and the image.
  */
-export async function runDump(
+async function createDump(
   server: PostgresServer,
   volumes: { readonly backups: string; readonly ledger: string },
+  service: 'predump' | 'backup',
   mode: string,
-  {
-    database = 'trail_next',
-    settings = [],
-    before = '',
-  }: { database?: string; settings?: readonly (readonly [string, string])[]; before?: string } = {},
+  { database = 'trail_next', settings = [], before = '', restart }: DumpOptions = {},
 ) {
-  const service = (await composeServices(server.passwords)).predump;
-  if (service === undefined) throw new Error("The shadow's compose file has no predump service.");
+  const config = (await composeServices(server.passwords))[service];
+  if (config === undefined) throw new Error(`The shadow's compose file has no ${service} service.`);
   const environment = Object.fromEntries([
-    ...Object.entries(service.environment),
+    ...Object.entries(config.environment),
     ['PGHOST', '127.0.0.1'],
     ['PGDATABASE', database],
     ...settings,
   ]);
-  const [script = '', name = 'predump'] = service.command;
+  const [script = '', name = service] = config.command;
   const created = await docker(
     [
       ...[
@@ -48,30 +53,63 @@ export async function runDump(
         `container:${server.containerId}`,
         ...labelArguments(server.owner),
       ],
-      ...(service.readOnly ? ['--read-only'] : []),
-      ...service.capDrop.flatMap((capability) => ['--cap-drop', capability]),
-      ...service.capAdd.flatMap((capability) => ['--cap-add', capability]),
-      ...service.securityOpt.flatMap((option) => ['--security-opt', option]),
-      ...service.tmpfs.flatMap((path) => ['--tmpfs', path]),
+      ...(restart === undefined ? [] : ['--restart', restart]),
+      ...(config.readOnly ? ['--read-only'] : []),
+      ...config.capDrop.flatMap((capability) => ['--cap-drop', capability]),
+      ...config.capAdd.flatMap((capability) => ['--cap-add', capability]),
+      ...config.securityOpt.flatMap((option) => ['--security-opt', option]),
+      ...config.tmpfs.flatMap((path) => ['--tmpfs', path]),
       ...['--volume', `${volumes.backups}:/backups`],
       ...['--volume', `${volumes.ledger}:/var/lib/keelwerk/ledger:ro`],
       ...Object.keys(environment).flatMap((variable) => ['--env', variable]),
-      ...['--entrypoint', service.entrypoint[0] ?? ''],
-      service.image,
-      ...service.entrypoint.slice(1),
+      ...['--entrypoint', config.entrypoint[0] ?? ''],
+      config.image,
+      ...config.entrypoint.slice(1),
       `${before}\n${unescaped(script)}`,
       name,
       mode,
     ],
     { ...env, ...environment },
   );
+  return { created, image: config.image };
+}
+
+/**
+ * Runs the compose file's `predump` service (or, with `service`, its `backup` service) as
+ * `createDump` makes it, and waits for it to end. Answers the exit code and what the container printed,
+ * standard output and error together.
+ */
+export async function runDump(
+  server: PostgresServer,
+  volumes: { readonly backups: string; readonly ledger: string },
+  mode: string,
+  options: DumpOptions = {},
+) {
+  const { created, image } = await createDump(server, volumes, 'predump', mode, options);
   try {
     await docker(['start', created]);
     const code = Number(await docker(['wait', created]));
-    return { code, output: await dockerLogs(created), image: service.image };
+    return { code, output: await dockerLogs(created), image };
   } finally {
     await docker(['rm', '--force', '--volumes', created]);
   }
+}
+
+/**
+ * Starts the compose file's `backup` service in daily mode with its restart policy, as the file has it,
+ * and does not wait: it runs until the caller removes it. Answers the container's id.
+ */
+export async function startDaily(
+  server: PostgresServer,
+  volumes: { readonly backups: string; readonly ledger: string },
+  options: DumpOptions = {},
+) {
+  const { created } = await createDump(server, volumes, 'backup', 'daily', {
+    ...options,
+    restart: 'unless-stopped',
+  });
+  await docker(['start', created]);
+  return created;
 }
 
 /** Runs shell text in a container of `image` with the volume `volume` at /v (read only unless `write`); answers what it printed. */
