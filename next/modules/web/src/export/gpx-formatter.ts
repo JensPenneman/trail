@@ -11,9 +11,10 @@ function waypoint(device: ExportDevice, visit: ExportVisit): string {
     visit.arrivedAt === null ? null : `arrived ${visit.arrivedAt}`,
     visit.departedAt === null ? null : `left ${visit.departedAt}`,
   ].filter((part) => part !== null);
-  const description = stay.length === 0 ? '' : `<desc>${stay.join(', ')}</desc>`;
+  const description = stay.length === 0 ? '' : `<desc>${escapeXml(stay.join(', '))}</desc>`;
+  const time = escapeXml(visit.arrivedAt ?? visit.recordedAt);
   return (
-    `<wpt lat="${visit.lat}" lon="${visit.lon}"><time>${visit.arrivedAt ?? visit.recordedAt}</time>` +
+    `<wpt lat="${visit.lat}" lon="${visit.lon}"><time>${time}</time>` +
     `<name>${escapeXml(`Visit · ${device.name}`)}</name>${description}<type>visit</type></wpt>\n`
   );
 }
@@ -48,7 +49,8 @@ export function gpxFormatter(exportedAt: Date): ExportFormatter {
         }
         previousSeconds = seconds;
         const elevation = row.altitude === null ? '' : `<ele>${row.altitude}</ele>`;
-        out += `<trkpt lat="${row.lat}" lon="${row.lon}">${elevation}<time>${row.recordedAt}</time></trkpt>\n`;
+        const time = escapeXml(row.recordedAt);
+        out += `<trkpt lat="${row.lat}" lon="${row.lon}">${elevation}<time>${time}</time></trkpt>\n`;
       }
       return out;
     },

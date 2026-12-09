@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import { gpxFormatter } from '../../../modules/web/src/export/gpx-formatter.ts';
 import { useShadowWeb } from './support/shadow-web.ts';
 import { goodPassword } from './support/start-deployed.ts';
 import {
@@ -205,6 +206,11 @@ describe('GET /api/export', () => {
       'device_id,device_name,device_key,recorded_at,received_at,lat,lon,altitude,speed,course,horizontal_accuracy,vertical_accuracy,speed_accuracy,course_accuracy,motion,battery_level,battery_state,wifi',
     );
     expect(rows[1]?.startsWith(`${bike},'=cmd<x>,`)).toBe(true);
+    // The stored points hold no received time: that cell is empty, never the recorded time.
+    const cells = (rows[1] ?? '').split(',');
+    expect(cells).toHaveLength(18);
+    expect(cells[3]).not.toBe('');
+    expect(cells[4]).toBe('');
   });
 
   test('answers another person’s and an unknown device with 404, and streams nothing', async () => {
@@ -280,5 +286,25 @@ describe('GET /api/export', () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe('GPX escapes the stored texts it writes', () => {
+  test('escapes markup in a visit time and its description', () => {
+    const formatter = gpxFormatter(new Date('2026-12-09T00:00:00Z'));
+    const device = { id: 'dev', name: 'Phone', deviceKey: 'key' };
+    const markup = '<b>&</b>';
+    const visit = {
+      recordedAt: markup,
+      arrivedAt: markup,
+      departedAt: null,
+      lat: 1,
+      lon: 2,
+      accuracy: null,
+    };
+    const text = formatter.visits(device, [visit]);
+    expect(text).not.toContain('<b>');
+    expect(text).toContain('<time>&lt;b&gt;&amp;&lt;/b&gt;</time>');
+    expect(text).toContain('<desc>arrived &lt;b&gt;&amp;&lt;/b&gt;</desc>');
   });
 });

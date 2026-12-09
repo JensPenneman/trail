@@ -42,7 +42,8 @@ export function csvFormatter(): ExportFormatter {
               csvField(device.name),
               csvField(device.deviceKey),
               csvField(row.recordedAt),
-              csvField(row.recordedAt),
+              // The stored points hold no received time: the cell stays empty.
+              '',
               csvField(row.lat),
               csvField(row.lon),
               csvField(row.altitude),
