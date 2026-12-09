@@ -6,6 +6,7 @@ import { eventsRoute } from './executors/events-route.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
 import { passkeyListRoutes } from './executors/passkey-list-route.ts';
+import { passkeyManageRoutes } from './executors/passkey-manage-route.ts';
 import { passkeyRegisterRoutes } from './executors/passkey-register-route.ts';
 import { passkeySignInRoutes } from './executors/passkey-sign-in-route.ts';
 import { profileRoute } from './executors/profile-route.ts';
@@ -29,8 +30,6 @@ const later = [
   'GET /api/public/share',
   'DELETE /api/me',
   'POST /api/me/passkey-links',
-  'PATCH /api/me/passkeys/:id',
-  'DELETE /api/me/passkeys/:id',
   'GET /api/me/sessions',
   'POST /api/me/sessions/revoke-others',
   'DELETE /api/me/sessions/:id',
@@ -94,6 +93,7 @@ export const chainRoutes = (deps: {
     ...passkeySignInRoutes,
     ...passkeyListRoutes,
     ...passkeyRegisterRoutes,
+    ...passkeyManageRoutes,
     ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
     ['GET /api/events', eventsRoute(deps.clock)],
     ['GET /api/auth/session', profileRoute],
