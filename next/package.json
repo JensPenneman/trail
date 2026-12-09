@@ -19,16 +19,16 @@
     "migrations": "keelwerk db check && test \"$(keelwerk db plan --output json)\" = \"[]\""
   },
   "dependencies": {
-    "@keelwerk/adapter-postgres": "0.3.4",
-    "@keelwerk/core": "0.3.4",
-    "@keelwerk/data": "0.3.4",
-    "@keelwerk/events": "0.3.4",
-    "@keelwerk/transport-http": "0.3.4"
+    "@keelwerk/adapter-postgres": "0.3.5",
+    "@keelwerk/core": "0.3.5",
+    "@keelwerk/data": "0.3.5",
+    "@keelwerk/events": "0.3.5",
+    "@keelwerk/transport-http": "0.3.5"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@keelwerk/biome-config": "0.3.4",
-    "@keelwerk/cli": "0.3.4",
+    "@keelwerk/biome-config": "0.3.5",
+    "@keelwerk/cli": "0.3.5",
     "@types/node": "26.6.11",
     "knip": "6.48.0",
     "typescript": "7.0.2",

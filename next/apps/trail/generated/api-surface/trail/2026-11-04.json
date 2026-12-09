@@ -4391,13 +4391,21 @@
     {
       "auth": "policy",
       "changedIn": [],
-      "errors": [],
+      "errors": [
+        "auth.relying_party_in_use"
+      ],
       "execution": "sync",
       "hints": {},
       "idempotent": false,
       "input": {
         "access": "read-write",
         "fields": {
+          "abandonPasskeys": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": true,
+            "tag": 4
+          },
           "name": {
             "access": "read-write",
             "kind": "string",
@@ -4430,7 +4438,7 @@
         "kind": "shape",
         "optional": false
       },
-      "inputHash": "sha256-_DpwYSg8OKXjAaHyzSovrYcRh7PBinF01XCQqLwIgY4",
+      "inputHash": "sha256-yKg59pJH6U6W6m99DButDBscMk_LFedgJzOJQ5mof2Q",
       "instance": false,
       "kind": "command",
       "module": "auth",
@@ -20389,6 +20397,12 @@
           "kind": "instant",
           "optional": true
         },
+        "challengeKey": {
+          "access": "write",
+          "kind": "secret",
+          "optional": true,
+          "tag": 5
+        },
         "createdAt": {
           "access": "read",
           "kind": "instant",
@@ -23674,6 +23688,12 @@
       "retryable": false
     },
     {
+      "code": "auth.relying_party_in_use",
+      "kind": "conflict",
+      "message": "Passkeys are bound to the current relying party id.",
+      "retryable": false
+    },
+    {
       "code": "auth.reset_token_invalid",
       "kind": "unauthenticated",
       "message": "This reset link is invalid, expired or already used.",
@@ -24745,7 +24765,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-GXRrmQY5Fp6jUEe1vsn9MaiaEuC2fQPLg481pUHP1LM",
+  "hash": "sha256-YXQS5cHoRvckej7uiCGzo6ZjKVtkamHYfq21av3hmGQ",
   "modules": [
     {
       "id": "api-keys",
