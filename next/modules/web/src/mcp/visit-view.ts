@@ -1,6 +1,7 @@
 import type { DeviceRecord } from '../device-summary.ts';
 import { deviceRefOf } from './device-ref.ts';
 import { localTime } from './local-time.ts';
+import { oneDecimalOrNull } from './one-decimal.ts';
 
 /** One visit of the tracks action (its `visits`, parsed), as the rows the action keeps. */
 export interface Visit {
@@ -26,6 +27,6 @@ export function visitOf(visit: Visit, device: DeviceRecord, zone: string) {
       arrived === null || departed === null ? null : Math.round((departed - arrived) / 1000),
     lat: visit.lat,
     lon: visit.lon,
-    accuracyM: visit.accuracy,
+    accuracyM: oneDecimalOrNull(visit.accuracy),
   };
 }

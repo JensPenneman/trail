@@ -29,7 +29,7 @@ export function listedDevice(device: DeviceRecord, zone: string, now: Temporal.I
         : {
             mode: safeText(trip.mode, mcpLimits.textCodePoints),
             startedAt: localTime(Temporal.Instant.from(trip.startedAt), zone),
-            distanceM: trip.distanceM,
+            distanceM: Math.round(trip.distanceM),
           },
   };
 }

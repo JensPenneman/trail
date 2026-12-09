@@ -54,7 +54,7 @@ export function timelineItemOf(segment: Segment, device: DeviceRecord, zone: str
     modeSetByUser: segment.modeUser !== null && segment.modeUser !== undefined,
     confidence: segment.confidence ?? null,
     needsReview: segment.needsReview === true,
-    distanceM: segment.distanceM,
+    distanceM: Math.round(segment.distanceM),
     averageSpeedKmh: averageSpeed === null ? null : kmhOf(averageSpeed),
   };
 }

@@ -9,6 +9,7 @@ import { mcpLimits } from '../mcp/limits.ts';
 import { listedDevice } from '../mcp/listed-device.ts';
 import { localTime } from '../mcp/local-time.ts';
 import { McpFailure } from '../mcp/mcp-failure.ts';
+import { oneDecimalOrNull } from '../mcp/one-decimal.ts';
 import { rangeFits } from '../mcp/range-fits.ts';
 import { resolveDevice } from '../mcp/resolve-device.ts';
 import { safeText } from '../mcp/safe-text.ts';
@@ -83,7 +84,7 @@ export function mcpTools(deps: ToolDeps) {
             : {
                 lat: position.lat,
                 lon: position.lon,
-                accuracyM: position.accuracy,
+                accuracyM: oneDecimalOrNull(position.accuracy),
                 recordedAt: localTime(Temporal.Instant.from(position.recordedAt), zone),
                 ageS: Math.max(
                   0,
@@ -92,8 +93,8 @@ export function mcpTools(deps: ToolDeps) {
                   ),
                 ),
                 speedKmh: position.speed === null ? null : kmhOf(position.speed),
-                altitudeM: position.altitude,
-                courseDeg: position.course,
+                altitudeM: oneDecimalOrNull(position.altitude),
+                courseDeg: oneDecimalOrNull(position.course),
                 motion: position.motion
                   .slice(0, mcpLimits.motionValues)
                   .map((value) => safeText(value, mcpLimits.motionCodePoints)),

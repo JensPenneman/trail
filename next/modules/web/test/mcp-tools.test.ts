@@ -250,6 +250,73 @@ describe('the four tools through the library client', () => {
     );
     await client.close();
   });
+  test('distances are whole metres; accuracy, altitude and course have one decimal, as the old tools answered', async () => {
+    const exact = row(deviceId, 'Ada', {
+      ...positioned,
+      lastLocation: {
+        ...positioned.lastLocation,
+        accuracy: 5.26,
+        altitude: 12.34,
+        course: 90.06,
+      },
+      liveTrip: { mode: 'car', startedAt: '2026-12-04T11:30:00Z', distanceM: 1234.56 },
+    });
+    const { client } = await connected([exact], {
+      'processing.timeline': () => ({
+        items: JSON.stringify([
+          {
+            id: 'm4',
+            deviceId,
+            kind: 'move',
+            startedAt: '2026-12-04T10:00:00.000Z',
+            endedAt: '2026-12-04T10:30:00.000Z',
+            durationS: 1800,
+            distanceM: 1234.6,
+            mode: 'walking',
+            modeInferred: 'walking',
+            modeUser: null,
+            needsReview: false,
+            confidence: 0.5,
+            averageSpeed: 0.3,
+            centroid: null,
+          },
+        ]),
+        pending: false,
+      }),
+      'tracks.rawVisits': () => ({
+        visits: JSON.stringify([visit('2026-12-04T09:00:00Z', '2026-12-04T10:00:00Z')]),
+      }),
+    });
+    const listed = await client.callTool({ name: 'list_devices', arguments: {} });
+    expect(listDevicesOutputSchema.parse(listed.structuredContent).devices[0]?.liveTrip).toEqual({
+      mode: 'car',
+      startedAt: '2026-12-04T12:30:00+01:00',
+      distanceM: 1235,
+    });
+    const current = await client.callTool({ name: 'get_current_location', arguments: {} });
+    expect(getCurrentLocationOutputSchema.parse(current.structuredContent).location).toMatchObject({
+      accuracyM: 5.3,
+      altitudeM: 12.3,
+      courseDeg: 90.1,
+    });
+    const timeline = await client.callTool({
+      name: 'get_timeline',
+      arguments: { from: '2026-12-04T00:00:00+01:00', to: '2026-12-05T00:00:00+01:00' },
+    });
+    expect(getTimelineOutputSchema.parse(timeline.structuredContent).items[0]).toMatchObject({
+      kind: 'move',
+      distanceM: 1235,
+      averageSpeedKmh: 1.1,
+    });
+    const visits = await client.callTool({
+      name: 'get_visits',
+      arguments: { from: '2026-12-03T00:00:00Z', to: '2026-12-05T00:00:00Z' },
+    });
+    expect(getVisitsOutputSchema.parse(visits.structuredContent).visits[0]).toMatchObject({
+      accuracyM: 10,
+    });
+    await client.close();
+  });
   test('get_visits answers the contract, oldest arrival first, with the durations', async () => {
     const { client } = await connected();
     const result = await client.callTool({
