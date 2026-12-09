@@ -33,7 +33,8 @@ x-logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "5"
 # directory keeps its newest dumps (5 in daily, 2 in pre-migrate, by the time stamp in the name) and
 # deletes the older ones with their ledger copies. A dump in the making (`.partial`) and a name that
 # is not `trail-<UTC>[-<commit>].dump` or its ledger copy are never counted or touched; if the
-# listing fails, nothing is deleted and the step fails. The tools read their settings
+# listing fails, nothing is deleted and the step fails. In `daily` a failed try prints its line and
+# the loop goes on: the next tick tries again, and the container keeps running. The tools read their settings
 # from the environment (PGHOST, PGUSER, PGDATABASE, PGPASSWORD): none is printed. BACKUP_NOW (an
 # instant as YYYYMMDDTHHMMSSZ) stands in for the clock, for the tests.
 x-backup-script: &backup-script |
@@ -109,12 +110,18 @@ x-backup-script: &backup-script |
       ;;
     daily)
       while :; do
-        once
+        ( once ) || true # a failed try exits its subshell only: the line is printed, the next tick tries again
         sleep 900
       done
       ;;
     *) fail mode ;;
   esac
+
+# The memory cap of the two dump services, and their swap limit (the same number: no swap). A dump is
+# written through the page cache, which counts toward the cap: pages not yet written to disk cannot be
+# dropped, and some container engines do not slow the writer down for its own unwritten data. So the
+# cap must stay well above half a minute of dump output.
+x-dump-memory: &dump-memory 1g
 
 # the image of `app`, `migrate` and `setup`; its context is the repository's root, because the
 # dashboard it serves is built from sources that lie beside next/ (next/Dockerfile.dockerignore
@@ -158,7 +165,7 @@ x-dump-environment: &dump-environment
   PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
   BACKUP_HOUR: ${BACKUP_HOUR:-3}
 
-# A one-shot: no restart, no write but /tmp (and `setup`'s ledger), no capability, no health check, 1 CPU, 256 MiB, 128 processes.
+# A one-shot: no restart, no write but /tmp (and `setup`'s ledger), no capability, no health check, 1 CPU, 256 MiB, 128 processes (the two dump services set their own memory cap: x-dump-memory).
 x-one-shot: &one-shot
   restart: "no"
   init: true
@@ -209,6 +216,8 @@ services:
   # anew, and runs, at every deploy.
   predump:
     <<: *one-shot
+    mem_limit: *dump-memory
+    memswap_limit: *dump-memory
     image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     depends_on:
       roles: { condition: service_completed_successfully }
@@ -284,11 +293,13 @@ services:
     logging: *logging
 
   # The daily dump: `daily` of the script above, a dump and a ledger copy into /backups/daily once a day
-  # (BACKUP_HOUR, UTC, 3 unless set), the 5 newest kept. A dump that fails ends the container, which then
-  # starts again and tries again. Copies of /backups taken off the host hold ciphertext and the few
+  # (BACKUP_HOUR, UTC, 3 unless set), the 5 newest kept. A dump that fails does not end the container: it
+  # keeps running, prints the failed try's line, and the next tick (15 minutes on) tries again. Copies of /backups taken off the host hold ciphertext and the few
   # plain fields of the dump; KEELWERK_MASTER_KEY is kept apart and is in none of them.
   backup:
     <<: *one-shot
+    mem_limit: *dump-memory
+    memswap_limit: *dump-memory
     image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     restart: unless-stopped
     depends_on:
