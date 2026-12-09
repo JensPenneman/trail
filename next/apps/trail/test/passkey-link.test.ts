@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   addPasskey,
   cookieOf,
+  origin,
   passwordCookie,
   request,
   usePasskeyDeployment,
@@ -16,6 +17,7 @@ import {
   startLink,
   subjectOf,
 } from './support/passkey-link-kit.ts';
+import { softwareAuthenticator } from './support/software-passkey.ts';
 import { ada, domain } from './support/start-deployed.ts';
 
 const passkeyDeployment = usePasskeyDeployment();
@@ -120,6 +122,32 @@ describe('a passkey link', () => {
       options: { challenge: string; rp: { id: string } };
     };
     const refused = await finishLink(s, begun, address);
+    expect(refused.status).toBe(400);
+    expect(JSON.parse(refused.text).error.code).toBe('ceremony_expired');
+    expect(refused.cookies).toEqual([]);
+    expect(await passkeysOf(s, cookie)).toEqual([]);
+  });
+
+  test('a link ceremony finished through the session registration route is refused and writes nothing', async () => {
+    const s = await passkeyDeployment();
+    const cookie = await passwordCookie(s);
+    const address = clientAddress();
+    const token = await issue(s, await subjectOf(s));
+    const started = await startLink(s, token, address);
+    const begun = JSON.parse(started.text) as {
+      ceremonyId: string;
+      options: { challenge: string; rp: { id: string } };
+    };
+    const refused = await request(s, 'POST', '/api/me/passkeys', {
+      cookie,
+      body: {
+        ceremonyId: begun.ceremonyId,
+        response: softwareAuthenticator(origin).register({
+          challenge: begun.options.challenge,
+          rpId: begun.options.rp.id,
+        }),
+      },
+    });
     expect(refused.status).toBe(400);
     expect(JSON.parse(refused.text).error.code).toBe('ceremony_expired');
     expect(refused.cookies).toEqual([]);
