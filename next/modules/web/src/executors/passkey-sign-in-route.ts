@@ -1,5 +1,6 @@
 import { ApiError } from '../api-error.ts';
 import type { Route, Routes } from '../route-types.ts';
+import { linkSignInUnavailable } from '../routes/link-sign-in-unavailable.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { passkeyBodies } from '../routes/passkey-bodies.ts';
 import { sessionUserOf } from '../routes/session-user-of.ts';
@@ -7,11 +8,7 @@ import { signedOut } from '../routes/signed-out.ts';
 import { passkeyRefusals } from './passkey-refusals.ts';
 
 /** The answer of a step of the sign-in that is not yet in this version: the password sign-in is the way in meanwhile. */
-const returnsLater = new ApiError(
-  503,
-  'unavailable',
-  'Passkey sign-in returns next week. Sign in with your password at /sign-in.html',
-);
+const returnsLater = new ApiError(503, 'unavailable', linkSignInUnavailable);
 
 /** The options of a sign-in the browser holds a passkey for; the start names no address, so every caller gets the same answer. */
 const options = async (call: Parameters<Route>[0]) => {

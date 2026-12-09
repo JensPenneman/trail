@@ -186,7 +186,7 @@ describe('the sign-in with a password', () => {
       expect(answer.status, path).toBe(503);
       expect(JSON.parse(answer.text).error).toEqual({
         code: 'unavailable',
-        message: 'Passkey sign-in returns next week. Sign in with your password at /sign-in.html',
+        message: 'Signing in with a link is not available yet. Sign in at /sign-in.html',
       });
     }
   });
