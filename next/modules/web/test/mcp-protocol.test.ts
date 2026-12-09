@@ -99,4 +99,35 @@ describe('the protocol through the library client', () => {
     expect(answer.status).toBe(400);
     expect(JSON.parse(await answer.text()).error.code).toBe(-32020);
   });
+
+  test('a failed tool logs its error class and the request id only: no name, coordinate or key', async () => {
+    const lines: unknown[][] = [];
+    const log = { error: (...args: unknown[]) => void lines.push(args) };
+    const { client } = await connected(
+      defaultDevices,
+      {
+        'processing.deviceMode': () => {
+          throw new TypeError('Adaphone key at 50.85,4.35 with kwk_made_up');
+        },
+      },
+      log,
+    );
+    const result = await client.callTool({
+      name: 'get_current_location',
+      arguments: { device: deviceId },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).not.toContain('Adaphone');
+    expect(lines).toHaveLength(1);
+    const [message, fields] = lines[0] as [string, Record<string, unknown>];
+    expect(message).toBe('The tool call failed.');
+    expect(Object.keys(fields).sort()).toEqual(['error', 'requestId']);
+    expect(fields.error).toBe('TypeError');
+    const logged = JSON.stringify(lines);
+    expect(logged).not.toContain('Adaphone');
+    expect(logged).not.toContain('50.85');
+    expect(logged).not.toContain(deviceId);
+    expect(logged).not.toContain('kwk_');
+    await client.close();
+  });
 });

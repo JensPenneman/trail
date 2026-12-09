@@ -151,13 +151,15 @@ function keyCaller(): HttpContext {
   } as unknown as HttpContext;
 }
 
-/** The route, as the mount has it, with the protocol over the fake invoker. */
-function route(invoker: Invoker) {
+const silentLog = { error: () => undefined };
+
+/** The route, as the mount has it, with the protocol over the fake invoker; `log` takes what it logs. */
+function route(invoker: Invoker, log: { error: (...args: unknown[]) => void } = silentLog) {
   return mcpRoute({
     allowedOrigins: [origin],
     clock,
-    log: { error: () => undefined } as never,
-    serve: mcpProtocol(invoker, { error: () => undefined } as never, clock),
+    log: log as never,
+    serve: mcpProtocol(invoker, log as never, clock),
   });
 }
 
@@ -183,9 +185,10 @@ function clientOver(
 async function connected(
   devices: unknown[] = defaultDevices,
   extra: Record<string, (input: never) => unknown> = {},
+  log?: { error: (...args: unknown[]) => void },
 ) {
   const fake = fakeInvoker({ ...answersOf(devices), ...extra });
-  const { client, transport } = clientOver(route(fake.invoker));
+  const { client, transport } = clientOver(route(fake.invoker, log));
   await client.connect(transport);
   return { client, calls: fake.calls };
 }
