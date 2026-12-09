@@ -38,9 +38,12 @@ class Response {
  * Runs the built sw.js in a sandbox with a fake scope, caches and network.
  * `network` answers the page fetch: a Response, or an Error to throw.
  *
- * @param {{ kept?: string; network: Response | Error }} options
+ * `network` may also be "hang": a server that never answers until the request's signal aborts.
+ * `older` names the caches of earlier builds; `windows` the open window addresses.
+ *
+ * @param {{ kept?: string; network: Response | Error | "hang"; older?: string[]; windows?: string[] }} options
  */
-async function loadWorker({ kept, network }) {
+async function loadWorker({ kept, network, older = [], windows = [] }) {
   const dist = await mkdtemp(join(tmpdir(), "trail-sw-"));
   after(() => rm(dist, { recursive: true, force: true }));
   await mkdir(join(dist, "assets"));
@@ -57,8 +60,17 @@ async function loadWorker({ kept, network }) {
   const networkCalls = [];
   /** @type {string[]} */
   const clientCalls = [];
+  /** @type {number[]} */
+  const timeouts = [];
+  const abort = new AbortController();
   const sandbox = {
     URL,
+    AbortSignal: {
+      timeout: (/** @type {number} */ ms) => {
+        timeouts.push(ms);
+        return abort.signal;
+      },
+    },
     Request: class {},
     RegExp,
     self: {
@@ -72,7 +84,12 @@ async function loadWorker({ kept, network }) {
         claim: async () => {},
         matchAll: async () => {
           clientCalls.push("matchAll");
-          return [];
+          return windows.map((url) => ({
+            url,
+            navigate: async () => {
+              clientCalls.push(`navigate ${url}`);
+            },
+          }));
         },
       },
     },
@@ -83,11 +100,16 @@ async function loadWorker({ kept, network }) {
           stored.set(path, response),
         addAll: async () => {},
       }),
-      keys: async () => [],
+      keys: async () => older,
       delete: async () => true,
     },
-    fetch: async (/** @type {string} */ url) => {
+    fetch: async (/** @type {string} */ url, /** @type {{ signal: AbortSignal }} */ init) => {
       networkCalls.push(url);
+      if (network === "hang") {
+        return new Promise((_, reject) => {
+          init.signal.addEventListener("abort", () => reject(new Error("timed out")));
+        });
+      }
       if (network instanceof Error) throw network;
       return network;
     },
@@ -115,7 +137,23 @@ async function loadWorker({ kept, network }) {
     if (answer === undefined) throw new Error("the worker answers no navigation");
     return answer;
   };
-  return { navigate, networkCalls, clientCalls, stored };
+  const activate = async () => {
+    /** @type {Promise<unknown> | undefined} */
+    let work;
+    const activateListener = listeners.get("activate");
+    if (activateListener === undefined) throw new Error("the worker listens to no activate");
+    activateListener(
+      /** @type {FetchEvent} */ (
+        /** @type {unknown} */ ({
+          waitUntil: (/** @type {Promise<unknown>} */ promise) => {
+            work = promise;
+          },
+        })
+      ),
+    );
+    await work;
+  };
+  return { navigate, activate, abort, timeouts, networkCalls, clientCalls, stored };
 }
 
 describe("service worker page answers", () => {
@@ -159,5 +197,52 @@ describe("service worker page answers", () => {
     await (await worker.navigate("/link")).text();
     assert.equal(worker.networkCalls.length, 2);
     assert.deepEqual(worker.clientCalls, []);
+  });
+
+  it("answers with the kept page when the server never answers", async () => {
+    const worker = await loadWorker({ kept: "<p>old build</p>", network: "hang" });
+    const answer = worker.navigate("/link");
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(worker.timeouts, [4000]);
+    worker.abort.abort();
+    assert.equal(await (await answer).text(), "<p>old build</p>");
+  });
+});
+
+describe("service worker takeover", () => {
+  it("reloads each open window once when it replaces an older worker", async () => {
+    const worker = await loadWorker({
+      network: new Response("<p>new build</p>"),
+      older: ["trail-shell-0123", "other"],
+      windows: [`${origin}/a`, `${origin}/b`],
+    });
+    await worker.activate();
+    assert.deepEqual(worker.clientCalls, [
+      "matchAll",
+      `navigate ${origin}/a`,
+      `navigate ${origin}/b`,
+    ]);
+  });
+
+  it("leaves the windows alone on a first install", async () => {
+    const worker = await loadWorker({
+      network: new Response("<p>new build</p>"),
+      older: ["other"],
+      windows: [`${origin}/a`],
+    });
+    await worker.activate();
+    assert.deepEqual(worker.clientCalls, []);
+  });
+
+  it("does not reload the windows its own navigations open", async () => {
+    const worker = await loadWorker({
+      kept: "<p>build</p>",
+      network: new Response("<p>build</p>"),
+      older: ["trail-shell-0123"],
+      windows: [`${origin}/a`],
+    });
+    await worker.activate();
+    await (await worker.navigate("/a")).text();
+    assert.equal(worker.clientCalls.length, 2);
   });
 });
