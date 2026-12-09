@@ -13,7 +13,7 @@ describe('the paths of units that have not landed', () => {
         ['/docs/x', 'GET'],
         ['/map/style.json', 'GET'],
       ] as const) {
-        const answer = await send(path, { method, ...(method === 'POST' ? { body: '{}' } : {}) });
+        const answer = await send(path, { method });
         expect([path, answer.status]).toEqual([path, 503]);
         expect(apiErrorSchema.parse(await answer.json()).error.code).toBe('unavailable');
       }
