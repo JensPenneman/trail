@@ -1,5 +1,5 @@
 /** The four tools of `/mcp`: the only names a `tools/call` may carry. */
-export const mcpToolNames = ['list_devices', 'get_current_location', 'get_timeline', 'get_visits'];
+const mcpToolNames = ['list_devices', 'get_current_location', 'get_timeline', 'get_visits'];
 
 /** The methods `/mcp` serves; every other one is refused before the protocol sees it (decision D8). */
 const servedMethods = [
