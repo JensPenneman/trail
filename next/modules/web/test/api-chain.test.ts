@@ -172,7 +172,7 @@ describe('paths of units that have not landed', () => {
       ['GET', `/api/v1/devices/${id}`],
       ['PATCH', `/api/v1/devices/${id}`],
       ['GET', `/api/v1/devices/${id}/location`],
-      ['GET', '/api/v1/insights/modes/walk'],
+      ['GET', '/api/v1/insights/places'],
       ['PATCH', `/api/v1/shares/${id}`],
       ['DELETE', `/api/v1/shares/${id}`],
       ['POST', `/api/v1/shares/${id}/confirm`],

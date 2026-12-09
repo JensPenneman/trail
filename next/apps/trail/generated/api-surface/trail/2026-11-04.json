@@ -17871,6 +17871,87 @@
       "input": {
         "access": "read-write",
         "fields": {
+          "deviceIds": {
+            "access": "read-write",
+            "item": {
+              "access": "read-write",
+              "kind": "ref",
+              "optional": false,
+              "prefix": "dev",
+              "target": "devices.device"
+            },
+            "kind": "list",
+            "optional": false,
+            "tag": 2
+          },
+          "from": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 10,
+            "optional": true,
+            "tag": 3
+          },
+          "mode": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 16,
+            "optional": true,
+            "tag": 5
+          },
+          "to": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 10,
+            "optional": true,
+            "tag": 4
+          },
+          "view": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 8,
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-UqoFKS22lrIHBQIF7g58fNmMeitDWkWKy4UFjv23sik",
+      "instance": false,
+      "kind": "query",
+      "module": "processing",
+      "mount": "module",
+      "name": "insights",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "answer": {
+            "access": "read-write",
+            "kind": "text",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-nSRQpYghs8s3n67xGh5hre4bW8FJsv_rWX_-cT_WI70",
+      "ref": "processing.insights",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
           "deviceId": {
             "access": "read-write",
             "kind": "ref",
@@ -24745,7 +24826,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-GXRrmQY5Fp6jUEe1vsn9MaiaEuC2fQPLg481pUHP1LM",
+  "hash": "sha256-dF-cEFoRRqL8sW2eGg4p26Dcw4KRcfwdr8vbj_3NwoQ",
   "modules": [
     {
       "id": "api-keys",
