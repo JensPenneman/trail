@@ -48,7 +48,7 @@ export function CreateApiTokenDialog({ open, onClose }: CreateApiTokenDialogProp
       title={created === null ? "Create an API token" : `Copy the token “${created.token.name}”`}
       description={
         created === null
-          ? "For a script, an app or an agent that reads your Trail data."
+          ? "For an agent that reads your Trail data through the MCP endpoint."
           : undefined
       }
       size={created === null ? "l" : "m"}

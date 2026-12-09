@@ -1,5 +1,4 @@
 import type { ApiKey } from "@trail/contracts/apiKey";
-import { apiPaths } from "@trail/contracts/apiPaths";
 import { useState } from "react";
 import { useFormatter } from "../../format/useFormatter";
 import { useApiTokens } from "../../queries/useApiTokens";
@@ -47,9 +46,8 @@ export function ApiTokensPage() {
       page="tokens"
       description={
         <>
-          A token lets a script, an app or an agent read your Trail data through the API, and
-          nothing else. How to use one: the <a href={apiPaths.docs}>API reference</a>, and for an
-          agent the{" "}
+          A token lets an agent read your Trail data through the MCP endpoint, and nothing else. How
+          to use one: the{" "}
           <a href={mcpGuideUrl} target="_blank" rel="noreferrer">
             MCP guide
           </a>

@@ -176,12 +176,9 @@ describe('the sign-in with a password', () => {
     ]);
   });
 
-  test('the passkey sign-in routes answer 503 and point to the page', async () => {
+  test('the passkey link routes answer 503 and point to the page', async () => {
     const s = await started();
     for (const [method, path] of [
-      ['POST', '/api/auth/start'],
-      ['POST', '/api/auth/passkey'],
-      ['POST', '/api/auth/finish'],
       ['GET', '/api/auth/link/abc'],
       ['POST', '/api/auth/link/abc/start'],
     ] as const) {
@@ -189,7 +186,7 @@ describe('the sign-in with a password', () => {
       expect(answer.status, path).toBe(503);
       expect(JSON.parse(answer.text).error).toEqual({
         code: 'unavailable',
-        message: 'Passkey sign-in returns next week. Sign in with your password at /sign-in.html',
+        message: 'Signing in with a link is not available yet. Sign in at /sign-in.html',
       });
     }
   });
