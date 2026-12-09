@@ -35,7 +35,7 @@ export const relyingPartyHelp = [
   'Accepted: --help or -h (this text), and the switch below, spelled exactly.',
   `${abandonPasskeysSwitch}: needed only when the host changes while passkeys exist. Every passkey`,
   '  bound to the old host stops working: it stays listed but no longer works, and each',
-  '  person needs a new one through the operator command passkey-link.ts <email> [--add].',
+  '  person needs a new one through the operator command passkey-link.ts <email> --add (the add option is required after a move).',
   'Without the switch such a run is refused and changes nothing.',
   'Setting the relying party also ends the sign-ins that are in progress.',
 ].join('\n');
