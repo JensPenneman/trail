@@ -3,12 +3,14 @@ import { openOperator } from './operator.ts';
 import { Refusal } from './refusal.ts';
 import type { Streams } from './run-setup.ts';
 
-/** The origin of the site, from its settings: the one address the link may name. */
+/**
+ * The origin of the site, from its settings: the one address the link may name. https, or http only
+ * on localhost, as the relying party requires: a one-use token never travels in plain text.
+ */
 const originOf = (env: Readonly<Record<string, string | undefined>>) => {
   const url = URL.parse(env.PUBLIC_URL ?? '');
-  if (url === null || (url.protocol !== 'https:' && url.protocol !== 'http:')) {
-    throw new Refusal('no_public_url');
-  }
+  const local = url !== null && url.protocol === 'http:' && url.hostname === 'localhost';
+  if (url === null || (url.protocol !== 'https:' && !local)) throw new Refusal('no_public_url');
   return url.origin;
 };
 

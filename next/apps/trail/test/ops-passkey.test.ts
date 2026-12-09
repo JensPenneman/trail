@@ -61,6 +61,11 @@ describe('the operator command that makes a passkey link', () => {
     const badUrl = await command(s, ada.email, {
       env: Object.fromEntries([['PUBLIC_URL', 'not a url']]),
     });
+    const plainHttp = await command(s, ada.email, {
+      env: Object.fromEntries([['PUBLIC_URL', 'http://trail.example.test']]),
+    });
+    expect(plainHttp.err).toEqual([JSON.stringify({ code: 'no_public_url' })]);
+    expect(plainHttp.calls).toEqual([]);
     expect(noTerminal).toEqual({
       code: 2,
       out: [],
