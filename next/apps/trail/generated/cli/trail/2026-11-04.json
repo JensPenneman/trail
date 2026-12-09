@@ -3859,6 +3859,22 @@
     },
     {
       "aliases": [],
+      "auth": "public",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "subject",
+          "required": true
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "people.addressOfSubject",
+      "route": "call people.addressOfSubject",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
       "auth": "policy",
       "flags": [
         {
@@ -3951,6 +3967,27 @@
       "positionals": [],
       "ref": "people.me",
       "route": "call people.me",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "person-id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "subject",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "people.setAuthSubject",
+      "route": "call people.setAuthSubject",
       "scope": "tenant"
     },
     {
@@ -4751,5 +4788,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-Ofd_QOMyTMgzeC6Cufstus4851Fs_focGa2C4X8bmjw"
+  "surface": "sha256-i3yzHERr5Kz4L8ioQfO8-BvpNwcWwHmpjV7-AjXOclk"
 }
