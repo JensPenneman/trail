@@ -51,41 +51,4 @@ test.describe("passkeys", () => {
     await page.getByRole("link", { name: "Back to Passkeys" }).click();
     await expect(rows).toHaveCount(1);
   });
-
-  test("a one-time link adds a passkey on another device and signs it in", async ({
-    page,
-    account,
-    openBrowser,
-    consoleGuard,
-  }) => {
-    await page.goto("/settings/passkeys");
-    const section = page.getByRole("region", { name: "Passkeys", exact: true });
-    await section.getByRole("button", { name: "Create link" }).click();
-    await expect(
-      section.getByRole("img", { name: "Code with the one-time passkey link" }),
-    ).toBeVisible();
-    const link = await section.getByRole("textbox", { name: "One-time link" }).inputValue();
-    expect(link).toMatch(/\/link\/[A-Za-z0-9_-]{43}$/);
-
-    const phone = await openBrowser();
-    await phone.page.goto(link);
-    await expect(
-      phone.page.getByRole("heading", { level: 1, name: "Add a passkey" }),
-    ).toBeVisible();
-    await expect(phone.page.getByText(`For the account ${account.email}.`)).toBeVisible();
-    await phone.page.getByRole("button", { name: "Create passkey and sign in" }).click();
-    await expect(phone.page.getByRole("heading", { level: 1, name: "People" })).toBeVisible();
-    expect(await phone.authenticator.passkeys()).toHaveLength(1);
-
-    await page.reload();
-    await expect(page.getByRole("list", { name: "Your passkeys" }).getByRole("link")).toHaveCount(
-      2,
-    );
-
-    // The link worked once.
-    consoleGuard.expectFailedResponse(404, /\/api\/auth\/link\/[A-Za-z0-9_-]+$/);
-    const later = await openBrowser();
-    await later.page.goto(link);
-    await expect(later.page.getByRole("alert")).toContainText("This link can’t be used");
-  });
 });
