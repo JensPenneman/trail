@@ -170,12 +170,16 @@ export const exportPoints = defineQuery(tracksBase, {
       for (const position of contentOf(hour).positions) {
         const at = Date.parse(String(position.recordedAt));
         if (at < startMs || at >= dayEndMs) continue;
+        // A position without a number for its place is no point of the export.
+        const lat = numberOrNull(position.lat);
+        const lon = numberOrNull(position.lon);
+        if (lat === null || lon === null) continue;
         found.push({
           at,
           point: {
             recordedAt: isoOf(at),
-            lat: position.lat,
-            lon: position.lon,
+            lat,
+            lon,
             altitude: numberOrNull(position.altitude),
             speed: numberOrNull(position.speed),
             course: numberOrNull(position.course),
