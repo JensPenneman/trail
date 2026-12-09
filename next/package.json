@@ -30,7 +30,7 @@
     "@keelwerk/biome-config": "0.3.5",
     "@keelwerk/cli": "0.3.5",
     "@types/node": "26.6.11",
-    "knip": "6.48.0",
+    "knip": "6.50.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
