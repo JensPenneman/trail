@@ -114,6 +114,7 @@ export function mcpRoute(options: McpRouteOptions): HttpHandler {
       method: 'POST',
       headers: request.headers,
       body: bytes,
+      signal: ctx.signal,
     });
     return options.serve(copy, ctx);
   };

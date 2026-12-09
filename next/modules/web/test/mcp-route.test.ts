@@ -330,3 +330,25 @@ describe('the methods and tools the endpoint serves', () => {
     expect(served).toHaveLength(4);
   });
 });
+
+describe('the request the protocol gets', () => {
+  test('it aborts with the incoming call: the caller leaving stops the protocol too', async () => {
+    const { clock } = clockAt('2026-12-04T12:00:00Z');
+    let seen: AbortSignal | undefined;
+    const route = mcpRoute({
+      allowedOrigins: [origin],
+      clock,
+      log: { error: () => undefined } as never,
+      serve: async (request) => {
+        seen = request.signal;
+        return new Response('served', { status: 200 });
+      },
+    });
+    const controller = new AbortController();
+    const ctx = { ...ctxOf(), signal: controller.signal } as HttpContext;
+    await route(post(), ctx);
+    expect(seen?.aborted).toBe(false);
+    controller.abort();
+    expect(seen?.aborted).toBe(true);
+  });
+});
