@@ -146,6 +146,14 @@ describe('the endpoint in the whole app', () => {
     expect(withoutId(unknownAnswer)).toBe(withoutId(expiredAnswer));
     expect(queryAnswer?.status).toBe(401);
     expect(queryAnswer?.headers['www-authenticate']).toBe('Bearer realm="trail"');
+    // The device route reads `access_token` too: the endpoint reads no query name at all.
+    const accessQuery = await s.web(
+      'POST',
+      `/mcp?access_token=${live.secret}`,
+      callWith(undefined, 'list_devices', {}),
+    );
+    expect(accessQuery.status).toBe(401);
+    expect(accessQuery.headers['www-authenticate']).toBe('Bearer realm="trail"');
     expect(JSON.stringify(answers.map((answer) => answer.text))).not.toContain('kwk_');
   });
 
@@ -185,20 +193,37 @@ describe('the endpoint in the whole app', () => {
     expect(
       JSON.parse(listed.text).result.structuredContent.devices.map((d: { id: string }) => d.id),
     ).toEqual([adaDevice]);
+    // Bob has a device of his own, so his answers come from a list that is not empty.
+    const bobDevice = await deviceOf(s, cookies.bob, 'Bob phone');
     const bobSees = await s.web('POST', '/mcp', callWith(bobKey.secret, 'list_devices', {}));
-    expect(JSON.parse(bobSees.text).result.structuredContent.devices).toEqual([]);
-    const byId = await s.web(
-      'POST',
-      '/mcp',
-      callWith(bobKey.secret, 'get_current_location', { device: adaDevice }),
-    );
-    const byName = await s.web(
-      'POST',
-      '/mcp',
-      callWith(bobKey.secret, 'get_current_location', { device: 'Ada phone' }),
-    );
-    expect(JSON.parse(byId.text).result.content[0].text).toBe('You have no devices yet.');
-    expect(JSON.parse(byName.text).result.content[0].text).toBe('You have no devices yet.');
+    expect(
+      JSON.parse(bobSees.text).result.structuredContent.devices.map((d: { id: string }) => d.id),
+    ).toEqual([bobDevice]);
+    const strangerDevice = '01900000-0000-7000-8000-0000000000e9';
+    const answers = [
+      await s.web(
+        'POST',
+        '/mcp',
+        callWith(bobKey.secret, 'get_current_location', { device: adaDevice }),
+      ),
+      await s.web(
+        'POST',
+        '/mcp',
+        callWith(bobKey.secret, 'get_current_location', { device: 'Ada phone' }),
+      ),
+      await s.web(
+        'POST',
+        '/mcp',
+        callWith(bobKey.secret, 'get_current_location', { device: strangerDevice }),
+      ),
+    ];
+    const texts = answers.map((answer) => JSON.parse(answer.text).result.content[0].text);
+    // Foreign, by name and unknown: the same fixed text, so nothing tells them apart.
+    expect(texts).toEqual([
+      'No device of yours has that id or name.',
+      'No device of yours has that id or name.',
+      'No device of yours has that id or name.',
+    ]);
   });
 
   test('the limits: 60 calls a minute per key (61 is 429 with Retry-After), 64 KiB, a batch, a body that is not JSON', async () => {
