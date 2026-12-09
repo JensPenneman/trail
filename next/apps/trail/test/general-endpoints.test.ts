@@ -123,6 +123,36 @@ test('no action of any module succeeds over invoke, batch or subscribe, for anyo
   expect(outsideJobs(await stored())).toEqual(outsideJobs(before));
 });
 
+// Operator-only actions with input that passes validation: the refusal must come from the framework's
+// admission of the action's principal, before any rule is asked (the answer then lists no rules),
+// and never from validation of the input.
+test('the operator-only people actions are refused over the general endpoints with valid input, before any rule', async () => {
+  const current = await started();
+  const valid = [
+    ['people.signInOf', { email: 'ada@example.test' }],
+    [
+      'people.setAuthSubject',
+      { personId: 'per_01j0000000e008000000000001', subject: 'a1'.repeat(16) },
+    ],
+  ] as const;
+  for (const [name, header] of principals) {
+    for (const [action, input] of valid) {
+      const answer = await current.send('/_keelwerk/v1/invoke', {
+        body: JSON.stringify({ action, input }),
+        headers: header,
+      });
+      const body = (await answer.json()) as {
+        ok: boolean;
+        error: { kind: string; code: string; rules?: unknown[] };
+      };
+      expect(body.ok, `${name} ${action}`).toBe(false);
+      expect(['unauthenticated', 'forbidden'], `${name} ${action}`).toContain(body.error.kind);
+      expect(body.error.kind, `${name} ${action}`).not.toBe('validation');
+      if (body.error.kind === 'forbidden') expect(body.error.rules, `${name} ${action}`).toEqual([]);
+    }
+  }
+});
+
 test('the rule that closes them names the anonymous, the signed-in and the device-token caller, every action, and the host transport', async () => {
   const current = await started();
   const rule = current.runtime.app.registry.rules.get('trail.noActionsOverGeneralEndpoints');
