@@ -26,7 +26,7 @@ test('a range delete marks its range dirty, and after a pass and a second pass n
   const from = Temporal.Instant.from('2026-12-01T01:00:00Z');
   const to = Temporal.Instant.from('2026-12-01T02:00:00Z');
   const inRange = (at: number) => at >= from.epochMilliseconds && at < to.epochMilliseconds;
-  /** The processed points and the segment starts of the device, in epoch milliseconds (read opened). */
+  /** The processed points, and the starts and ends of the segments of the device, in epoch milliseconds (read opened). */
   const processedOf = async () => {
     const hours = (await w.shadow.rows('processing.processedHour', false)).filter(
       (row) => row.deviceId === deviceId,
@@ -43,6 +43,11 @@ test('a range delete marks its range dirty, and after a pass and a second pass n
           (segment) => segment.startT * 1000,
         ),
       ),
+      ends: days.flatMap((row) =>
+        (JSON.parse(String(row.content)) as { endT: number }[]).map(
+          (segment) => segment.endT * 1000,
+        ),
+      ),
     };
   };
 
@@ -51,6 +56,7 @@ test('a range delete marks its range dirty, and after a pass and a second pass n
   const before = await processedOf();
   expect(before.points.filter(inRange).length).toBeGreaterThan(0);
   expect(before.starts.filter(inRange).length).toBeGreaterThan(0);
+  expect(before.ends.filter(inRange).length).toBeGreaterThan(0);
 
   const answer = await w.web('POST', '/api/locations/delete', {
     body: { deviceId, from: from.toString(), to: to.toString() },
@@ -70,5 +76,6 @@ test('a range delete marks its range dirty, and after a pass and a second pass n
     const after = await processedOf();
     expect(after.points.filter(inRange), label).toEqual([]);
     expect(after.starts.filter(inRange), label).toEqual([]);
+    expect(after.ends.filter(inRange), label).toEqual([]);
   }
 });

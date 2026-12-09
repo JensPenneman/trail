@@ -104,9 +104,10 @@ describe('the range delete of a browser session', () => {
     expect((await api.send('POST', '/api/locations/delete', { token: ada, body })).status).toBe(
       401,
     );
+    // signed in as Ada as well: only the token check can refuse this request
     const bearer = { authorization: `Bearer ${token}` };
     expect(
-      (await api.send('POST', '/api/locations/delete', { headers: bearer, body })).status,
+      (await api.send('POST', '/api/locations/delete', { as: ada, headers: bearer, body })).status,
     ).toBe(401);
     expect((await api.send('POST', '/api/locations/delete', { body })).status).toBe(401);
     const foreign = await api.send('POST', '/api/locations/delete', {
@@ -259,13 +260,14 @@ describe('the range delete finds its days and bounds by the hour rows', () => {
     const { api, id, token } = await withPhone();
     expect((await phone(api, token, { body: batch })).status).toBe(200);
     const before = JSON.stringify(await hoursOf(api, id));
+    // the framework refuses an operator for a user command: nothing is read or written
     await expect(
       api.operator.invoke('tracks.deleteRange', {
         deviceId: id,
         from: Temporal.Instant.from('2026-12-03T23:00:00Z'),
         to: Temporal.Instant.from('2026-12-04T23:00:00Z'),
       } as never),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: 'core.forbidden' });
     expect(JSON.stringify(await hoursOf(api, id))).toBe(before);
   });
 });
