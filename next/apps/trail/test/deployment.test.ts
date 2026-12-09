@@ -62,9 +62,9 @@ test('a request may take as long as a 5 MiB batch of the phone needs on a 0.25 M
       options?: { maxBodyBytes?: number; requestTimeoutMs?: number };
     }[]
   ).find((entry) => entry.kind === 'httpHost')?.options;
-  const batchSeconds = (5 * 1024 * 1024 * 8) / 250_000;
   expect(options?.maxBodyBytes).toBe(5 * 1024 * 1024);
-  expect(options?.requestTimeoutMs).toBeGreaterThanOrEqual(batchSeconds * 1000);
+  // The batch needs 167,772 ms on that uplink: the bound is pinned, with its margin, at 180 s.
+  expect(options?.requestTimeoutMs).toBe(180_000);
 });
 
 test('a host or a range that trusts everything is refused as a trusted proxy: the edge is named by its network', () => {
