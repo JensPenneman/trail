@@ -4,16 +4,16 @@ import { mcpProtocol } from '../src/executors/mcp-protocol.ts';
 import { mcpRoute } from '../src/executors/mcp-route.ts';
 
 /* Helpers shared by the MCP tests: a fake invoker, a route with the protocol over it, and an in-process client. */
-export const now = Temporal.Instant.from('2026-12-04T12:00:00Z');
-export const clock = { now: () => now };
-export const origin = 'https://trail.test';
-export const keyId = '01900000-0000-7000-8000-0000000000a1';
-export const deviceId = '01900000-0000-7000-8000-0000000000d1';
-export const otherDeviceId = '01900000-0000-7000-8000-0000000000d2';
-export const strangerId = '01900000-0000-7000-8000-0000000000e9';
+const now = Temporal.Instant.from('2026-12-04T12:00:00Z');
+const clock = { now: () => now };
+const origin = 'https://trail.test';
+const keyId = '01900000-0000-7000-8000-0000000000a1';
+const deviceId = '01900000-0000-7000-8000-0000000000d1';
+const otherDeviceId = '01900000-0000-7000-8000-0000000000d2';
+const strangerId = '01900000-0000-7000-8000-0000000000e9';
 
 /** A device row as the devices action answers it. */
-export const row = (id: string, name: string, cache: unknown) => ({
+const row = (id: string, name: string, cache: unknown) => ({
   id,
   name,
   app: 'overland',
@@ -26,7 +26,7 @@ export const row = (id: string, name: string, cache: unknown) => ({
   pointsTotal: 10,
 });
 
-export const positioned = {
+const positioned = {
   lastLocation: {
     lat: 50.85,
     lon: 4.35,
@@ -40,10 +40,10 @@ export const positioned = {
   battery: { level: 0.8, state: 'charging', recordedAt: '2026-12-04T11:58:00Z' },
   liveTrip: null,
 };
-export const bare = { lastLocation: null, battery: null, liveTrip: null };
+const bare = { lastLocation: null, battery: null, liveTrip: null };
 
 /** A stop and a move of one day, as the processing action keeps them (its segments, parsed). */
-export const segments = [
+const segments = [
   {
     id: 's1',
     deviceId,
@@ -79,7 +79,7 @@ export const segments = [
 ];
 
 /** A visit of the tracks action, as its rows keep it. */
-export const visit = (arrived: string | null, departed: string | null) => ({
+const visit = (arrived: string | null, departed: string | null) => ({
   recordedAt: arrived ?? '2026-12-03T20:00:00Z',
   arrivedAt: arrived,
   departedAt: departed,
@@ -89,7 +89,7 @@ export const visit = (arrived: string | null, departed: string | null) => ({
 });
 
 /** The answers of the fake invoker: a person's two devices, changed by a test where it needs to. */
-export function answersOf(devices: unknown[]): Record<string, (input: never) => unknown> {
+function answersOf(devices: unknown[]): Record<string, (input: never) => unknown> {
   return {
     'devices.listDevices': () => ({ timeZone: 'Europe/Brussels', devices }),
     'processing.deviceMode': () => ({
@@ -113,13 +113,13 @@ export function answersOf(devices: unknown[]): Record<string, (input: never) => 
   };
 }
 
-export const defaultDevices = [
+const defaultDevices = [
   row(deviceId, 'Ada‮phone\nkey', positioned),
   row(otherDeviceId, 'Ada tablet', bare),
 ];
 
 /** The fake invoker: answers the actions, records each call with its carrier's transport. */
-export function fakeInvoker(answers: Record<string, (input: never) => unknown>) {
+function fakeInvoker(answers: Record<string, (input: never) => unknown>) {
   const calls: { action: string; transport: string; input: unknown }[] = [];
   const invoker = {
     invoke: (call: { action: string; input: never; carrier: { transport: string } }) => {
@@ -136,7 +136,7 @@ export function fakeInvoker(answers: Record<string, (input: never) => unknown>) 
 }
 
 /** A caller of the route: the key's own principal, through its resolver. */
-export function keyCaller(): HttpContext {
+function keyCaller(): HttpContext {
   return {
     session: {
       principal: {
@@ -152,7 +152,7 @@ export function keyCaller(): HttpContext {
 }
 
 /** The route, as the mount has it, with the protocol over the fake invoker. */
-export function route(invoker: Invoker) {
+function route(invoker: Invoker) {
   return mcpRoute({
     allowedOrigins: [origin],
     clock,
@@ -162,7 +162,7 @@ export function route(invoker: Invoker) {
 }
 
 /** A client whose requests go to the route in process, with the key in the header. */
-export function clientOver(
+function clientOver(
   handler: (request: Request, ctx: HttpContext) => Promise<Response>,
   negotiation: 'auto' | 'legacy' = 'auto',
 ) {
@@ -180,7 +180,7 @@ export function clientOver(
 }
 
 /** A connected client over fake answers, for one test. */
-export async function connected(
+async function connected(
   devices: unknown[] = defaultDevices,
   extra: Record<string, (input: never) => unknown> = {},
 ) {
@@ -191,5 +191,24 @@ export async function connected(
 }
 
 /** The text of an error answer, or of the first text of a result. */
-export const textOf = (result: { content: unknown }) =>
+const textOf = (result: { content: unknown }) =>
   (result.content as { type: string; text: string }[])[0]?.text;
+
+export {
+  answersOf,
+  bare,
+  clientOver,
+  connected,
+  defaultDevices,
+  deviceId,
+  fakeInvoker,
+  keyCaller,
+  origin,
+  otherDeviceId,
+  positioned,
+  route,
+  row,
+  strangerId,
+  textOf,
+  visit,
+};
