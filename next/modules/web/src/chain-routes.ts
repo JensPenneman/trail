@@ -9,6 +9,7 @@ import { profileRoute } from './executors/profile-route.ts';
 import { rawRoutes } from './executors/raw-routes.ts';
 import { resetRoute } from './executors/reset-route.ts';
 import { stubRoute } from './executors/stub-route.ts';
+import { tokenRoutes } from './executors/token-routes.ts';
 import { updateMeRoute } from './executors/update-me-route.ts';
 import { v1Routes } from './executors/v1-routes.ts';
 import type { WebSettings } from './read-settings.ts';
@@ -33,10 +34,7 @@ const later = [
   'GET /api/me/sessions',
   'POST /api/me/sessions/revoke-others',
   'DELETE /api/me/sessions/:id',
-  'GET /api/me/tokens',
-  'POST /api/me/tokens',
   'PATCH /api/me/tokens/:id',
-  'DELETE /api/me/tokens/:id',
   'POST /api/me/tokens/:id/roll',
   'POST /api/admin/invites',
   'GET /api/export',
@@ -97,6 +95,7 @@ export const chainRoutes = (deps: {
     ...later.map((key): [string, Route] => [key, notYet]),
     ...deviceRoutes(deps),
     ...rawRoutes(deps),
+    ...tokenRoutes(deps),
     ...v1Routes(),
     ...passkeyLater.map((key): [string, Route] => [key, passkeyLaterRoute]),
     ['GET /api/events', eventsRoute(deps.clock)],

@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@keelwerk/client": "0.3.0",
-    "@keelwerk/core": "0.3.0",
-    "@keelwerk/module-auth": "0.3.0",
+    "@keelwerk/client": "0.3.4",
+    "@keelwerk/core": "0.3.4",
+    "@keelwerk/module-api-keys": "0.3.4",
+    "@keelwerk/module-auth": "0.3.4",
     "@trail-next/module-devices": "workspace:*",
     "@trail-next/module-people": "workspace:*",
     "@trail-next/module-processing": "workspace:*",
@@ -17,9 +18,10 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.0",
-    "@keelwerk/data": "0.3.0",
-    "@keelwerk/testing": "0.3.0",
-    "@keelwerk/transport-http": "0.3.0",
+    "@keelwerk/data": "0.3.4",
+    "@keelwerk/events": "0.3.4",
+    "@keelwerk/testing": "0.3.4",
+    "@keelwerk/transport-http": "0.3.4",
     "@trail/contracts": "link:../../../packages/contracts",
     "@types/pg": "8.23.1",
     "vitest": "5.1.2"

@@ -1,4 +1,5 @@
 import { type Answer, ada } from './start-deployed.ts';
+import type { startShadow } from './start-shadow.ts';
 import { transportWorld } from './transport-kit.ts';
 import { useShadow } from './use-shadow.ts';
 
@@ -13,8 +14,8 @@ const sessionCookie = '__Host-keelwerk_session';
  */
 export function useShadowWeb() {
   const started = useShadow();
-  return async () => {
-    const shadow = await started({ workers: true });
+  return async (options: Pick<NonNullable<Parameters<typeof startShadow>[0]>, 'eraser'> = {}) => {
+    const shadow = await started({ workers: true, ...options });
     const { runtime } = shadow;
     await runtime.advanceTo(Temporal.Instant.from('2026-12-04T12:00:00Z'));
     const start = runtime.clock.now();

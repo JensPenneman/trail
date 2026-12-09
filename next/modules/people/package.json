@@ -40,13 +40,13 @@
     "dist"
   ],
   "dependencies": {
-    "@keelwerk/core": "0.3.0",
-    "@keelwerk/module-auth": "0.3.0",
+    "@keelwerk/core": "0.3.4",
+    "@keelwerk/module-auth": "0.3.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@keelwerk/events": "0.3.0",
-    "@keelwerk/testing": "0.3.0",
+    "@keelwerk/events": "0.3.4",
+    "@keelwerk/testing": "0.3.4",
     "vitest": "5.1.2"
   }
 }
