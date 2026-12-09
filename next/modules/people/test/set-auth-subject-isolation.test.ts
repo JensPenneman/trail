@@ -13,9 +13,10 @@ afterEach(async () => {
 });
 
 // setAuthSubject reads a person and then writes the same row, as linkSignUp does inline for a
-// sign-up. Read-committed could let the two interleave and overwrite a subject, so the command
-// opens serializable, as auth's revoke does, and a second concurrent write fails instead.
-test('setAuthSubject is declared serializable, the isolation its race with linkSignUp needs', async () => {
+// sign-up. What keeps a subject from being overwritten or held twice is the unique index on the
+// subject and the row's version check, not the isolation level: when a write loses, the framework
+// retries it, and the caller then sees the conflict error or an unavailable error.
+test("setAuthSubject is declared serializable, as auth's revoke is", async () => {
   runtime = await startTestRuntime(app, { adapter: 'pglite', operators: true });
   expect(runtime.app.registry.actions.get('people.setAuthSubject')?.isolation).toBe('serializable');
 });
