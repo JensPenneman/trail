@@ -1,9 +1,8 @@
 import type { Clock } from '@keelwerk/core';
-import { createApiKeyRequestSchema } from '@trail/contracts/apiKey';
-import { z } from 'zod';
 import { ApiError } from '../api-error.ts';
 import { plainIds } from '../plain-ids.ts';
 import type { Route, Routes } from '../route-types.ts';
+import { createKeyBody } from '../routes/create-key-body.ts';
 import { parseBody } from '../routes/parse-body.ts';
 import { signedOut } from '../routes/signed-out.ts';
 
@@ -21,8 +20,6 @@ interface KeyRow {
 }
 
 const notFound = new ApiError(404, 'not_found', 'No such API token.');
-/** The body of a made key: the contract's rule, with a member it does not name refused as before. */
-const createKeyBody = z.strictObject(createApiKeyRequestSchema.shape);
 
 /** The status of a key by the runtime's clock: a revoked key is revoked, whatever its expiry. */
 const statusOf = (key: KeyRow, now: Temporal.Instant): 'active' | 'expired' | 'revoked' => {
