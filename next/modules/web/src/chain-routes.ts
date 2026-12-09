@@ -3,6 +3,7 @@ import { ApiError } from './api-error.ts';
 import { adminUsersRoute } from './executors/admin-users-route.ts';
 import { deviceRoutes } from './executors/device-routes.ts';
 import { eventsRoute } from './executors/events-route.ts';
+import { insightsRoutes } from './executors/insights-routes.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
 import { passkeyLinkRoutes } from './executors/passkey-link-route.ts';
@@ -52,10 +53,6 @@ const later = [
   'GET /api/v1/stats/modes',
   'GET /api/v1/stats/activity',
   'GET /api/v1/heatmap',
-  'GET /api/v1/insights/overview',
-  'GET /api/v1/insights/modes/:mode',
-  'GET /api/v1/insights/time',
-  'GET /api/v1/insights/roads',
   'GET /api/v1/insights/places',
   'GET /api/v1/insights/place',
   'GET /api/v1/insights/ways',
@@ -89,6 +86,7 @@ export const chainRoutes = (deps: {
     ...rawRoutes(deps),
     ...tokenRoutes(deps),
     ...v1Routes(),
+    ...insightsRoutes(),
     ...passkeySignInRoutes(links.finish),
     ...passkeyListRoutes,
     ...passkeyRegisterRoutes,
