@@ -7,6 +7,7 @@ import { deviceOfToken } from './actions/device-of-token.ts';
 import { getDevice } from './actions/get-device.ts';
 import { importDevice } from './actions/import-device.ts';
 import { listDevices } from './actions/list-devices.ts';
+import { recordRangeDelete } from './actions/record-range-delete.ts';
 import { recordUpload } from './actions/record-upload.ts';
 import { rotateDeviceToken } from './actions/rotate-device-token.ts';
 import { updateDevice } from './actions/update-device.ts';
@@ -21,7 +22,8 @@ import { open } from './policies/device-of-token/open.ts';
 import { signedIn as getDeviceSignedIn } from './policies/get-device/signed-in.ts';
 import { operator as importDeviceOperator } from './policies/import-device/operator.ts';
 import { signedIn as listDevicesSignedIn } from './policies/list-devices/signed-in.ts';
-import { system } from './policies/record-upload/system.ts';
+import { system as recordRangeDeleteSystem } from './policies/record-range-delete/system.ts';
+import { system as recordUploadSystem } from './policies/record-upload/system.ts';
 import { sessionOnly as rotateDeviceTokenSessionOnly } from './policies/rotate-device-token/session-only.ts';
 import { signedIn as rotateDeviceTokenSignedIn } from './policies/rotate-device-token/signed-in.ts';
 import { operator as updateDeviceOperator } from './policies/update-device/operator.ts';
@@ -35,6 +37,7 @@ const devicesDef = defineModule(devicesBase, {
     getDevice,
     importDevice,
     listDevices,
+    recordRangeDelete,
     recordUpload,
     rotateDeviceToken,
     updateDevice,
@@ -47,7 +50,8 @@ const devicesDef = defineModule(devicesBase, {
     getDevice: { signedIn: getDeviceSignedIn },
     importDevice: { operator: importDeviceOperator },
     listDevices: { signedIn: listDevicesSignedIn },
-    recordUpload: { system },
+    recordRangeDelete: { system: recordRangeDeleteSystem },
+    recordUpload: { system: recordUploadSystem },
     rotateDeviceToken: {
       sessionOnly: rotateDeviceTokenSessionOnly,
       signedIn: rotateDeviceTokenSignedIn,

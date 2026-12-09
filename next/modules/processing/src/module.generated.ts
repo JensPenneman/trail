@@ -34,6 +34,7 @@ import { signedIn as setSegmentModeSignedIn } from './policies/set-segment-mode/
 import { operator as statusOperator } from './policies/status/operator.ts';
 import { signedIn as timelineSignedIn } from './policies/timeline/signed-in.ts';
 import { deviceRemoved } from './reactions/device-removed.ts';
+import { rangeDeleted } from './reactions/range-deleted.ts';
 import { uploaded } from './reactions/uploaded.ts';
 
 const processingDef = defineModule(processingBase, {
@@ -74,7 +75,7 @@ const processingDef = defineModule(processingBase, {
     status: { operator: statusOperator },
     timeline: { signedIn: timelineSignedIn },
   },
-  reactions: { deviceRemoved, uploaded },
+  reactions: { deviceRemoved, rangeDeleted, uploaded },
   migrations: new URL('../migrations/', import.meta.url),
 });
 

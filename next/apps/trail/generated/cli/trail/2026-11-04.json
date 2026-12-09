@@ -4425,6 +4425,37 @@
           "required": false
         }
       ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "tracks.deleteRange",
+      "route": "call tracks.deleteRange",
+      "scope": "tenant"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "ref",
+          "name": "device-id",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "from",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "to",
+          "required": true
+        },
+        {
+          "kind": "instant",
+          "name": "after",
+          "required": false
+        }
+      ],
       "kind": "query",
       "positionals": [],
       "ref": "tracks.exportPoints",
@@ -4855,5 +4886,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-Qzjphaxrb2f7D5816MSwCwCF-C9H2tTh4qh5TmwDUbE"
+  "surface": "sha256-GkA3kcvbAioZQKfOWI5suHpOmwmJwAjEQHvfiECHqII"
 }

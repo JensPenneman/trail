@@ -180,24 +180,3 @@ describe('GET /api/stats/days', () => {
     );
   });
 });
-
-describe('POST /api/locations/delete', () => {
-  test('answers 503 `unavailable` for now, signed in or not, and deletes nothing', async () => {
-    const api = await started();
-    const { device } = await make(api, ada, { name: 'Phone' });
-    await importRecords(api, ada, device.id, { positions: [at('2026-12-01T08:00:00.000Z')] });
-    for (const as of [ada, undefined]) {
-      const answer = await api.send('POST', '/api/locations/delete', {
-        ...(as === undefined ? {} : { as }),
-        body: {
-          deviceId: device.id,
-          from: '2026-12-01T00:00:00.000Z',
-          to: '2026-12-02T00:00:00.000Z',
-        },
-      });
-      expect(answer.status).toBe(503);
-      expect(await jsonOf(answer)).toMatchObject({ error: { code: 'unavailable' } });
-    }
-    expect((await api.rows('tracks.trackHour')).length).toBe(1);
-  });
-});

@@ -18734,6 +18734,79 @@
       "errors": [],
       "execution": "sync",
       "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "after": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": true,
+            "tag": 4
+          },
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "from": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 2
+          },
+          "to": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-JKbUDvI9lmtaUBQHW5LMkfXlUN_-4NcAOTTxfjbxL0I",
+      "instance": false,
+      "kind": "command",
+      "module": "tracks",
+      "mount": "module",
+      "name": "deleteRange",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "deleted": {
+            "access": "read-write",
+            "kind": "integer",
+            "optional": false,
+            "tag": 1,
+            "wide": false
+          },
+          "nextAfter": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-EG1ar7fkYf8IDZnLXvAl_V-LDxQc1CN2wJTU7-U-G8w",
+      "ref": "tracks.deleteRange",
+      "resumable": false,
+      "scope": "tenant",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
       "idempotent": true,
       "input": {
         "access": "read-write",
@@ -24904,13 +24977,47 @@
       "name": "erased"
     },
     {
+      "data": {
+        "access": "read-write",
+        "fields": {
+          "deviceId": {
+            "access": "read-write",
+            "kind": "ref",
+            "optional": false,
+            "prefix": "dev",
+            "tag": 1,
+            "target": "devices.device"
+          },
+          "from": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "personal": true,
+            "tag": 2
+          },
+          "to": {
+            "access": "read-write",
+            "kind": "instant",
+            "optional": false,
+            "personal": true,
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "entity": "tracks.trackHour",
+      "generated": false,
+      "name": "rangeDeleted"
+    },
+    {
       "entity": "tracks.trackHour",
       "generated": true,
       "name": "restored"
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-Qzjphaxrb2f7D5816MSwCwCF-C9H2tTh4qh5TmwDUbE",
+  "hash": "sha256-GkA3kcvbAioZQKfOWI5suHpOmwmJwAjEQHvfiECHqII",
   "modules": [
     {
       "id": "api-keys",

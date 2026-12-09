@@ -2,6 +2,7 @@
 import { defineModule, type ModuleType } from '@keelwerk/core';
 import { countsSince } from './actions/counts-since.ts';
 import { dayStats } from './actions/day-stats.ts';
+import { deleteRange } from './actions/delete-range.ts';
 import { exportPoints } from './actions/export-points.ts';
 import { importHours } from './actions/import-hours.ts';
 import { importLogEntries } from './actions/import-log-entries.ts';
@@ -24,6 +25,8 @@ import { upload } from './actions/upload.ts';
 import { tracksBase } from './base.ts';
 import { signedIn as countsSinceSignedIn } from './policies/counts-since/signed-in.ts';
 import { signedIn as dayStatsSignedIn } from './policies/day-stats/signed-in.ts';
+import { sessionOnly } from './policies/delete-range/session-only.ts';
+import { signedIn as deleteRangeSignedIn } from './policies/delete-range/signed-in.ts';
 import { signedIn as exportPointsSignedIn } from './policies/export-points/signed-in.ts';
 import { operator as importHoursOperator } from './policies/import-hours/operator.ts';
 import { operator as importLogEntriesOperator } from './policies/import-log-entries/operator.ts';
@@ -51,6 +54,7 @@ const tracksDef = defineModule(tracksBase, {
   actions: {
     countsSince,
     dayStats,
+    deleteRange,
     exportPoints,
     importHours,
     importLogEntries,
@@ -74,6 +78,7 @@ const tracksDef = defineModule(tracksBase, {
   policies: {
     countsSince: { signedIn: countsSinceSignedIn },
     dayStats: { signedIn: dayStatsSignedIn },
+    deleteRange: { sessionOnly, signedIn: deleteRangeSignedIn },
     exportPoints: { signedIn: exportPointsSignedIn },
     importHours: { operator: importHoursOperator },
     importLogEntries: { operator: importLogEntriesOperator },

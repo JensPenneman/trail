@@ -1,6 +1,7 @@
 import { defineCommand, field, type Id, invoke, shape, system } from '@keelwerk/core';
 import { devices } from '@trail-next/module-devices';
 import { tracksBase } from '../base.ts';
+import { epochInstant } from '../lib/epoch-instant.ts';
 
 const hoursPerPage = 24;
 const othersPerPage = 500;
@@ -47,7 +48,13 @@ export const removeDeviceRows = defineCommand(tracksBase, {
           logEntry.archive(row),
         ]),
         ...stats.flatMap((row) => [
-          dayStat.update(row, { date: `x${row.id}`, points: 0, distanceMeters: 0 }),
+          dayStat.update(row, {
+            date: `x${row.id}`,
+            points: 0,
+            distanceMeters: 0,
+            firstAt: epochInstant(),
+            lastAt: epochInstant(),
+          }),
           dayStat.archive(row),
         ]),
         ...marks.flatMap((row) => [dayMark.update(row, { date: '' }), dayMark.archive(row)]),
