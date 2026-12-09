@@ -5,14 +5,12 @@ import { publicUrl, startApi, variablesOf } from './support/start-api.ts';
 import { site, started, stop } from './support/start-site.ts';
 
 describe('the paths of units that have not landed', () => {
-  test('/docs, /mcp and /map answer 503 unavailable, never the page, whatever the method', async () => {
+  test('/docs and /map answer 503 unavailable, never the page, whatever the method', async () => {
     const send = await started();
     try {
       for (const [path, method] of [
         ['/docs', 'GET'],
         ['/docs/x', 'GET'],
-        ['/mcp', 'GET'],
-        ['/mcp', 'POST'],
         ['/map/style.json', 'GET'],
       ] as const) {
         const answer = await send(path, { method, ...(method === 'POST' ? { body: '{}' } : {}) });
