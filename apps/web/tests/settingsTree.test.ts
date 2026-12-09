@@ -167,10 +167,7 @@ describe("search in Settings", () => {
     expect(found("openapi")).toEqual([["API reference", "Developer", "/docs"]]);
     expect(searchSettings(everyone, "openapi")[0]?.external).toBe(true);
     // Every word counts, in any order.
-    expect(found("token create").map(([label]) => label)).toEqual([
-      "Create token",
-      "Create an Agent token",
-    ]);
+    expect(found("token create").map(([label]) => label)).toEqual(["Create token"]);
   });
 
   it("finds the person's devices by name, app and device ID, and leads to their pages", () => {
@@ -227,7 +224,7 @@ describe("search in Settings", () => {
 });
 
 describe("the values of the rows", () => {
-  const now = Date.now();
+  const now = Date.parse("2026-10-27T11:00:00.000Z");
   const sources = { user, now, count: (value: number) => String(value) };
 
   it("count what the page lists once it has loaded, and say nothing for none", () => {
@@ -250,7 +247,7 @@ describe("the values of the rows", () => {
       apiToken(),
       apiToken({ status: "revoked" }),
       apiToken({ expiresAt: new Date(now - 1000).toISOString() }),
-      apiToken({ expiresAt: null }),
+      apiToken({ id: ids.oldToken }),
     ];
     expect(settingsBadgeValue("tokens", { ...sources, tokens })).toBe("2");
   });

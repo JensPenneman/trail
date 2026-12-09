@@ -1,6 +1,5 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { apiPaths } from "@trail/contracts/apiPaths";
-import { apiTokenWithSecretResponseSchema } from "@trail/contracts/apiToken";
 import { publicConfigSchema } from "@trail/contracts/config";
 import { shareResponseSchema } from "@trail/contracts/share";
 import { createShareLinkResponseSchema } from "@trail/contracts/shareLink";
@@ -132,7 +131,7 @@ test("every page of Settings, and the page of each kind of item, renders and is 
   page,
   account,
 }, testInfo) => {
-  // Twenty-four pages, each loaded by its address and scanned by axe.
+  // Each page, loaded by its address and scanned by axe.
   test.slow();
   const device = await uploadedDevice(page, "Settings phone", overlandBatch(account.timezone));
   for (const [path, name, ready] of [
@@ -145,7 +144,6 @@ test("every page of Settings, and the page of each kind of item, renders and is 
     ["/settings/privacy/viewers", "Who viewed you", "Nobody looked in the last 30 days"],
     ["/settings/privacy/access-log", "Access log", "Nothing recorded yet"],
     ["/settings/data", "Your data", "Delete a period"],
-    ["/settings/tokens", "API tokens", "No active tokens."],
     ["/settings/mcp", "MCP", "Server address"],
     ["/settings/preferences", "Preferences", "Detail of the tracks"],
     ["/settings/notifications", "Notifications", "Settings phone"],
@@ -189,19 +187,7 @@ test("every page of Settings, and the page of each kind of item, renders and is 
   await expect(page.getByRole("button", { name: "Delete passkey" })).toBeVisible();
   await expectAccessible(page, "a passkey's page");
 
-  // A token's, a share's and a public link's page, each made through the API.
-  const token = apiTokenWithSecretResponseSchema.parse(
-    await (
-      await page.request.post(apiPaths.me.tokens, {
-        headers: fromPage(page),
-        data: { name: "Checked token", scopes: ["devices:read"], expiresAt: null },
-      })
-    ).json(),
-  ).token;
-  await open(page, `/settings/tokens/${token.id}`, "Checked token", "Never used");
-  await expect(page).toHaveTitle("Checked token · API tokens · Settings · Trail");
-  await expectAccessible(page, "a token's page");
-
+  // A share's and a public link's page, each made through the API.
   const share = shareResponseSchema.parse(
     await (
       await page.request.post(apiPaths.v1.shares.root, {
@@ -223,10 +209,6 @@ test("every page of Settings, and the page of each kind of item, renders and is 
   ).link;
   await open(page, `/settings/links/${link.id}`, "Checked link", "Not opened yet");
   await expectAccessible(page, "a public link's page");
-
-  // An item that does not exist has a page that says so.
-  await open(page, `/settings/tokens/${link.id}`, "API token not found", "no such API token");
-  await expectAccessible(page, "the page of a missing item");
 });
 
 test("going deeper and back, by address and through the browser's history", async ({

@@ -117,7 +117,9 @@ describe('the owner makes, lists and revokes keys', () => {
         ...asKey(secret),
         ...(body === undefined ? {} : { body }),
       });
-      expect(answer.status, `${method} ${path}`).toBe(403);
+      // The owner's token routes answer a key the signed-out way; the rest of the dashboard refuses it by the app's rule.
+      const ownerTokenRoute = path.startsWith('/api/me/tokens');
+      expect(answer.status, `${method} ${path}`).toBe(ownerTokenRoute ? 401 : 403);
     }
     // The event stream refuses the key before it opens: 401, not a stream.
     expect((await s.web('GET', '/api/events', asKey(secret))).status).toBe(401);
@@ -148,7 +150,7 @@ describe('the owner makes, lists and revokes keys', () => {
     const cookie = (await withPersons(s)).ada;
     const made = apiKeyWithSecretResponseSchema.parse(JSON.parse((await makeKey(s, cookie)).text));
     const path = `/api/me/tokens/${made.token.id}`;
-    expect((await s.web('GET', '/api/me/tokens', asKey(made.secret))).status).toBe(403);
+    expect((await s.web('GET', '/api/me/tokens', asKey(made.secret))).status).toBe(401);
     expect((await s.web('DELETE', path, { headers: { cookie } })).status).toBe(204);
     expect((await s.web('GET', '/api/me/tokens', asKey(made.secret))).status).toBe(401);
     expect((await s.web('DELETE', path, { headers: { cookie } })).status).toBe(204);
@@ -223,7 +225,7 @@ describe('the owner makes, lists and revokes keys', () => {
       JSON.parse((await s.web('GET', '/api/me/tokens', { headers: { cookie: cookies.bob } })).text),
     );
     expect(bobs.tokens).toEqual([]);
-    expect((await s.web('GET', '/api/me/tokens', asKey(made.secret))).status).toBe(403);
+    expect((await s.web('GET', '/api/me/tokens', asKey(made.secret))).status).toBe(401);
   });
 
   test('a request that makes a key from another site is refused, and nothing is made', async () => {
@@ -318,7 +320,7 @@ describe('the keys in the app as deployed, with the workers', () => {
       ),
     );
     const refused = await world.web('GET', '/api/me/tokens', asKey(made.secret));
-    expect(refused.status).toBe(403);
+    expect(refused.status).toBe(401);
     // The last use is stamped by the module's timer, an hour after the key's first request at most.
     await settle(world, 130);
     const listed = apiKeyListResponseSchema.parse(

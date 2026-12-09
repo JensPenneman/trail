@@ -1,268 +1,247 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
-import { mcpGuideUrl } from "../src/pages/settings/mcpGuide";
+import { createApiKeyRequestSchema } from "@trail/contracts/apiKey";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiToken, ids } from "./support/fixtures";
 import { mockApi } from "./support/mockApi";
+import { createTestQueryClient } from "./support/renderPage";
 import { renderSettings } from "./support/renderSettings";
 import { standardRoutes } from "./support/standardRoutes";
 
-const secret = "trlk_Xq8vM2kPz7LtR4nW9cYb3hJd6fGs1aEe0uTiKoNpQrS";
+const NOW = "2026-12-09T10:00:00.000Z";
+const DAY = 86_400_000;
+const day = (ms: number) => new Date(Date.parse(NOW) + ms).toISOString();
+/** A made-up key of the contract's shape: `kwk_`, 26 and 52 base32 characters. */
+const secret =
+  "kwk_ujzdegxdncf32epf3dhodzdoci_s2jhtlgmxgedn73u55xtplpft7v4seh2kvj72ceuvw75efr6edt4";
+const createdId = "01926f3e-6c93-7e5b-8a87-9102b3c4d5e6";
+const createdKey = apiToken({
+  id: createdId,
+  name: "Calendar agent",
+  hint: "d4e6",
+  expiresAt: day(30 * DAY),
+  createdAt: NOW,
+  lastUsedAt: null,
+});
+const activeKey = apiToken();
+const expiredKey = apiToken({
+  id: ids.oldToken,
+  name: "Old script",
+  hint: "Pq3z",
+  expiresAt: "2026-11-30T09:00:00.000Z",
+  lastUsedAt: null,
+  status: "expired",
+});
+const revokedKey = apiToken({
+  id: "01926f3e-7d04-7a1c-9b2e-3f4a5b6c7d8e",
+  name: "Old laptop",
+  hint: "k8Lm",
+  revokedAt: "2026-12-01T09:00:00.000Z",
+  status: "revoked",
+});
 
-/** Settings › API tokens, or a token's page, with the standard answers and `routes` on top. */
-function renderTokens(url: string, routes: Parameters<typeof mockApi>[0] = {}) {
-  const api = mockApi({ ...standardRoutes(), ...routes });
-  const view = renderSettings(url);
-  return { ...api, ...view };
+/** The clock of the page is fixed: only `Date` is faked, so the waits of the tests run as usual. */
+function pinClock() {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(NOW) });
 }
 
-const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
+afterEach(() => vi.useRealTimers());
 
-describe("Settings › API tokens", () => {
-  it("lists active tokens apart from revoked and expired ones, a page each", async () => {
-    renderTokens("/settings/tokens");
+/** Opens the create dialog and fills it in, then sends it. */
+async function createKey(person: ReturnType<typeof userEvent.setup>, name: string, expiry: string) {
+  await person.click(await screen.findByRole("button", { name: "Create token" }));
+  const dialog = await screen.findByRole("dialog", { name: "Create an API token" });
+  await person.type(within(dialog).getByLabelText("Name"), name);
+  await person.selectOptions(within(dialog).getByLabelText("Expires"), expiry);
+  return dialog;
+}
+
+const sentPosts = (api: ReturnType<typeof mockApi>) =>
+  api.calls.filter((call) => call.method === "POST" && call.path === "/api/me/tokens");
+
+describe("Settings › API tokens: the list", () => {
+  it("lists every key with its scope, its creation, expiry, last use and status, by the clock", async () => {
+    pinClock();
+    mockApi({
+      ...standardRoutes(),
+      "GET /api/me/tokens": { status: 200, body: { tokens: [activeKey, expiredKey, revokedKey] } },
+    });
+    renderSettings("/settings/tokens");
     const active = await screen.findByRole("list", { name: "Active tokens" });
-    const token = within(active).getByRole("link", { name: /^Home Assistant/ });
-    expect(token).toHaveAttribute("href", `/settings/tokens/${ids.token}`);
-    expect(token).toHaveAccessibleName(/trlk_…x7Kq · iPhone 16 · Expires /);
+    const key = within(active).getByRole("link", { name: /^Home Assistant/ });
+    expect(key).toHaveAttribute("href", `/settings/tokens/${ids.token}`);
+    expect(key).toHaveAccessibleName(/Scope read · Created .* · Expires .* · Last used /);
+    expect(key).not.toHaveAccessibleName(/Active$/);
     const inactive = screen.getByRole("list", { name: "Expired and revoked" });
-    const old = within(inactive).getByRole("link", { name: /^Old script/ });
-    expect(old).toHaveAccessibleName(/trlk_…Pq3z · All devices · Revoked .* Revoked$/);
-    expect(screen.getByText(/Kept for 30 days after they stop working/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^API reference/ })).toHaveAttribute("href", "/docs");
-    const guide = screen.getByRole("link", { name: /^MCP guide/ });
-    expect(guide).toHaveAttribute("href", mcpGuideUrl);
-    expect(guide).toHaveAttribute("rel", "noreferrer");
+    expect(within(inactive).getByRole("link", { name: /^Old script/ })).toHaveAccessibleName(
+      /Scope read · .* · Expired .* · Never used Expired$/,
+    );
+    expect(within(inactive).getByRole("link", { name: /^Old laptop/ })).toHaveAccessibleName(
+      /Scope read · .* · Revoked .* Revoked$/,
+    );
+    expect(screen.queryByText(/Kept for/)).toBeNull();
   });
 
-  it("shows what a token may do, where and until when, on its page", async () => {
-    renderTokens(`/settings/tokens/${ids.token}`);
-    expect(await heading("Home Assistant")).toBeInTheDocument();
-    const facts = Object.fromEntries(
-      screen
-        .getAllByRole("term")
-        .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
-    );
-    expect(facts).toMatchObject({
-      Status: "Active",
-      Secret: "trlk_…x7Kq",
-      Permissions: "A selection of your own",
-      Devices: "iPhone 16",
-      Addresses: "Any",
-      Lifetime: expect.stringMatching(/^Expires /),
-      Use: expect.stringMatching(/^Last used .* from 192\.168\.1\.20$/),
+  it("creates nothing but a read key: the form has no template, device or address choice", async () => {
+    pinClock();
+    mockApi(standardRoutes());
+    renderSettings("/settings/tokens");
+    const person = userEvent.setup();
+    const dialog = await createKey(person, "Calendar agent", "30-days");
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    expect(within(dialog).queryByRole("option", { name: "Never" })).toBeNull();
+    expect(within(dialog).getByText("read", { selector: "code" })).toBeInTheDocument();
+  });
+});
+
+describe("Settings › API tokens: creating a key", () => {
+  const choices = [
+    { expiry: "30-days", date: undefined, expiresAt: day(30 * DAY) },
+    { expiry: "90-days", date: undefined, expiresAt: day(90 * DAY) },
+    { expiry: "1-year", date: undefined, expiresAt: day(365 * DAY) },
+    // The last day it works, to its end in the account's time zone (Brussels, summer time).
+    { expiry: "date", date: "2027-06-30", expiresAt: "2027-06-30T21:59:59.999Z" },
+  ];
+
+  it.each(choices)("sends exactly name, read and the expiry for $expiry", async (choice) => {
+    pinClock();
+    const api = mockApi({
+      ...standardRoutes(),
+      "POST /api/me/tokens": { status: 201, body: { token: createdKey, secret } },
     });
-    const scopes = screen.getByRole("list", { name: "Scopes" });
-    expect(
-      within(scopes)
-        .getAllByRole("listitem")
-        .map((item) => item.firstChild?.textContent),
-    ).toEqual([expect.stringContaining("devices:read"), expect.stringContaining("locations:read")]);
-    expect(screen.getByRole("button", { name: "Roll token" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Revoke token" })).toBeInTheDocument();
-  });
-
-  it("offers neither rolling nor revoking for a token that stopped working", async () => {
-    renderTokens(`/settings/tokens/${ids.oldToken}`);
-    expect(await heading("Old script")).toBeInTheDocument();
-    expect(screen.getByText("Revoked", { selector: "dd" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Roll token" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Revoke token" })).not.toBeInTheDocument();
-  });
-
-  it("points the Agent template to the MCP guide", async () => {
-    renderTokens("/settings/tokens");
+    renderSettings("/settings/tokens");
     const person = userEvent.setup();
-    await person.click(await screen.findByRole("button", { name: "Create token" }));
-    const dialog = screen.getByRole("dialog", { name: "Create an API token" });
-    const agent = within(dialog).getByRole("radio", { name: "Agent" });
-    expect(agent).toHaveAccessibleDescription(/connected to Trail's MCP server/);
-    expect(within(dialog).getByRole("link", { name: /^MCP server/ })).toHaveAttribute(
-      "href",
-      mcpGuideUrl,
-    );
-  });
-
-  it("fills in the scopes from a template, and leaves the templates for a selection of one's own", async () => {
-    renderTokens("/settings/tokens");
-    const person = userEvent.setup();
-    await person.click(await screen.findByRole("button", { name: "Create token" }));
-    const dialog = screen.getByRole("dialog", { name: "Create an API token" });
-    expect(within(dialog).getByRole("radio", { name: "Read-only" })).toBeChecked();
-    expect(within(dialog).getByRole("checkbox", { name: "locations:write" })).not.toBeChecked();
-    await person.click(within(dialog).getByRole("radio", { name: "Agent" }));
-    expect(within(dialog).getByRole("checkbox", { name: "locations:write" })).toBeChecked();
-    await person.click(within(dialog).getByRole("checkbox", { name: "people:read" }));
-    for (const radio of within(dialog).getAllByRole("radio", {
-      name: /^(Read-only|Agent|Full access)$/,
-    })) {
-      expect(radio).not.toBeChecked();
+    const dialog = await createKey(person, "Calendar agent", choice.expiry);
+    if (choice.date !== undefined) {
+      fireEvent.change(within(dialog).getByLabelText("Last day it works"), {
+        target: { value: choice.date },
+      });
     }
-    await person.click(within(dialog).getByRole("checkbox", { name: "people:read" }));
-    expect(within(dialog).getByRole("radio", { name: "Agent" })).toBeChecked();
-  });
-
-  it("creates a token and shows its secret once", async () => {
-    const created = apiToken({ id: ids.token, name: "Calendar agent", hint: "NpQrS".slice(-4) });
-    const { calls } = renderTokens("/settings/tokens", {
-      "POST /api/me/tokens": { status: 201, body: { token: created, secret } },
-    });
-    const person = userEvent.setup();
-    await person.click(await screen.findByRole("button", { name: "Create token" }));
-    const dialog = screen.getByRole("dialog", { name: "Create an API token" });
-    await person.type(within(dialog).getByLabelText("Name"), "Calendar agent");
-    await person.click(within(dialog).getByRole("radio", { name: "Agent" }));
-    await person.click(within(dialog).getByRole("radio", { name: "Only some devices" }));
-    await person.click(within(dialog).getByRole("checkbox", { name: "Car" }));
     await person.click(within(dialog).getByRole("button", { name: "Create token" }));
-
-    const shown = await screen.findByRole("dialog", { name: "Copy the token “Calendar agent”" });
-    expect(within(shown).getByLabelText("API token")).toHaveValue(secret);
-    const post = calls.find((call) => call.method === "POST");
-    expect(post?.body).toMatchObject({
+    await screen.findByRole("dialog", { name: "Copy the token “Calendar agent”" });
+    const [sent] = sentPosts(api);
+    expect(sent?.body).toEqual({
       name: "Calendar agent",
-      scopes: [
-        "profile:read",
-        "devices:read",
-        "locations:read",
-        "locations:write",
-        "history:read",
-        "people:read",
-        "shares:read",
-      ],
-      deviceIds: [ids.car],
-      allowedIps: null,
+      scopes: ["read"],
+      expiresAt: choice.expiresAt,
     });
-    const { expiresAt: sent } = (post?.body ?? {}) as { expiresAt?: string };
-    expect(Math.abs(Date.parse(sent ?? "") - (Date.now() + 30 * 86_400_000))).toBeLessThan(60_000);
-
-    // The secret stays until it is acknowledged: Escape does not close it.
-    await person.keyboard("{Escape}");
-    expect(screen.getByRole("dialog", { name: /Copy the token/ })).toBeInTheDocument();
-    await person.click(within(shown).getByRole("button", { name: "I have saved it" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByDisplayValue(secret)).not.toBeInTheDocument();
+    expect(createApiKeyRequestSchema.parse(sent?.body)).toEqual(sent?.body);
   });
 
-  it("does not offer the access log to a token limited to some devices", async () => {
-    const created = apiToken({ id: ids.token, name: "Car only" });
-    const { calls } = renderTokens("/settings/tokens", {
-      "POST /api/me/tokens": { status: 201, body: { token: created, secret } },
-    });
+  it.each([
+    ["a day in the past", "2026-12-08"],
+    ["a day more than a year ahead", "2027-12-10"],
+  ])("sends nothing for %s", async (_, date) => {
+    pinClock();
+    const api = mockApi(standardRoutes());
+    renderSettings("/settings/tokens");
     const person = userEvent.setup();
-    await person.click(await screen.findByRole("button", { name: "Create token" }));
-    const dialog = screen.getByRole("dialog", { name: "Create an API token" });
-    const audit = within(dialog).getByRole("checkbox", { name: "audit:read" });
-    expect(audit).toBeChecked();
-    await person.type(within(dialog).getByLabelText("Name"), "Car only");
-    await person.click(within(dialog).getByRole("radio", { name: "Only some devices" }));
-    expect(audit).not.toBeChecked();
-    expect(audit).toBeDisabled();
-    expect(audit).toHaveAccessibleDescription(/Only for a token with every device/);
-    // The template stays what was chosen: the scope comes back with every device.
-    expect(within(dialog).getByRole("radio", { name: "Read-only" })).toBeChecked();
-    await person.click(within(dialog).getByRole("checkbox", { name: "Car" }));
-    await person.click(within(dialog).getByRole("button", { name: "Create token" }));
-    await screen.findByRole("dialog", { name: "Copy the token “Car only”" });
-    const post = calls.find((call) => call.method === "POST");
-    expect((post?.body as { scopes?: string[] } | undefined)?.scopes).not.toContain("audit:read");
-    expect(post?.body).toMatchObject({ deviceIds: [ids.car] });
-  });
-
-  it("shows a token that expired while the page was open as expired", async () => {
-    renderTokens("/settings/tokens", {
-      "GET /api/me/tokens": {
-        status: 200,
-        body: { tokens: [apiToken({ expiresAt: new Date(Date.now() - 1000).toISOString() })] },
-      },
+    const dialog = await createKey(person, "Calendar agent", "date");
+    fireEvent.change(within(dialog).getByLabelText("Last day it works"), {
+      target: { value: date },
     });
-    const inactive = await screen.findByRole("list", { name: "Expired and revoked" });
-    expect(within(inactive).getByRole("link", { name: /^Home Assistant/ })).toHaveAccessibleName(
-      /Expired$/,
-    );
-    expect(screen.getByText("No active tokens.")).toBeInTheDocument();
-  });
-
-  it("checks the form before sending it", async () => {
-    const { calls } = renderTokens("/settings/tokens");
-    const person = userEvent.setup();
-    await person.click(await screen.findByRole("button", { name: "Create token" }));
-    const dialog = screen.getByRole("dialog", { name: "Create an API token" });
-    await person.click(within(dialog).getByRole("checkbox", { name: "profile:read" }));
-    for (const scope of [
-      "devices:read",
-      "locations:read",
-      "history:read",
-      "people:read",
-      "shares:read",
-      "audit:read",
-      "health:read",
-    ]) {
-      await person.click(within(dialog).getByRole("checkbox", { name: scope }));
-    }
-    await person.click(within(dialog).getByRole("radio", { name: "Only some devices" }));
-    await person.selectOptions(within(dialog).getByLabelText("Expires"), "never");
-    expect(within(dialog).getByText("A token without an expiry")).toBeInTheDocument();
-    await person.click(within(dialog).getByText("Limit to IP addresses (optional)"));
-    await person.type(within(dialog).getByLabelText("Allowed addresses"), "192.168.1.7/24");
     await person.click(within(dialog).getByRole("button", { name: "Create token" }));
-
-    expect(within(dialog).getByText("Use 1 to 60 characters.")).toBeInTheDocument();
-    expect(within(dialog).getByText("Choose at least one permission.")).toBeInTheDocument();
     expect(
-      within(dialog).getByText("Pick at least one device, or allow them all."),
+      await within(dialog).findByText("Pick a day from today up to a year ahead."),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText(/the network is 192\.168\.1\.0\/24/)).toBeInTheDocument();
-    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    expect(sentPosts(api)).toEqual([]);
   });
 
-  it("shows the API's reason when the token was refused", async () => {
-    renderTokens("/settings/tokens", {
-      "POST /api/me/tokens": {
-        status: 409,
-        body: { error: { code: "conflict", message: "You have 50 active API tokens." } },
-      },
+  it("shows the secret once, and after the dialog closes it is in no cache, storage, address or page", async () => {
+    pinClock();
+    const queryClient = createTestQueryClient();
+    mockApi({
+      ...standardRoutes(),
+      "POST /api/me/tokens": { status: 201, body: { token: createdKey, secret } },
     });
+    renderSettings("/settings/tokens", { queryClient });
     const person = userEvent.setup();
-    await person.click(await screen.findByRole("button", { name: "Create token" }));
-    const dialog = screen.getByRole("dialog", { name: "Create an API token" });
-    await person.type(within(dialog).getByLabelText("Name"), "One too many");
+    const form = await createKey(person, "Calendar agent", "30-days");
+    await person.click(within(form).getByRole("button", { name: "Create token" }));
+    const dialog = await screen.findByRole("dialog", { name: "Copy the token “Calendar agent”" });
+    expect(within(dialog).getByDisplayValue(secret)).toBeInTheDocument();
+    expect(within(dialog).getByText(/cannot be shown again/)).toBeInTheDocument();
+    await person.click(within(dialog).getByRole("button", { name: "I have saved it" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    expect(document.body.innerHTML).not.toContain(secret);
+    expect(window.location.href).not.toContain("kwk_");
+    const cached = [
+      ...queryClient.getQueryCache().getAll(),
+      ...queryClient.getMutationCache().getAll(),
+    ];
+    expect(JSON.stringify(cached.map((entry) => entry.state))).not.toContain("kwk_");
+    const stored = [...Object.keys(localStorage), ...Object.keys(sessionStorage)].map(
+      (key) => `${localStorage.getItem(key) ?? ""}${sessionStorage.getItem(key) ?? ""}`,
+    );
+    expect(stored.join("")).not.toContain("kwk_");
+
+    await person.click(screen.getByRole("button", { name: "Create token" }));
+    const again = await screen.findByRole("dialog", { name: "Create an API token" });
+    expect(within(again).queryByDisplayValue(secret)).toBeNull();
+  });
+
+  it.each([
+    [
+      "the limit of keys",
+      409,
+      { code: "conflict", message: "You have 100 active tokens. Revoke one to make another." },
+    ],
+    [
+      "a signed-out session",
+      401,
+      { code: "unauthorized", message: "Your session has ended. Sign in again." },
+    ],
+  ])("shows the refusal of %s as a message, and makes no key", async (_, status, error) => {
+    pinClock();
+    mockApi({
+      ...standardRoutes(),
+      "POST /api/me/tokens": { status, body: { error } },
+    });
+    renderSettings("/settings/tokens");
+    const person = userEvent.setup();
+    const dialog = await createKey(person, "Calendar agent", "90-days");
     await person.click(within(dialog).getByRole("button", { name: "Create token" }));
-    expect(await within(dialog).findByText("You have 50 active API tokens.")).toBeInTheDocument();
+    expect(await within(dialog).findByText(error.message)).toBeInTheDocument();
+    expect(within(dialog).queryByDisplayValue(secret)).toBeNull();
   });
 
-  it("rolls a token after a confirmation and shows the new secret", async () => {
-    const { calls } = renderTokens(`/settings/tokens/${ids.token}`, {
-      [`POST /api/me/tokens/${ids.token}/roll`]: {
-        status: 200,
-        body: { token: apiToken({ hint: "QrS9" }), secret },
+  it("puts the server's problem with the name on the name field", async () => {
+    pinClock();
+    mockApi({
+      ...standardRoutes(),
+      "POST /api/me/tokens": {
+        status: 400,
+        body: {
+          error: {
+            code: "validation_failed",
+            message: "Check the form.",
+            fields: { name: ["Name is refused."] },
+          },
+        },
       },
     });
+    renderSettings("/settings/tokens");
     const person = userEvent.setup();
-    await heading("Home Assistant");
-    await person.click(screen.getByRole("button", { name: "Roll token" }));
-    const confirm = screen.getByRole("dialog", { name: "Roll “Home Assistant”?" });
-    expect(within(confirm).getByText(/stops working immediately/)).toBeInTheDocument();
-    await person.click(within(confirm).getByRole("button", { name: "Roll token" }));
-    const shown = await screen.findByRole("dialog", {
-      name: "Copy the new secret of “Home Assistant”",
-    });
-    expect(within(shown).getByLabelText("API token")).toHaveValue(secret);
-    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
-    await person.click(within(shown).getByRole("button", { name: "I have saved it" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const dialog = await createKey(person, "Calendar agent", "30-days");
+    await person.click(within(dialog).getByRole("button", { name: "Create token" }));
+    expect(await within(dialog).findByText("Name is refused.")).toBeInTheDocument();
   });
+});
 
-  it("revokes a token after a confirmation, and its page says so", async () => {
+describe("Settings › API tokens: revoking a key", () => {
+  it("revokes only after a confirmation, and the list then shows the key as revoked", async () => {
+    pinClock();
     let revoked = false;
-    const { calls } = renderTokens(`/settings/tokens/${ids.token}`, {
+    const api = mockApi({
+      ...standardRoutes(),
       "GET /api/me/tokens": () => ({
         status: 200,
         body: {
           tokens: [
-            revoked
-              ? apiToken({ status: "revoked", revokedAt: new Date().toISOString() })
-              : apiToken(),
+            revoked ? { ...activeKey, revokedAt: NOW, status: "revoked" } : activeKey,
+            expiredKey,
           ],
         },
       }),
@@ -271,59 +250,24 @@ describe("Settings › API tokens", () => {
         return { status: 204 };
       },
     });
+    renderSettings(`/settings/tokens/${ids.token}`);
     const person = userEvent.setup();
-    await heading("Home Assistant");
-    await person.click(screen.getByRole("button", { name: "Revoke token" }));
-    const confirm = screen.getByRole("dialog", { name: "Revoke “Home Assistant”?" });
-    await person.click(within(confirm).getByRole("button", { name: "Cancel" }));
-    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
-    await person.click(screen.getByRole("button", { name: "Revoke token" }));
-    await person.click(
-      within(screen.getByRole("dialog", { name: "Revoke “Home Assistant”?" })).getByRole("button", {
-        name: "Revoke token",
-      }),
-    );
-    expect(calls.filter((call) => call.method === "DELETE").map((call) => call.path)).toEqual([
-      `/api/me/tokens/${ids.token}`,
-    ]);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(await screen.findByText("Revoked", { selector: "dd" })).toBeInTheDocument();
+    await person.click(await screen.findByRole("button", { name: "Revoke token" }));
+    const dialog = await screen.findByRole("dialog", { name: "Revoke “Home Assistant”?" });
+    expect(api.calls.some((call) => call.method === "DELETE")).toBe(false);
+    await person.click(within(dialog).getByRole("button", { name: "Revoke token" }));
+    await waitFor(() => expect(api.calls.some((call) => call.method === "DELETE")).toBe(true));
+    const deleted = api.calls.find((call) => call.method === "DELETE");
+    expect(deleted?.path).toBe(`/api/me/tokens/${ids.token}`);
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Revoke token" })).not.toBeInTheDocument(),
+      expect(
+        Object.fromEntries(
+          screen
+            .getAllByRole("term")
+            .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+        ),
+      ).toMatchObject({ Status: "Revoked" }),
     );
-  });
-
-  it("says when the account has as many active tokens as it may", async () => {
-    renderTokens("/settings/tokens", {
-      "GET /api/me/tokens": {
-        status: 200,
-        body: {
-          tokens: Array.from({ length: 50 }, (_, index) =>
-            apiToken({ id: `01926f3e-4a71-7c93-a465-${String(index).padStart(12, "0")}` }),
-          ),
-        },
-      },
-    });
-    expect(await screen.findByText("50 active tokens")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create token" })).toBeDisabled();
-  });
-});
-
-describe("Settings › MCP", () => {
-  it("says how to connect, and makes an Agent token in one step", async () => {
-    renderTokens("/settings/mcp");
-    expect(await heading("MCP")).toBeInTheDocument();
-    expect(screen.getByLabelText("Server address")).toHaveValue(`${window.location.origin}/mcp`);
-    expect(screen.getByText("Authorization: Bearer trlk_…")).toBeInTheDocument();
-    const guide = screen.getByRole("link", {
-      name: "MCP guide The tools, their limits, privacy and troubleshooting (opens in a new tab)",
-    });
-    expect(guide).toHaveAttribute("href", mcpGuideUrl);
-    expect(guide).toHaveAttribute("target", "_blank");
-    const person = userEvent.setup();
-    await person.click(screen.getByRole("button", { name: "Create an Agent token" }));
-    const dialog = screen.getByRole("dialog", { name: "Create an API token" });
-    expect(within(dialog).getByRole("radio", { name: "Agent" })).toBeChecked();
-    expect(within(dialog).getByRole("checkbox", { name: "locations:write" })).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Revoke token" })).toBeNull();
   });
 });

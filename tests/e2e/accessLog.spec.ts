@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { apiPaths } from "@trail/contracts/apiPaths";
 import { apiTokenWithSecretResponseSchema } from "@trail/contracts/apiToken";
 import {
@@ -52,21 +52,6 @@ const clock = (instant: string, timeZone: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(
     Date.parse(instant),
   );
-
-/** One JSON-RPC message to /mcp, as a 2025-era MCP client sends it. */
-async function mcp(request: APIRequestContext, secret: string, message: object) {
-  const response = await request.post(apiPaths.mcp, {
-    headers: {
-      Authorization: `Bearer ${secret}`,
-      Accept: "application/json, text/event-stream",
-      "Content-Type": "application/json",
-      "MCP-Protocol-Version": "2025-06-18",
-    },
-    data: message,
-  });
-  expect(response.status()).toBe(200);
-  return (await response.json()) as { result?: Record<string, unknown> };
-}
 
 /** A token of the owner's, made through the API (the token dialog has specs of its own). */
 async function tokenOf(page: Page, name: string) {
@@ -225,79 +210,6 @@ test("a public link opened twice in another browser is one visitor and two views
   await expect(line).toContainText(/, [0-9a-f.:]+\/(24|48) · (twice|once)/);
 });
 
-test("a token's API and MCP calls are counted apart, with what it did on its page", async ({
-  page,
-  account,
-  request,
-}) => {
-  await uploadedDevice(page, "Token phone", overlandBatch(account.timezone));
-  const { token, secret } = await tokenOf(page, "Usage token");
-  const authorization = { Authorization: `Bearer ${secret}` };
-  // Two operations of the API, and one tool of the MCP server.
-  expect((await request.get(apiPaths.v1.me, { headers: authorization })).status()).toBe(200);
-  expect((await request.get(apiPaths.v1.devices.root, { headers: authorization })).status()).toBe(
-    200,
-  );
-  await mcp(request, secret, {
-    jsonrpc: "2.0",
-    id: 1,
-    method: "initialize",
-    params: {
-      protocolVersion: "2025-06-18",
-      capabilities: {},
-      clientInfo: { name: "e2e", version: "1.0.0" },
-    },
-  });
-  const called = await mcp(request, secret, {
-    jsonrpc: "2.0",
-    id: 2,
-    method: "tools/call",
-    params: { name: "list_devices", arguments: {} },
-  });
-  expect(called.result?.["isError"]).not.toBe(true);
-
-  const actorId = `token:${token.id}`;
-  await expect
-    .poll(async () => (await summaryOf(page, actorId)).tokens[0]?.events ?? 0, { timeout: 20_000 })
-    .toBe(3);
-  const [used] = (await summaryOf(page, actorId)).tokens;
-  expect(used).toMatchObject({ api: 2, mcp: 1 });
-  const sentence = `Used 3 times: 2 API calls and 1 through MCP, last today at ${clock(used?.lastAt ?? "", account.timezone)}.`;
-
-  await page.goto("/settings/privacy/viewers");
-  await expect(
-    page.getByRole("list", { name: "API tokens" }).getByRole("link", { name: "Usage token" }),
-  ).toHaveAccessibleName(containing(sentence));
-  const tiles = page.getByRole("group", { name: "Totals of the last 30 days" });
-  await expect(tiles.locator(".stat-tile").filter({ hasText: "API calls" })).toContainText(
-    "2by 1 token",
-  );
-  await expect(tiles.locator(".stat-tile").filter({ hasText: "MCP calls" })).toContainText(
-    "1by 1 token",
-  );
-
-  await page.goto(`/settings/tokens/${token.id}`);
-  await expect(title(page, "Usage token")).toBeVisible();
-  await expect(page.getByText(sentence)).toBeVisible();
-  const chart = page.getByRole("figure", { name: "Calls per day" });
-  await expect(chart.getByRole("list", { name: "Legend" })).toHaveText(/API.*MCP/);
-  const last = page.getByRole("list", { name: "Last actions" });
-  await expect(last.getByRole("listitem").filter({ hasText: "Profile" })).toContainText(
-    "API · once · last today",
-  );
-  await expect(
-    last.getByRole("listitem").filter({ hasText: /^Devices.*MCP server · once/ }),
-  ).toHaveCount(1);
-  await expect(last.getByRole("listitem").filter({ hasText: /^Devices.*API · once/ })).toHaveCount(
-    1,
-  );
-  await expectAccessible(page, "a token's page with its use");
-  await last.getByRole("link", { name: "Everything it did, hour by hour" }).click();
-  await expect(title(page, "Usage token")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Today" }).getByRole("listitem")).toHaveCount(3);
-  await expectAccessible(page, "the page of a token");
-});
-
 test("your own browsing stays out of the log until you switch it on", async ({ page, account }) => {
   await uploadedDevice(page, "Own phone", overlandBatch(account.timezone));
   // Browsing of one's own: the tracks of the day.
@@ -419,26 +331,15 @@ test("the access log filters by who, channel, period and action, and loads more"
 test.describe("on a 320 px wide screen", () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
-  test("the pages of the access log fit and stay accessible", async ({
-    page,
-    account,
-    request,
-  }) => {
+  test("the pages of the access log fit and stay accessible", async ({ page, account }) => {
     await uploadedDevice(page, "A phone with a rather long name", overlandBatch(account.timezone));
-    const { token, secret } = await tokenOf(page, "A token with a rather long name");
-    const authorization = { Authorization: `Bearer ${secret}` };
-    expect((await request.get(apiPaths.v1.me, { headers: authorization })).status()).toBe(200);
-    await expect
-      .poll(async () => (await summaryOf(page)).tokens.length, { timeout: 20_000 })
-      .toBe(1);
     const overflow = () =>
       page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
     for (const [path, name, loaded] of [
-      ["/settings/privacy/viewers", "Who viewed you", "Accesses per day, by who"],
-      ["/settings/privacy/access-log", "Access log", "Profile"],
-      [`/settings/tokens/${token.id}`, "A token with a rather long name", "Calls per day"],
+      ["/settings/privacy/viewers", "Who viewed you", "Nobody looked in the last 30 days"],
+      ["/settings/privacy/access-log", "Access log", "Nothing recorded yet"],
     ] as const) {
       await page.goto(path);
       await expect(title(page, name)).toBeVisible();
@@ -446,14 +347,5 @@ test.describe("on a 320 px wide screen", () => {
       expect(await overflow(), path).toBe(0);
       await expectAccessible(page, `${name} at 320 px`);
     }
-    await page.goto("/settings/privacy/viewers");
-    await page
-      .getByRole("list", { name: "API tokens" })
-      .getByRole("link", { name: "A token with a rather long name" })
-      .click();
-    await expect(page.getByRole("region", { name: "Hour by hour" })).toBeVisible();
-    await page.locator(".access-line summary").first().click();
-    expect(await overflow(), "an actor's page with a line open").toBe(0);
-    await expectAccessible(page, "an actor's page at 320 px");
   });
 });

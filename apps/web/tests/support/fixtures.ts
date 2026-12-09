@@ -1,4 +1,4 @@
-import type { ApiToken } from "@trail/contracts/apiToken";
+import type { ApiKey } from "@trail/contracts/apiKey";
 import type { DayStamp } from "@trail/contracts/cacheStamp";
 import type { PublicConfig } from "@trail/contracts/config";
 import type { DeviceSummary } from "@trail/contracts/device";
@@ -141,19 +141,17 @@ export function tracks(from: string, to: string): TracksResponse {
   };
 }
 
-/** An API token as `GET /api/me/tokens` lists it: Home Assistant, reading the phone. */
-export function apiToken(overrides: Partial<ApiToken> = {}): ApiToken {
+/** An API key as `GET /api/me/tokens` lists it: Home Assistant, read only, at fixed times. */
+export function apiToken(overrides: Partial<ApiKey> = {}): ApiKey {
   return {
     id: ids.token,
     name: "Home Assistant",
     hint: "x7Kq",
-    scopes: ["devices:read", "locations:read"],
-    deviceIds: [ids.phone],
-    allowedIps: null,
-    expiresAt: new Date(Date.now() + 20 * 86_400_000).toISOString(),
+    scopes: ["read"],
+    expiresAt: "2027-01-01T09:00:00.000Z",
     createdAt: "2026-10-01T09:00:00.000Z",
-    lastUsedAt: new Date(Date.now() - 120_000).toISOString(),
-    lastUsedIp: "192.168.1.20",
+    lastUsedAt: "2026-10-27T10:00:00.000Z",
+    lastUsedIp: null,
     revokedAt: null,
     status: "active",
     ...overrides,

@@ -3,6 +3,7 @@ import { expectAccessible } from "./support/expectAccessible";
 import { linePixels } from "./support/linePixels";
 import { openMapOptions } from "./support/mapControls";
 import { speedRampLight } from "./support/pathPalette";
+import { processed } from "./support/processed";
 import { sharingFriend } from "./support/sharingFriend";
 import { test } from "./support/test";
 import { uploadedDevice } from "./support/uploadedDevice";
@@ -55,6 +56,8 @@ test("Speed colours the walk and the drive apart, with the key over the map", as
   await page.goto("/?view=history&person=me&level=inferred");
   await openMapOptions(page);
   await expect(page.getByRole("combobox", { name: "Colour by" })).toHaveValue("speed");
+  // The legend of modes exists once processing has made the moves: wait for that first.
+  await processed(page);
   await page.getByRole("combobox", { name: "Colour by" }).selectOption("mode");
   await expect(page.getByRole("region", { name: "Map legend" })).toBeVisible();
   await page.getByRole("combobox", { name: "Colour by" }).selectOption("time");
