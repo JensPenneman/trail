@@ -14,3 +14,8 @@ export function skipUnlessServed(...groups: FeatureGroup[]): void {
     `the dashboard hides ${hidden.map((group) => `availability.${group}`).join(", ")}`,
   );
 }
+
+/** Whether every group named is served: for the parts of a test that need a hidden screen. */
+export function served(...groups: FeatureGroup[]): boolean {
+  return groups.every((group) => availability[group]);
+}

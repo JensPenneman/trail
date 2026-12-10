@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { skipUnlessServed } from "./support/availability";
+import { served, skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { openGroup } from "./support/mapControls";
 import { overlandBatch } from "./support/overlandBatch";
@@ -36,11 +36,11 @@ test.describe("accessibility", () => {
   });
 
   test("every signed-in page, with and without data", async ({ page, account }) => {
-    skipUnlessServed("sharing", "heatmap");
     // Every page and section one after the other, each scanned by axe: a long walk.
     test.slow();
     await expect(page.getByRole("heading", { name: "Connect your first phone" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Share my location" })).toBeVisible();
+    if (served("sharing"))
+      await expect(page.getByRole("button", { name: "Share my location" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sharing with you" })).toHaveCount(0);
     await expectAccessible(page, "People's list without devices or anyone who shares");
     // Me's detail without a device: the way to adding one.
@@ -70,11 +70,13 @@ test.describe("accessibility", () => {
     await openGroup(page, "Summary, visits and trips");
     await expect(page.getByRole("region", { name: "Summary", exact: true })).toBeVisible();
     await expectAccessible(page, "People's History in Me's detail, group open");
-    await open(page, "/?view=heat&person=me", "People", "Heat: totals, busiest places");
-    await openGroup(page, "Heat: totals, busiest places");
-    await expect(page.getByRole("region", { name: "Busiest places in view" })).toBeVisible();
-    await expect(page.getByText(/^\d+ points?$/).first()).toBeVisible();
-    await expectAccessible(page, "People's Heat");
+    if (served("heatmap")) {
+      await open(page, "/?view=heat&person=me", "People", "Heat: totals, busiest places");
+      await openGroup(page, "Heat: totals, busiest places");
+      await expect(page.getByRole("region", { name: "Busiest places in view" })).toBeVisible();
+      await expect(page.getByText(/^\d+ points?$/).first()).toBeVisible();
+      await expectAccessible(page, "People's Heat");
+    }
     // Settings › Devices, a device's page and the pages of its parts.
     await open(page, "/settings/devices", "Devices", "Checked phone");
     await expectAccessible(page, "Settings › Devices");

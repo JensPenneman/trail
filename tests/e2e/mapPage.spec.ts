@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { publicConfigSchema } from "@trail/contracts/config";
-import { skipUnlessServed } from "./support/availability";
+import { served } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import {
   localDate,
@@ -22,7 +22,6 @@ test("Live, History and Heat share one map and keep their place in the URL", asy
   page,
   account,
 }) => {
-  skipUnlessServed("heatmap");
   await uploadedDevice(page, "Viewed phone", overlandBatch(account.timezone));
   await page.goto("/?person=me");
   await expect(page.getByRole("heading", { level: 1, name: "People" })).toBeVisible();
@@ -47,18 +46,20 @@ test("Live, History and Heat share one map and keep their place in the URL", asy
     "30 points",
   );
 
-  await showView(page, "Heat");
-  await expect(page).toHaveURL(/\/\?person=me&view=heat$/);
-  await expect(canvas).toHaveAccessibleName(/^Heatmap of all recorded points/);
-  await openGroup(page, "Heat: totals, busiest places");
-  await expect(
-    page.getByRole("region", { name: "Busiest places in view" }).getByRole("listitem").first(),
-  ).toContainText(/\d+ points?/);
-  expect(await sameCanvas()).toBe(true);
+  if (served("heatmap")) {
+    await showView(page, "Heat");
+    await expect(page).toHaveURL(/\/\?person=me&view=heat$/);
+    await expect(canvas).toHaveAccessibleName(/^Heatmap of all recorded points/);
+    await openGroup(page, "Heat: totals, busiest places");
+    await expect(
+      page.getByRole("region", { name: "Busiest places in view" }).getByRole("listitem").first(),
+    ).toContainText(/\d+ points?/);
+    expect(await sameCanvas()).toBe(true);
+    await page.goBack();
+    await expect(mapView(page, "History")).toBeChecked();
+  }
 
   // Back goes through the views again, on the same map.
-  await page.goBack();
-  await expect(mapView(page, "History")).toBeChecked();
   await page.goBack();
   await expect(mapView(page, "Live")).toBeChecked();
   await expect(myDay).toBeVisible();
@@ -69,7 +70,6 @@ test("the old addresses of History and Explore, and deep links, open the right v
   page,
   account,
 }) => {
-  skipUnlessServed("heatmap");
   await uploadedDevice(page, "Linked phone", overlandBatch(account.timezone));
   const yesterday = localDate(account.timezone, -1);
   const weekAgo = localDate(account.timezone, -6);
@@ -86,12 +86,14 @@ test("the old addresses of History and Explore, and deep links, open the right v
   await openMapOptions(page);
   await expect(page.getByRole("radio", { name: "Raw" })).toBeChecked();
 
-  await page.goto("/explore");
-  await expect(page).toHaveURL(/\/\?view=heat$/);
-  await expect(mapView(page, "Heat")).toBeChecked();
-  // The old address was replaced: Back skips it.
-  await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`/\\?view=history&date=${yesterday}&level=raw$`));
+  if (served("heatmap")) {
+    await page.goto("/explore");
+    await expect(page).toHaveURL(/\/\?view=heat$/);
+    await expect(mapView(page, "Heat")).toBeChecked();
+    // The old address was replaced: Back skips it.
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/\\?view=history&date=${yesterday}&level=raw$`));
+  }
 
   await page.goto(`/?view=history&person=me&from=${weekAgo}&to=${today}`);
   await openPeriodPicker(page);

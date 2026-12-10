@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { skipUnlessServed } from "./support/availability";
+import { served, skipUnlessServed } from "./support/availability";
 import { openGroup } from "./support/mapControls";
 import { overlandBatch } from "./support/overlandBatch";
 import { sharingFriend } from "./support/sharingFriend";
@@ -13,7 +13,6 @@ const overflow = (page: Page) =>
 test.use({ viewport: { width: 320, height: 640 } });
 
 test("nothing scrolls sideways on a 320 px wide screen", async ({ page, account }) => {
-  skipUnlessServed("sharing", "publicLinks", "accessLog", "sessions", "heatmap", "apiReference");
   // Every page, Settings' fifteen and a device's four included, each loaded by its address: a
   // long walk.
   test.slow();
@@ -22,12 +21,13 @@ test("nothing scrolls sideways on a 320 px wide screen", async ({ page, account 
     "A phone with a rather long name",
     overlandBatch(account.timezone),
   );
-  // Each page with its data loaded: tables and lists are what could get too wide.
-  for (const [path, heading, loaded] of [
+  // Each page with its data loaded: tables and lists are what could get too wide. A page whose
+  // group the dashboard hides (src/app/availability.ts) is not visited; one it shows always is.
+  const walk = [
     ["/", "People", "Me"],
     ["/?person=me", "People", "Timeline"],
     ["/?view=history&person=me", "People", "Summary, visits and trips"],
-    ["/?view=heat&person=me", "People", "Heat: totals, busiest places"],
+    ["/?view=heat&person=me", "People", "Heat: totals, busiest places", "heatmap"],
     ["/settings", "Settings", "Privacy & data"],
     ["/settings/profile", "Profile", "Time zone"],
     ["/settings/devices", "Devices", "30 points in total"],
@@ -37,45 +37,70 @@ test("nothing scrolls sideways on a 320 px wide screen", async ({ page, account 
     [`/settings/devices/${device.id}/tracking`, "Tracking settings", "Send with next upload"],
     [`/settings/devices/${device.id}/setup`, "Setup", "Recommended Overland settings"],
     ["/settings/passkeys", "Passkeys", "works on this address"],
-    ["/settings/browsers", "Browsers", "This browser"],
-    ["/settings/sharing", "Sharing", "Nobody sees your location."],
-    ["/settings/links", "Public links", "No links yet."],
-    ["/settings/privacy/viewers", "Who viewed you", "Nobody looked in the last 30 days"],
-    ["/settings/privacy/access-log", "Access log", "Nothing recorded yet"],
+    ["/settings/browsers", "Browsers", "This browser", "sessions"],
+    ["/settings/sharing", "Sharing", "Nobody sees your location.", "sharing"],
+    ["/settings/links", "Public links", "No links yet.", "publicLinks"],
+    [
+      "/settings/privacy/viewers",
+      "Who viewed you",
+      "Nobody looked in the last 30 days",
+      "accessLog",
+    ],
+    ["/settings/privacy/access-log", "Access log", "Nothing recorded yet", "accessLog"],
     ["/settings/data", "Your data", "Delete a period"],
     ["/settings/tokens", "API tokens", "No active tokens."],
     ["/settings/mcp", "MCP", "Server address"],
     ["/settings/preferences", "Preferences", "Detail of the tracks"],
     ["/settings/notifications", "Notifications", "A phone with a rather long name"],
-    ["/settings/about", "About", "OwnTracks endpoint"],
+    ["/settings/about", "About", "Overland endpoint"],
     ["/no/such/page", "This trail goes nowhere", "Go to the map"],
-  ] as const) {
+  ] as const;
+  for (const [path, heading, loaded, feature] of walk) {
+    if (feature !== undefined && !served(feature)) continue;
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     await expect(page.getByText(loaded).locator("visible=true").first()).toBeVisible();
     expect(await overflow(page), path).toBe(0);
   }
+  // Nothing the Settings list shows is left out of the walk.
+  await page.goto("/settings");
+  const listed = await page
+    .getByRole("navigation", { name: "Settings" })
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  const walked = walk
+    .filter(
+      ([path, , , feature]) =>
+        path.startsWith("/settings/") && (feature === undefined || served(feature)),
+    )
+    .map(([path]): string => path);
+  expect(
+    listed.filter((href) => href !== "/docs" && href !== null && !walked.includes(href)),
+    "Settings pages missing from the walk",
+  ).toEqual([]);
   await page.goto("/settings/devices?add=1");
   await page.getByRole("dialog").getByLabel("Name").fill("Narrow phone");
   await page.getByRole("dialog").getByRole("button", { name: "Add device" }).click();
   await expect(page.getByRole("dialog", { name: "Set up Narrow phone" })).toBeVisible();
   expect(await overflow(page), "the setup dialog").toBe(0);
 
-  // OwnTracks' setup: long URLs, a link per platform, two lists of settings.
-  await page.goto("/settings/devices?add=1");
-  const form = page.getByRole("dialog", { name: "Add a device" });
-  await form.getByLabel("Name").fill("Narrow Pixel");
-  await form.getByRole("radio", { name: /^OwnTracks/ }).check();
-  expect(await overflow(page), "the add-device form with its apps").toBe(0);
-  await form.getByRole("button", { name: "Add device" }).click();
-  const setup = page.getByRole("dialog", { name: "Set up Narrow Pixel" });
-  await expect(setup.getByRole("link", { name: "Open in OwnTracks" })).toBeVisible();
-  expect(await overflow(page), "OwnTracks' setup").toBe(0);
-  await setup.getByRole("radio", { name: "Significant changes" }).check();
-  expect(await overflow(page), "OwnTracks' setup for an iPhone saving battery").toBe(0);
-  await setup.getByRole("radio", { name: "Android" }).check();
-  await expect(setup.getByText("Recommended OwnTracks settings on Android")).toBeVisible();
-  expect(await overflow(page), "OwnTracks' setup for Android").toBe(0);
+  if (served("owntracks")) {
+    // OwnTracks' setup: long URLs, a link per platform, two lists of settings.
+    await page.goto("/settings/devices?add=1");
+    const form = page.getByRole("dialog", { name: "Add a device" });
+    await form.getByLabel("Name").fill("Narrow Pixel");
+    await form.getByRole("radio", { name: /^OwnTracks/ }).check();
+    expect(await overflow(page), "the add-device form with its apps").toBe(0);
+    await form.getByRole("button", { name: "Add device" }).click();
+    const setup = page.getByRole("dialog", { name: "Set up Narrow Pixel" });
+    await expect(setup.getByRole("link", { name: "Open in OwnTracks" })).toBeVisible();
+    expect(await overflow(page), "OwnTracks' setup").toBe(0);
+    await setup.getByRole("radio", { name: "Significant changes" }).check();
+    expect(await overflow(page), "OwnTracks' setup for an iPhone saving battery").toBe(0);
+    await setup.getByRole("radio", { name: "Android" }).check();
+    await expect(setup.getByText("Recommended OwnTracks settings on Android")).toBeVisible();
+    expect(await overflow(page), "OwnTracks' setup for Android").toBe(0);
+  }
 });
 
 test("the header fits a 320 px wide screen while the live stream is not open", async ({

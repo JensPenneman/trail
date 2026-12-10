@@ -4,7 +4,7 @@ import { publicConfigSchema } from "@trail/contracts/config";
 import { shareResponseSchema } from "@trail/contracts/share";
 import { createShareLinkResponseSchema } from "@trail/contracts/shareLink";
 import { adminStatePath } from "./support/adminState";
-import { skipUnlessServed } from "./support/availability";
+import { served } from "./support/availability";
 import { containing } from "./support/containing";
 import { expectAccessible } from "./support/expectAccessible";
 import { openMapOptions } from "./support/mapControls";
@@ -35,7 +35,6 @@ test("Settings: the rows of every group with their values, and search", async ({
   page,
   account,
 }, testInfo) => {
-  skipUnlessServed("sharing", "publicLinks", "accessLog", "sessions", "apiReference");
   expect(account.isAdmin).toBe(false);
   const config = publicConfigSchema.parse(await (await page.request.get(apiPaths.config)).json());
   await page.goto("/settings");
@@ -54,32 +53,35 @@ test("Settings: the rows of every group with their values, and search", async ({
   }
   const groups = list(page).getByRole("list");
   await expect(groups).toHaveCount(4);
-  await expect(list(page).getByRole("list", { name: "Account" }).getByRole("link")).toHaveCount(4);
-  for (const [name, path] of [
+  await expect(list(page).getByRole("list", { name: "Account" }).getByRole("link")).toHaveCount(
+    served("sessions") ? 4 : 3,
+  );
+  for (const [name, path, feature] of [
     ["Profile", "/settings/profile"],
     ["Devices", "/settings/devices"],
     ["Passkeys", "/settings/passkeys"],
-    ["Browsers", "/settings/browsers"],
-    ["Sharing", "/settings/sharing"],
-    ["Public links", "/settings/links"],
-    ["Who viewed you", "/settings/privacy/viewers"],
-    ["Access log", "/settings/privacy/access-log"],
+    ["Browsers", "/settings/browsers", "sessions"],
+    ["Sharing", "/settings/sharing", "sharing"],
+    ["Public links", "/settings/links", "publicLinks"],
+    ["Who viewed you", "/settings/privacy/viewers", "accessLog"],
+    ["Access log", "/settings/privacy/access-log", "accessLog"],
     ["Your data", "/settings/data"],
     ["API tokens", "/settings/tokens"],
     ["MCP", "/settings/mcp"],
-    ["API reference", "/docs"],
+    ["API reference", "/docs", "apiReference"],
     ["Preferences", "/settings/preferences"],
     ["Notifications", "/settings/notifications"],
     ["About", "/settings/about"],
   ] as const) {
-    await expect(
-      list(page).getByRole("link", { name: new RegExp(`^${name}`) }),
-      name,
-    ).toHaveAttribute("href", path);
+    const row = list(page).getByRole("link", { name: new RegExp(`^${name}`) });
+    if (feature === undefined || served(feature))
+      await expect(row, name).toHaveAttribute("href", path);
+    else await expect(row, name).toHaveCount(0);
   }
   await expect(list(page).getByRole("link", { name: "Accounts" })).toHaveCount(0);
   await expect(list(page).getByRole("link", { name: "Passkeys" })).toHaveAccessibleName(/ 1$/);
-  await expect(list(page).getByRole("link", { name: "Browsers" })).toHaveAccessibleName(/ 1$/);
+  if (served("sessions"))
+    await expect(list(page).getByRole("link", { name: "Browsers" })).toHaveAccessibleName(/ 1$/);
   await expect(list(page).getByRole("link", { name: "About" })).toHaveAccessibleName(
     containing(config.version),
   );
@@ -133,25 +135,30 @@ test("every page of Settings, and the page of each kind of item, renders and is 
   page,
   account,
 }, testInfo) => {
-  skipUnlessServed("sessions", "sharing", "publicLinks", "accessLog");
   // Each page, loaded by its address and scanned by axe.
   test.slow();
   const device = await uploadedDevice(page, "Settings phone", overlandBatch(account.timezone));
-  for (const [path, name, ready] of [
+  for (const [path, name, ready, feature] of [
     ["/settings/profile", "Profile", "Time zone"],
     ["/settings/devices", "Devices", "Settings phone"],
     ["/settings/passkeys", "Passkeys", "works on this address"],
-    ["/settings/browsers", "Browsers", "This browser"],
-    ["/settings/sharing", "Sharing", "Nobody sees your location."],
-    ["/settings/links", "Public links", "No links yet."],
-    ["/settings/privacy/viewers", "Who viewed you", "Nobody looked in the last 30 days"],
-    ["/settings/privacy/access-log", "Access log", "Nothing recorded yet"],
+    ["/settings/browsers", "Browsers", "This browser", "sessions"],
+    ["/settings/sharing", "Sharing", "Nobody sees your location.", "sharing"],
+    ["/settings/links", "Public links", "No links yet.", "publicLinks"],
+    [
+      "/settings/privacy/viewers",
+      "Who viewed you",
+      "Nobody looked in the last 30 days",
+      "accessLog",
+    ],
+    ["/settings/privacy/access-log", "Access log", "Nothing recorded yet", "accessLog"],
     ["/settings/data", "Your data", "Delete a period"],
     ["/settings/mcp", "MCP", "Server address"],
     ["/settings/preferences", "Preferences", "Detail of the tracks"],
     ["/settings/notifications", "Notifications", "Settings phone"],
-    ["/settings/about", "About", "OwnTracks endpoint"],
+    ["/settings/about", "About", "Overland endpoint"],
   ] as const) {
+    if (feature !== undefined && !served(feature)) continue;
     await open(page, path, name, ready);
     await expect(page).toHaveTitle(`${name} · Settings · Trail`);
     await expectAccessible(page, `Settings › ${name}`);
@@ -191,34 +198,37 @@ test("every page of Settings, and the page of each kind of item, renders and is 
   await expectAccessible(page, "a passkey's page");
 
   // A share's and a public link's page, each made through the API.
-  const share = shareResponseSchema.parse(
-    await (
-      await page.request.post(apiPaths.v1.shares.root, {
-        headers: fromPage(page),
-        data: { email: uniqueEmail("pending"), precision: "area", duration: "week" },
-      })
-    ).json(),
-  ).share;
-  await open(page, `/settings/sharing/${share.id}`, share.recipient.email, "Waiting for them");
-  await expectAccessible(page, "a share's page");
+  if (served("sharing")) {
+    const share = shareResponseSchema.parse(
+      await (
+        await page.request.post(apiPaths.v1.shares.root, {
+          headers: fromPage(page),
+          data: { email: uniqueEmail("pending"), precision: "area", duration: "week" },
+        })
+      ).json(),
+    ).share;
+    await open(page, `/settings/sharing/${share.id}`, share.recipient.email, "Waiting for them");
+    await expectAccessible(page, "a share's page");
+  }
 
-  const link = createShareLinkResponseSchema.parse(
-    await (
-      await page.request.post(apiPaths.v1.shareLinks.root, {
-        headers: fromPage(page),
-        data: { label: "Checked link", precision: "approximate" },
-      })
-    ).json(),
-  ).link;
-  await open(page, `/settings/links/${link.id}`, "Checked link", "Not opened yet");
-  await expectAccessible(page, "a public link's page");
+  if (served("publicLinks")) {
+    const link = createShareLinkResponseSchema.parse(
+      await (
+        await page.request.post(apiPaths.v1.shareLinks.root, {
+          headers: fromPage(page),
+          data: { label: "Checked link", precision: "approximate" },
+        })
+      ).json(),
+    ).link;
+    await open(page, `/settings/links/${link.id}`, "Checked link", "Not opened yet");
+    await expectAccessible(page, "a public link's page");
+  }
 });
 
 test("going deeper and back, by address and through the browser's history", async ({
   page,
   account,
 }, testInfo) => {
-  skipUnlessServed("sessions", "passkeyLinks");
   expect(account.id).toBeTruthy();
   if (onPhone(testInfo)) {
     await page.goto("/settings");
@@ -246,9 +256,13 @@ test("going deeper and back, by address and through the browser's history", asyn
   await page.goBack();
   await expect(title(page, "Passkeys")).toBeVisible();
 
-  // Opened by its address, the page's way back leads to the page above it.
-  await page.goto(page.url().replace(/\/passkeys$/, "/browsers"));
-  await expect(title(page, "Browsers")).toBeVisible();
+  // Opened by its address, the page's way back leads to the page above it (Passkeys, while
+  // Browsers is hidden: the same kind of page).
+  const [sibling, siblingTitle] = served("sessions")
+    ? ["browsers", "Browsers"]
+    : ["profile", "Profile"];
+  await page.goto(page.url().replace(/\/passkeys$/, `/${sibling}`));
+  await expect(title(page, siblingTitle)).toBeVisible();
   if (onPhone(testInfo)) {
     await page.getByRole("link", { name: "Back to Settings" }).click();
     await expect(page).toHaveURL(/\/settings$/);
@@ -259,14 +273,18 @@ test("going deeper and back, by address and through the browser's history", asyn
   }
 
   // Anchors of the single Settings page of 0.2 and the accounts' old address still lead somewhere.
-  await page.goto("/settings#browsers");
-  await expect(page).toHaveURL(/\/settings\/browsers$/);
-  await expect(title(page, "Browsers")).toBeVisible();
-  await page.goto("/settings#link");
-  await expect(page).toHaveURL(/\/settings\/passkeys#passkey-link$/);
-  await expect(
-    page.getByRole("heading", { name: "Add a passkey on another device or address" }),
-  ).toBeInViewport();
+  if (served("sessions")) {
+    await page.goto("/settings#browsers");
+    await expect(page).toHaveURL(/\/settings\/browsers$/);
+    await expect(title(page, "Browsers")).toBeVisible();
+  }
+  if (served("passkeyLinks")) {
+    await page.goto("/settings#link");
+    await expect(page).toHaveURL(/\/settings\/passkeys#passkey-link$/);
+    await expect(
+      page.getByRole("heading", { name: "Add a passkey on another device or address" }),
+    ).toBeInViewport();
+  }
   await page.goto("/settings/people");
   await expect(page).toHaveURL(onPhone(testInfo) ? /\/settings$/ : /\/settings\/profile$/);
   await page.goto("/settings/elsewhere");
@@ -274,7 +292,6 @@ test("going deeper and back, by address and through the browser's history", asyn
 });
 
 test("the account's preferences are what the map opens with", async ({ page, account }) => {
-  skipUnlessServed("accessLog");
   await uploadedDevice(page, "Preferred phone", overlandBatch(account.timezone));
   const config = publicConfigSchema.parse(await (await page.request.get(apiPaths.config)).json());
   await page.emulateMedia({ colorScheme: "light" });
@@ -285,15 +302,17 @@ test("the account's preferences are what the map opens with", async ({ page, acc
   await expect(page.getByText("Map style saved: Dark.")).toBeAttached();
   await page.getByRole("combobox", { name: "Detail of the tracks" }).selectOption("raw");
   await expect(page.getByText("Detail of the tracks saved: Raw.")).toBeAttached();
-  await page.getByRole("switch", { name: "Your own activity" }).check();
-  await expect(page.getByText("The access log lists your own activity too.")).toBeAttached();
+  if (served("accessLog")) {
+    await page.getByRole("switch", { name: "Your own activity" }).check();
+    await expect(page.getByText("The access log lists your own activity too.")).toBeAttached();
+  }
   // What was not set reads as its default: the heatmap counts points, the paths are coloured by mode.
   expect((await currentUser(page)).preferences).toEqual({
     mapStyle: "dark",
     level: "raw",
     heat: "points",
     color: "mode",
-    showOwnActivity: true,
+    showOwnActivity: served("accessLog"),
   });
 
   // A dark map on a light system: the preference, not Auto.

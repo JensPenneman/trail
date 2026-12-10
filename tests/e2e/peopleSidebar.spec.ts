@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { skipUnlessServed } from "./support/availability";
+import { served, skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { openGroup } from "./support/mapControls";
 import { overlandBatch } from "./support/overlandBatch";
@@ -131,7 +131,6 @@ test("Me's page: the timeline open, the other groups folded, the devices a level
   page,
   account,
 }) => {
-  skipUnlessServed("heatmap");
   test.slow();
   await uploadedDevice(page, "Me page phone", overlandBatch(account.timezone));
   await page.goto("/?person=me");
@@ -149,10 +148,12 @@ test("Me's page: the timeline open, the other groups folded, the devices a level
   await expect(page.getByRole("region", { name: "Visits", exact: true })).toBeVisible();
   await expectAccessible(page, "Me's page in History with the group open");
 
-  await page.goto("/?person=me&view=heat");
-  await openGroup(page, "Heat: totals, busiest places");
-  await expect(page.getByRole("region", { name: "Busiest places in view" })).toBeVisible();
-  await expectAccessible(page, "Me's page in Heat with the group open");
+  if (served("heatmap")) {
+    await page.goto("/?person=me&view=heat");
+    await openGroup(page, "Heat: totals, busiest places");
+    await expect(page.getByRole("region", { name: "Busiest places in view" })).toBeVisible();
+    await expectAccessible(page, "Me's page in Heat with the group open");
+  }
 
   await page.goto("/?person=me");
   await me.getByRole("link", { name: /^Your devices/ }).click();
@@ -161,10 +162,11 @@ test("Me's page: the timeline open, the other groups folded, the devices a level
   await expectAccessible(page, "Me's devices level");
   await page.getByRole("link", { name: "Back to Me" }).click();
   await expect(me.getByRole("link", { name: /^Your devices/ })).toBeFocused();
-  await expect(me.getByRole("link", { name: /^Sharing/ })).toHaveAttribute(
-    "href",
-    "/settings/sharing",
-  );
+  if (served("sharing"))
+    await expect(me.getByRole("link", { name: /^Sharing/ })).toHaveAttribute(
+      "href",
+      "/settings/sharing",
+    );
 });
 
 test("someone else's page: summary and devices folded, actions as rows", async ({
