@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { insightsOverviewSchema } from "@trail/contracts/insights";
 import { timelineResponseSchema } from "@trail/contracts/transport";
 import { addDevice } from "./support/addDevice";
+import { served, skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { stayAndWalk } from "./support/stayAndWalk";
 import { test } from "./support/test";
@@ -150,20 +151,24 @@ test("Insights: the summary, its period, a mode, when you travel and roads", asy
   await expectAccessible(page, "the Insights summary");
 
   // Where the time went: the People map opens in Heat with the period; Back comes here again.
-  await page.getByRole("link", { name: "Where you spent time" }).click();
-  await expect(page).toHaveURL(
-    (url) =>
-      url.pathname === "/" &&
-      url.searchParams.get("view") === "heat" &&
-      url.searchParams.get("heat") === "time" &&
-      url.searchParams.get("from") === `${month}-01`,
-  );
-  await expect(
-    page.getByRole("group", { name: "Map view" }).getByRole("radio", { name: "Heat" }),
-  ).toBeChecked();
-  await page.goBack();
-  await expect(page).toHaveURL(here("/insights"));
-  await expect(page.getByRole("heading", { level: 1, name: "Insights" })).toBeVisible();
+  if (served("heatmap")) {
+    await page.getByRole("link", { name: "Where you spent time" }).click();
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === "/" &&
+        url.searchParams.get("view") === "heat" &&
+        url.searchParams.get("heat") === "time" &&
+        url.searchParams.get("from") === `${month}-01`,
+    );
+    await expect(
+      page.getByRole("group", { name: "Map view" }).getByRole("radio", { name: "Heat" }),
+    ).toBeChecked();
+    await page.goBack();
+    await expect(page).toHaveURL(here("/insights"));
+    await expect(page.getByRole("heading", { level: 1, name: "Insights" })).toBeVisible();
+  } else {
+    await expect(page.getByRole("link", { name: "Where you spent time" })).toHaveCount(0);
+  }
 
   // A chart by keyboard: one tab stop, the arrow keys move along its marks.
   await page.getByRole("radio", { name: "Month" }).focus();
@@ -344,6 +349,7 @@ test("Insights: places, a place and its days, and the day in History", async ({
   page,
   account,
 }) => {
+  skipUnlessServed("insightsPlaces");
   test.slow();
   await uploadedDevice(page, "Stayer", stayAndWalk());
   expect(account.timezone).toBe("Europe/Brussels");
@@ -433,6 +439,7 @@ test.describe("on a 320 px wide screen", () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test("Places, a place and its days fit and stay accessible", async ({ page, account }) => {
+    skipUnlessServed("insightsPlaces");
     test.slow();
     expect(account.timezone).toBe("Europe/Brussels");
     await uploadedDevice(page, "Narrow stayer", stayAndWalk());

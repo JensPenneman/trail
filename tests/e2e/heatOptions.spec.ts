@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { served, skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { heatPixels } from "./support/heatPixels";
 import { localDate, openMapOptions } from "./support/mapControls";
@@ -14,6 +15,7 @@ test("Heat by time spent: the period appears, the key follows the measure, the c
   page,
   account,
 }) => {
+  skipUnlessServed("heatmap");
   // The stay is made by the processing of the upload, which a busy host takes longer over.
   test.slow();
   // A walk, five minutes standing still and a drive: the stay is what time and visits count.
@@ -76,6 +78,7 @@ test("Heat by time on the move: a mode of its own, the km/h of its key, the chip
   page,
   account,
 }) => {
+  skipUnlessServed("heatmap");
   test.slow();
   expect(account.email).toBeTruthy();
   // The drive of fifteen minutes at 50 km/h is a car move once the upload is processed.
@@ -107,6 +110,7 @@ test("the lens an Insights page sets: the camera, the chip, its ✕ in place of 
   page,
   account,
 }) => {
+  skipUnlessServed("heatmap");
   await uploadedDevice(page, "Walker", walkAndDrive());
   await page.goto("/insights");
   await expect(page).toHaveURL(/\/insights/);
@@ -143,6 +147,7 @@ test("the lens an Insights page sets: the camera, the chip, its ✕ in place of 
 });
 
 test.describe("the key in each state", () => {
+  skipUnlessServed("heatmap");
   const states = {
     "while it loads": { delay: 4000, body: null },
     "when nothing is in view": {
@@ -225,7 +230,8 @@ test.describe("the key in each state", () => {
 test("Settings › Preferences with the heat and colour rows", async ({ page, account }) => {
   void account;
   await page.goto("/settings/preferences");
-  await expect(page.getByRole("combobox", { name: "Heat by" })).toBeVisible();
+  if (served("heatmap"))
+    await expect(page.getByRole("combobox", { name: "Heat by" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Colour paths by" })).toBeVisible();
   await expectAccessible(page, "Settings › Preferences");
 });

@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { heatmapResponseSchema } from "@trail/contracts/heatmap";
+import { skipUnlessServed } from "./support/availability";
 import { fact } from "./support/deviceCard";
 import { heatPixels } from "./support/heatPixels";
 import { openGroup } from "./support/mapControls";
@@ -11,6 +12,7 @@ test("Heat draws the heatmap of every point and lists the busiest places", async
   page,
   account,
 }) => {
+  skipUnlessServed("heatmap");
   await uploadedDevice(page, "Explorer", overlandBatch(account.timezone));
   const heatmap = page.waitForResponse((response) => response.url().includes("/api/heatmap?"));
   await page.goto("/?view=heat&person=me");

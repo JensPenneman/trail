@@ -155,7 +155,7 @@ describe('bodies', () => {
 describe('paths of units that have not landed', () => {
   test('answer 503 unavailable with a readable message, behind the same rules', async () => {
     const { send } = await started();
-    const answer = await send('/api/export');
+    const answer = await send('/api/osmand');
     expect(answer.status).toBe(503);
     const error = await errorOf(answer);
     expect(error.code).toBe('unavailable');
@@ -172,7 +172,7 @@ describe('paths of units that have not landed', () => {
       ['GET', `/api/v1/devices/${id}`],
       ['PATCH', `/api/v1/devices/${id}`],
       ['GET', `/api/v1/devices/${id}/location`],
-      ['GET', '/api/v1/insights/modes/walk'],
+      ['GET', '/api/v1/insights/places'],
       ['PATCH', `/api/v1/shares/${id}`],
       ['DELETE', `/api/v1/shares/${id}`],
       ['POST', `/api/v1/shares/${id}/confirm`],

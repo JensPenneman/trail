@@ -1,3 +1,4 @@
+import { type FeatureGroup, isServed } from "../app/availability";
 import type { IconName } from "../ui/iconPaths";
 
 /*
@@ -31,10 +32,32 @@ export interface SettingsGroupInfo {
   footer?: string;
 }
 
+/** A feature group, or the groups of which any being served shows the thing (see availability.ts). */
+export type SettingsFeature = FeatureGroup | readonly FeatureGroup[];
+
+/** Search words that point at a feature: listed only while the server serves it. */
+const whenServed = (feature: SettingsFeature, words: readonly string[]): string[] =>
+  isServed(feature) ? [...words] : [];
+
+/** The line under Your data: only the ways the server serves, in the order of the page. */
+function dataDescription(): string {
+  const ways: string[] = [];
+  if (isServed("export")) ways.push("take your data with you");
+  if (isServed("rangeDelete")) ways.push("delete some of it");
+  if (isServed("accountDelete")) ways.push("delete your account");
+  const last = ways.pop();
+  if (last === undefined) return "";
+  const list =
+    ways.length === 0 ? last : `${ways.join(", ")}${ways.length > 1 ? "," : ""} or ${last}`;
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)}.`;
+}
+
 /** A part of a page that search finds by its name: the page, or a heading on it (`anchor`). */
 interface SettingsSearchRow {
   label: string;
   keywords?: readonly string[];
+  /** The feature the row needs; without it the row is always shown. */
+  feature?: SettingsFeature;
   /** The id of the heading it sits under: `/settings/<page>#<anchor>`. */
   anchor?: string;
   /** What the page's address asks of it, such as a dialog open: `/settings/<page>?<query>`. */
@@ -89,6 +112,8 @@ interface SettingsNodeBase {
   /** Only administrators have it. */
   adminOnly: boolean;
   badge?: SettingsBadgeId;
+  /** The feature the row and its page need; without it they are always shown. */
+  feature?: SettingsFeature;
 }
 
 /** A page of Settings, at `path`. */
@@ -157,10 +182,8 @@ export const settingsNodes = [
       "trackers",
       "tracking app",
       "overland",
-      "owntracks",
-      "traccar",
-      "osmand",
-      "gpslogger",
+      ...whenServed("owntracks", ["owntracks"]),
+      ...whenServed("osmand", ["traccar", "osmand", "gpslogger"]),
       "uploads",
       "battery",
       "status",
@@ -233,6 +256,7 @@ export const settingsNodes = [
         label: "Add a passkey on another device or address",
         anchor: "passkey-link",
         keywords: ["one-time link", "qr code", "another device", "other address"],
+        feature: "passkeyLinks",
       },
     ],
     details: [{ id: "passkey", path: "/settings/passkeys/:passkeyId", label: "Passkey" }],
@@ -249,6 +273,7 @@ export const settingsNodes = [
     keywords: ["sessions", "signed in", "sign out", "log out", "other browsers", "devices"],
     adminOnly: false,
     badge: "browsers",
+    feature: "sessions",
     rows: [{ label: "Sign out everywhere else", keywords: ["sign out other browsers"] }],
   },
   {
@@ -263,6 +288,7 @@ export const settingsNodes = [
     keywords: ["share my location", "people", "family", "friends", "stop sharing", "find my"],
     adminOnly: false,
     badge: "sharing",
+    feature: "sharing",
     rows: [
       { label: "Share my location" },
       { label: "You share with", anchor: "shares", keywords: ["stop sharing", "precision"] },
@@ -282,6 +308,7 @@ export const settingsNodes = [
     keywords: ["link", "qr code", "anyone", "without an account", "turn off", "visitors"],
     adminOnly: false,
     badge: "links",
+    feature: "publicLinks",
     rows: [{ label: "Make a public link" }],
     details: [{ id: "link", path: "/settings/links/:linkId", label: "Public link" }],
   },
@@ -294,9 +321,18 @@ export const settingsNodes = [
     icon: "eye",
     tone: "purple",
     description: "Who looked at your location, and how often.",
-    keywords: ["who looked", "views", "visitors", "viewers", "watched", "privacy", "insights"],
+    keywords: [
+      "who looked",
+      "views",
+      "visitors",
+      "viewers",
+      "watched",
+      "privacy",
+      ...whenServed("insights", ["insights"]),
+    ],
     adminOnly: false,
     badge: "viewers",
+    feature: "accessLog",
     rows: [{ label: "Your own activity", keywords: ["own sessions", "yourself", "my browsers"] }],
     details: [{ id: "viewer", path: "/settings/privacy/viewers/:actor", label: "Viewer" }],
   },
@@ -311,6 +347,7 @@ export const settingsNodes = [
     description: "Every read of your data, and every change to who may see it.",
     keywords: ["audit", "log", "reads", "who read", "api calls", "mcp calls", "privacy"],
     adminOnly: false,
+    feature: "accessLog",
     rows: [{ label: "What is recorded", anchor: "recorded", keywords: ["what is logged", "kept"] }],
   },
   {
@@ -321,13 +358,34 @@ export const settingsNodes = [
     label: "Your data",
     icon: "database",
     tone: "orange",
-    description: "Take your data with you, delete some of it, or delete your account.",
-    keywords: ["export", "download", "geojson", "gpx", "csv", "delete", "remove", "erase"],
+    description: dataDescription(),
+    keywords: [
+      ...whenServed("export", ["export", "download", "geojson", "gpx", "csv"]),
+      "delete",
+      "remove",
+      "erase",
+    ],
     adminOnly: false,
+    feature: ["export", "rangeDelete", "accountDelete"],
     rows: [
-      { label: "Export", anchor: "export", keywords: ["download", "geojson", "gpx", "csv"] },
-      { label: "Delete a period", anchor: "delete-period", keywords: ["delete points", "remove"] },
-      { label: "Delete account", anchor: "delete-account", keywords: ["close account"] },
+      {
+        label: "Export",
+        anchor: "export",
+        keywords: ["download", "geojson", "gpx", "csv"],
+        feature: "export",
+      },
+      {
+        label: "Delete a period",
+        anchor: "delete-period",
+        keywords: ["delete points", "remove"],
+        feature: "rangeDelete",
+      },
+      {
+        label: "Delete account",
+        anchor: "delete-account",
+        keywords: ["close account"],
+        feature: "accountDelete",
+      },
     ],
   },
   {
@@ -369,6 +427,7 @@ export const settingsNodes = [
     tone: "blue",
     keywords: ["openapi", "documentation", "docs", "endpoints", "v1"],
     adminOnly: false,
+    feature: "apiReference",
   },
   {
     kind: "page",
@@ -405,13 +464,19 @@ export const settingsNodes = [
         label: "Heat by",
         anchor: "map",
         keywords: ["heatmap", "points", "time", "visits", "places"],
+        feature: "heatmap",
       },
       {
         label: "Colour paths by",
         anchor: "map",
         keywords: ["colour", "color", "speed", "device", "mode", "time of day", "lines"],
       },
-      { label: "Your own activity", anchor: "access-log", keywords: ["access log"] },
+      {
+        label: "Your own activity",
+        anchor: "access-log",
+        keywords: ["access log"],
+        feature: "accessLog",
+      },
       {
         label: "Keep a copy of your data on this device",
         anchor: "device",
@@ -448,10 +513,8 @@ export const settingsNodes = [
       "commit",
       "receiver endpoint",
       "overland",
-      "owntracks",
-      "traccar",
-      "osmand",
-      "gpslogger",
+      ...whenServed("owntracks", ["owntracks"]),
+      ...whenServed("osmand", ["traccar", "osmand", "gpslogger"]),
     ],
     adminOnly: false,
     badge: "about",
@@ -463,10 +526,15 @@ export const settingsNodes = [
         keywords: ["cache", "storage", "offline", "copy", "service worker"],
       },
       { label: "Overland endpoint", keywords: ["ingest", "receiver endpoint", "overland url"] },
-      { label: "OwnTracks endpoint", keywords: ["ingest", "owntracks url", "http mode"] },
+      {
+        label: "OwnTracks endpoint",
+        keywords: ["ingest", "owntracks url", "http mode"],
+        feature: "owntracks",
+      },
       {
         label: "Traccar Client, OsmAnd and GPSLogger endpoint",
         keywords: ["ingest", "server url", "traccar", "osmand", "gpslogger", "custom url"],
+        feature: "osmand",
       },
     ],
   },
@@ -478,11 +546,18 @@ export const settingsNodes = [
     label: "Accounts",
     icon: "shield",
     tone: "orange",
-    description: "Who has an account on this server, and invitations for new people.",
-    keywords: ["invite", "invitations", "users", "people", "administrator"],
+    description: isServed("invites")
+      ? "Who has an account on this server, and invitations for new people."
+      : "Who has an account on this server.",
+    keywords: [
+      ...whenServed("invites", ["invite", "invitations"]),
+      "users",
+      "people",
+      "administrator",
+    ],
     adminOnly: true,
     rows: [
-      { label: "Invite someone", anchor: "invite", keywords: ["invitation"] },
+      { label: "Invite someone", anchor: "invite", keywords: ["invitation"], feature: "invites" },
       { label: "Accounts on this server", anchor: "accounts", keywords: ["users"] },
     ],
   },
@@ -539,7 +614,11 @@ export function settingsItemPath(pattern: string, itemId: string): string {
 /** Where `/settings` goes where the list stands beside the page: the first page. */
 export const firstSettingsPath = settingsPage("profile").path;
 
-/** The rows `isAdmin` sees, group by group, in their order. */
+/** Whether the server serves what a node, a part or a row needs (no feature: always). */
+export const isServedNode = (node: { readonly feature?: SettingsFeature }): boolean =>
+  node.feature === undefined || isServed(node.feature);
+
+/** The rows `isAdmin` sees and the server serves, group by group, in their order. */
 export function settingsGroupsFor(
   isAdmin: boolean,
 ): { group: SettingsGroupInfo; nodes: SettingsNode[] }[] {
@@ -547,7 +626,8 @@ export function settingsGroupsFor(
     .map((group) => ({
       group,
       nodes: settingsNodes.filter(
-        (node: SettingsNode) => node.group === group.id && (isAdmin || !node.adminOnly),
+        (node: SettingsNode) =>
+          node.group === group.id && (isAdmin || !node.adminOnly) && isServedNode(node),
       ),
     }))
     .filter((entry) => entry.nodes.length > 0);
@@ -618,15 +698,17 @@ export function settingsPlaceOf(pathname: string): {
  * lives now, and the id of a page as its own anchor. Lower case, and own keys
  * only: the prototype would answer `#__proto__` and `#constructor`.
  */
-const anchors: Readonly<Record<string, { page: SettingsPageId; hash?: string }>> = {
+const anchors: Readonly<
+  Record<string, { page: SettingsPageId; hash?: string; feature?: FeatureGroup }>
+> = {
   ...Object.fromEntries(pages.map((page) => [page.id, { page: page.id as SettingsPageId }])),
-  link: { page: "passkeys", hash: "passkey-link" },
-  "passkey-link": { page: "passkeys", hash: "passkey-link" },
+  link: { page: "passkeys", hash: "passkey-link", feature: "passkeyLinks" },
+  "passkey-link": { page: "passkeys", hash: "passkey-link", feature: "passkeyLinks" },
   sessions: { page: "browsers" },
   "api-tokens": { page: "tokens" },
   people: { page: "accounts" },
   invites: { page: "accounts" },
-  export: { page: "data", hash: "export" },
+  export: { page: "data", hash: "export", feature: "export" },
 };
 
 function anchorOf(hash: string): string {
@@ -647,6 +729,8 @@ export function settingsPathFor(hash: string, isAdmin: boolean): string | null {
   const target = Object.hasOwn(anchors, anchor) ? anchors[anchor] : undefined;
   if (target === undefined) return null;
   const page = settingsPage(target.page);
-  if (page.adminOnly && !isAdmin) return null;
+  if ((page.adminOnly && !isAdmin) || !isServedNode(page)) return null;
+  // An anchor of a section the server does not serve (its feature) leads nowhere.
+  if (target.feature !== undefined && !isServed(target.feature)) return null;
   return `${page.path}${target.hash === undefined ? "" : `#${target.hash}`}`;
 }

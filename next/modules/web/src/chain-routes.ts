@@ -1,8 +1,11 @@
 import type { Clock, Invoker } from '@keelwerk/core';
 import { ApiError } from './api-error.ts';
 import { adminUsersRoute } from './executors/admin-users-route.ts';
+import { deleteRangeRoute } from './executors/delete-range-route.ts';
 import { deviceRoutes } from './executors/device-routes.ts';
 import { eventsRoute } from './executors/events-route.ts';
+import { exportRoute } from './executors/export-route.ts';
+import { insightsRoutes } from './executors/insights-routes.ts';
 import { loginRoute } from './executors/login-route.ts';
 import { logoutRoute } from './executors/logout-route.ts';
 import { passkeyLinkRoutes } from './executors/passkey-link-route.ts';
@@ -23,7 +26,6 @@ import type { Route, Routes } from './route-types.ts';
 /** Paths of production Trail whose unit has not landed: they answer 503 `unavailable`, not 404. A `:name` segment is any one segment. */
 const later = [
   'DELETE /api/admin/invites/:id',
-  'POST /api/locations/delete',
   'POST /api/owntracks',
   'GET /api/osmand',
   'POST /api/osmand',
@@ -36,7 +38,6 @@ const later = [
   'PATCH /api/me/tokens/:id',
   'POST /api/me/tokens/:id/roll',
   'POST /api/admin/invites',
-  'GET /api/export',
   'GET /api/heatmap',
   'GET /api/v1/openapi.json',
   'GET /api/v1/me',
@@ -52,10 +53,6 @@ const later = [
   'GET /api/v1/stats/modes',
   'GET /api/v1/stats/activity',
   'GET /api/v1/heatmap',
-  'GET /api/v1/insights/overview',
-  'GET /api/v1/insights/modes/:mode',
-  'GET /api/v1/insights/time',
-  'GET /api/v1/insights/roads',
   'GET /api/v1/insights/places',
   'GET /api/v1/insights/place',
   'GET /api/v1/insights/ways',
@@ -89,11 +86,14 @@ export const chainRoutes = (deps: {
     ...rawRoutes(deps),
     ...tokenRoutes(deps),
     ...v1Routes(),
+    ...insightsRoutes(),
     ...passkeySignInRoutes(links.finish),
     ...passkeyListRoutes,
     ...passkeyRegisterRoutes,
     ...passkeyManageRoutes,
     ['GET /api/events', eventsRoute(deps.clock)],
+    ['GET /api/export', exportRoute],
+    ['POST /api/locations/delete', deleteRangeRoute],
     ['GET /api/auth/session', profileRoute],
     ['POST /api/auth/password/login', loginRoute],
     ['POST /api/auth/password/reset', resetRoute],

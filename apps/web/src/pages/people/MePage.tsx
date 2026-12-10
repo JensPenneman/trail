@@ -8,6 +8,7 @@ import { SettingsDisclosureGroup } from "../../settings/SettingsDisclosureGroup"
 import { SettingsGroup } from "../../settings/SettingsGroup";
 import { SettingsRow } from "../../settings/SettingsRow";
 import "../../ui/BackLink.css";
+import { isServed } from "../../app/availability";
 import { Icon } from "../../ui/Icon";
 import { SectionLevel } from "../../ui/SectionTitle";
 import type { MapViewContent } from "../map/MapViewContent";
@@ -122,7 +123,14 @@ export function MePage({
               dataRow="devices"
             />
           )}
-          <SettingsRow kind="link" to="/settings/sharing" label="Sharing" detail={sharingDetail} />
+          {isServed("sharing") ? (
+            <SettingsRow
+              kind="link"
+              to="/settings/sharing"
+              label="Sharing"
+              detail={sharingDetail}
+            />
+          ) : null}
         </SettingsGroup>
       </SectionLevel>
     </section>

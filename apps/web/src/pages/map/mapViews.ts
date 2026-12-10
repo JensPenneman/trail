@@ -1,3 +1,5 @@
+import { isServed } from "../../app/availability";
+
 /** The views of the People page's map (docs/architecture.md §14), in the order of the switch. */
 const mapViews = ["live", "history", "heat"] as const;
 export type MapView = (typeof mapViews)[number];
@@ -8,10 +10,10 @@ export const isMapView = (value: string | null): value is MapView =>
 /**
  * The views there are for what the map shows: Heat while nobody or the
  * signed-in person is selected, since a heatmap covers one's own devices and
- * nobody shares theirs.
+ * nobody shares theirs. Heat is not offered while the server does not serve it.
  */
 export function viewsFor(heatOffered: boolean): readonly MapView[] {
-  return heatOffered ? mapViews : mapViews.filter((view) => view !== "heat");
+  return heatOffered && isServed("heatmap") ? mapViews : mapViews.filter((view) => view !== "heat");
 }
 
 /**

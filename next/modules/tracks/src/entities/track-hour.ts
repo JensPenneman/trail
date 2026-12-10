@@ -1,4 +1,4 @@
-import { defineEntity, type EntityType, field } from '@keelwerk/core';
+import { defineEntity, type EntityType, field, shape } from '@keelwerk/core';
 import { devices } from '@trail-next/module-devices';
 import { people } from '@trail-next/module-people';
 
@@ -22,6 +22,15 @@ const trackHourDef = defineEntity({
     positions: field.integer({ min: 0 }).personal().stateOnly().optional(),
   },
   indexes: [{ fields: ['deviceId', 'hour'], unique: true }],
+  events: {
+    // Records of the range were deleted: the span of the part of the range that the unit deleted in.
+    rangeDeleted: shape({
+      deviceId: field.ref(devices, 'device'),
+      from: field.instant().personal(),
+      to: field.instant().personal(),
+    }),
+  },
+  evolve: { rangeDeleted: (state) => state },
   // Rows come from uploads and from the import.
   generated: { get: false, query: false, changes: false, queryChanges: false, set: false },
 });

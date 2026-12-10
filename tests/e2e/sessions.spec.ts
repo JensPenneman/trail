@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { test } from "./support/test";
 
 test.describe("signed-in browsers", () => {
@@ -10,6 +11,7 @@ test.describe("signed-in browsers", () => {
     authenticator,
     openBrowser,
   }) => {
+    skipUnlessServed("sessions");
     // The same person on a second browser: the passkey syncs there.
     const [passkey] = await authenticator.passkeys();
     if (passkey === undefined) throw new Error("The account has no passkey");

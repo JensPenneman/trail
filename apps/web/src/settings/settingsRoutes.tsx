@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject, useLocation } from "react-router";
 import {
+  isServedNode,
   type SettingsDetailId,
   type SettingsPageId,
   type SettingsPartId,
@@ -76,28 +77,30 @@ function MovedTo({ to }: { to: string }) {
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 }
 
-/** `/settings` and everything under it (docs/architecture.md §14), built from the tree. */
-export const settingsRoute: RouteObject = {
-  path: "settings",
-  lazy: () => import("./SettingsShell").then((m) => ({ Component: m.SettingsShell })),
-  children: [
-    {
-      index: true,
-      lazy: () => import("./SettingsIndex").then((m) => ({ Component: m.SettingsIndex })),
-    },
-    ...settingsPageNodes.flatMap((page): RouteObject[] => [
-      { path: relative(page.path), lazy: pageModules[page.id as SettingsPageId] },
-      ...(page.details ?? []).flatMap((detail): RouteObject[] => [
-        { path: relative(detail.path), lazy: detailModules[detail.id as SettingsDetailId] },
-        ...(detail.parts ?? []).map((part) => ({
-          path: relative(part.path),
-          lazy: partModules[part.id as SettingsPartId],
-        })),
+/** `/settings` and everything under it (docs/architecture.md §14), built from the tree as the server serves it. */
+export function settingsRoute(): RouteObject {
+  return {
+    path: "settings",
+    lazy: () => import("./SettingsShell").then((m) => ({ Component: m.SettingsShell })),
+    children: [
+      {
+        index: true,
+        lazy: () => import("./SettingsIndex").then((m) => ({ Component: m.SettingsIndex })),
+      },
+      ...settingsPageNodes.filter(isServedNode).flatMap((page): RouteObject[] => [
+        { path: relative(page.path), lazy: pageModules[page.id as SettingsPageId] },
+        ...(page.details ?? []).flatMap((detail): RouteObject[] => [
+          { path: relative(detail.path), lazy: detailModules[detail.id as SettingsDetailId] },
+          ...(detail.parts ?? []).map((part) => ({
+            path: relative(part.path),
+            lazy: partModules[part.id as SettingsPartId],
+          })),
+        ]),
       ]),
-    ]),
-    ...settingsRedirects.map((redirect) => ({
-      path: relative(redirect.from),
-      element: <MovedTo to={redirect.to} />,
-    })),
-  ],
-};
+      ...settingsRedirects.map((redirect) => ({
+        path: relative(redirect.from),
+        element: <MovedTo to={redirect.to} />,
+      })),
+    ],
+  };
+}

@@ -1,3 +1,4 @@
+import { isServed } from "../app/availability";
 import { Notice } from "../ui/Notice";
 import type { AuthProblem } from "./AuthProblem";
 
@@ -40,8 +41,8 @@ export function AuthProblemNotice({ problem, email }: AuthProblemNoticeProps) {
       return (
         <Notice tone="warning" role="alert" title="New accounts need an invitation">
           <p>
-            {who} has no account on this server, and it only accepts new people with an invite. Ask
-            whoever runs this Trail server for an invite link.
+            {who} has no account on this server, and it only accepts new people with an invite.
+            {isServed("invites") ? " Ask whoever runs this Trail server for an invite link." : null}
           </p>
         </Notice>
       );
@@ -53,8 +54,9 @@ export function AuthProblemNotice({ problem, email }: AuthProblemNoticeProps) {
             works on the web address it was created for.
           </p>
           <p>
-            Ask for a sign-in link: on a device where you are signed in, open Settings → “Add a
-            passkey on another device or address”, or ask the server’s admin to create one.
+            {isServed("passkeyLinks")
+              ? "Ask for a sign-in link: on a device where you are signed in, open Settings → “Add a passkey on another device or address”, or ask the server’s admin to create one."
+              : "Ask the server’s admin to create a passkey link for this address."}
           </p>
         </Notice>
       );

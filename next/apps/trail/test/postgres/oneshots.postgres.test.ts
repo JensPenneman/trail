@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { findPlaintext } from '@keelwerk/testing';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
-import { exportLines } from '../support/import-export.ts';
+import { canaryExport } from '../support/coordinate-canaries.ts';
 import { tenantDomain } from '../support/tenant-domain.ts';
 import { docker, dockerLogs } from './docker.ts';
 import { inVolume, makeVolume, runDump } from './dump-run.ts';
@@ -21,6 +21,8 @@ import { stateOf } from './table-state.ts';
 const secrets = {
   masterKey: randomBytes(32).toString('base64'),
 };
+// the made-up export with every coordinate replaced by a distinctive value, so that no clock or chance can show one
+const coordinates = canaryExport();
 let directory = '';
 let server: PostgresServer;
 let variables: Record<string, string> = {};
@@ -56,7 +58,7 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
     expect(setup).toEqual({ code: 0, printed: [{ backends: 1, tenants: 1 }] });
     printed = [JSON.stringify(setup)];
     // the tenant holds the made-up export
-    expect((await runProgram(variables, [], exportLines)).code).toBe(0);
+    expect((await runProgram(variables, [], coordinates.lines)).code).toBe(0);
     seeded = await stateOf(server, database);
   });
 
@@ -92,7 +94,7 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
     printed.push(JSON.stringify(again));
     expect(await stateOf(server, database)).toEqual(seeded);
     // the tenant is the one the import filled: the program finds it by the domain alone and says it is recorded
-    expect(await runProgram(variables, [], exportLines)).toMatchObject({
+    expect(await runProgram(variables, [], coordinates.lines)).toMatchObject({
       code: 1,
       printed: [{ code: 'import_recorded' }],
     });
@@ -160,15 +162,17 @@ describe('the one-shot steps on a server that holds a seeded shadow', () => {
       'pg_restore --file=- /v/pre-migrate/trail-20261204T120000Z-unknown.dump',
     );
     expect(text).toContain('COPY');
+    const masterKey = Buffer.from(secrets.masterKey, 'base64');
     const canaries = [
       'MadeUpNet',
       'ada@example.test',
       'Ada Example',
       "Ada's phone",
       'ada-phone',
-      '20.25',
-      '90.5',
+      ...coordinates.canaries,
       secrets.masterKey,
+      masterKey.toString('base64url'),
+      masterKey.toString('hex'),
     ];
     expect(findPlaintext(text, canaries)).toEqual([]);
     const tokenHash = '2f9a7c238cef00a87a5a3d56101907fa636fd68c44347d32038feabb0f902ab9';

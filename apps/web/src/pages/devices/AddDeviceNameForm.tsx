@@ -7,6 +7,7 @@ import {
 } from "@trail/contracts/deviceApp";
 import { type FormEvent, useState } from "react";
 import { ApiError } from "../../api/ApiError";
+import { isAppServed } from "../../devices/appServed";
 import { useCreateDevice } from "../../queries/useCreateDevice";
 import { Button } from "../../ui/Button";
 import { ChoiceList } from "../../ui/ChoiceList";
@@ -26,8 +27,8 @@ function nameProblem(name: string): string | null {
   return null;
 }
 
-/** The apps to choose from, each with where it runs and what Trail gets from it. */
-export const appChoices = deviceApps.map((app) => ({
+/** The apps to choose from (those the server serves), each with where it runs and what Trail gets from it. */
+export const appChoices = deviceApps.filter(isAppServed).map((app) => ({
   value: app,
   label: deviceAppInfo[app].name,
   description: `${platformsLabel(deviceAppInfo[app].platforms)} · ${deviceAppInfo[app].summary}`,

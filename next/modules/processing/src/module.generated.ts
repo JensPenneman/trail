@@ -4,6 +4,7 @@ import { clearSegmentMode } from './actions/clear-segment-mode.ts';
 import { deviceMode } from './actions/device-mode.ts';
 import { importMapTiles } from './actions/import-map-tiles.ts';
 import { importModeOverrides } from './actions/import-mode-overrides.ts';
+import { insights } from './actions/insights.ts';
 import { levelTracks } from './actions/level-tracks.ts';
 import { markDirty } from './actions/mark-dirty.ts';
 import { pass } from './actions/pass.ts';
@@ -20,6 +21,7 @@ import { signedIn as clearSegmentModeSignedIn } from './policies/clear-segment-m
 import { signedIn as deviceModeSignedIn } from './policies/device-mode/signed-in.ts';
 import { operator as importMapTilesOperator } from './policies/import-map-tiles/operator.ts';
 import { operator as importModeOverridesOperator } from './policies/import-mode-overrides/operator.ts';
+import { signedIn as insightsSignedIn } from './policies/insights/signed-in.ts';
 import { signedIn as levelTracksSignedIn } from './policies/level-tracks/signed-in.ts';
 import { operator as markDirtyOperator } from './policies/mark-dirty/operator.ts';
 import { operator as passOperator } from './policies/pass/operator.ts';
@@ -32,6 +34,7 @@ import { signedIn as setSegmentModeSignedIn } from './policies/set-segment-mode/
 import { operator as statusOperator } from './policies/status/operator.ts';
 import { signedIn as timelineSignedIn } from './policies/timeline/signed-in.ts';
 import { deviceRemoved } from './reactions/device-removed.ts';
+import { rangeDeleted } from './reactions/range-deleted.ts';
 import { uploaded } from './reactions/uploaded.ts';
 
 const processingDef = defineModule(processingBase, {
@@ -40,6 +43,7 @@ const processingDef = defineModule(processingBase, {
     deviceMode,
     importMapTiles,
     importModeOverrides,
+    insights,
     levelTracks,
     markDirty,
     pass,
@@ -59,6 +63,7 @@ const processingDef = defineModule(processingBase, {
     deviceMode: { signedIn: deviceModeSignedIn },
     importMapTiles: { operator: importMapTilesOperator },
     importModeOverrides: { operator: importModeOverridesOperator },
+    insights: { signedIn: insightsSignedIn },
     levelTracks: { signedIn: levelTracksSignedIn },
     markDirty: { operator: markDirtyOperator },
     pass: { operator: passOperator },
@@ -70,7 +75,7 @@ const processingDef = defineModule(processingBase, {
     status: { operator: statusOperator },
     timeline: { signedIn: timelineSignedIn },
   },
-  reactions: { deviceRemoved, uploaded },
+  reactions: { deviceRemoved, rangeDeleted, uploaded },
   migrations: new URL('../migrations/', import.meta.url),
 });
 

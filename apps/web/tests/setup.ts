@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { availability, type FeatureGroup } from "../src/app/availability";
 
 // Pages load lazily, as in the build (Settings has a chunk per page): the first
 // one a test file opens is compiled then, which takes a while when the suite
@@ -9,6 +10,10 @@ import { afterEach, beforeEach, vi } from "vitest";
 // less than a test may take (vitest.shared.ts), so a page that never comes
 // fails with what is missing rather than with the test's timeout.
 configure({ asyncUtilTimeout: 15_000 });
+
+// The dashboard hides what the server does not serve yet (src/app/availability.ts). The tests
+// exercise every page as the server serves it; tests/availability.test.tsx turns groups off.
+for (const group of Object.keys(availability) as FeatureGroup[]) availability[group] = true;
 
 /* jsdom has no modal dialogs, media queries or event streams; these stand-ins
  * give components the browser behaviour they rely on. */

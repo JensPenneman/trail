@@ -2,6 +2,7 @@ import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { emailSchema } from "@trail/contracts/email";
 import { type FormEvent, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { isServed } from "../../app/availability";
 import { DocumentTitle } from "../../app/DocumentTitle";
 import { safeNextPath } from "../../app/safeNextPath";
 import type { AuthProblem } from "../../auth/AuthProblem";
@@ -130,7 +131,8 @@ export function LoginPage() {
 
       <p className="login__footnote muted">
         New to this server? Enter your address: if it is on the server’s list you can create an
-        account right away; otherwise open the invite link you were sent.
+        account right away
+        {isServed("invites") ? "; otherwise open the invite link you were sent." : "."}
       </p>
     </div>
   );

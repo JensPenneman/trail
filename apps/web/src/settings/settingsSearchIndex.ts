@@ -1,6 +1,7 @@
 import { fold } from "../format/fold";
 import type { IconName } from "../ui/iconPaths";
 import {
+  isServedNode,
   type SettingsDetailId,
   type SettingsTone,
   settingsGroupsFor,
@@ -58,7 +59,7 @@ export function settingsSearchIndex(
       };
       if (node.kind !== "page") return [page];
       const trail = `${group.label} › ${node.label}`;
-      const parts = (node.rows ?? []).map(
+      const parts = (node.rows ?? []).filter(isServedNode).map(
         (row, index): SettingsSearchEntry => ({
           key: `${node.id}:${index}`,
           label: row.label,

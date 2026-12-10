@@ -2,6 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { DeviceSummary } from "@trail/contracts/device";
 import type { Person } from "@trail/contracts/person";
 import { type ReactNode, useEffect, useId, useMemo } from "react";
+import { isServed } from "../../app/availability";
 import { useSessionUser } from "../../app/useSessionUser";
 import { fold } from "../../format/fold";
 import { useFormatter } from "../../format/useFormatter";
@@ -62,7 +63,9 @@ export function PeopleRoot({
   const user = useSessionUser();
   const format = useFormatter();
   const incoming = useIncomingShares();
-  const everyone = people.data ?? [];
+  // Sharing with people (and the hidden ones) is not served yet: the lists stay out of the page.
+  const sharingServed = isServed("sharing");
+  const everyone = sharingServed ? (people.data ?? []) : [];
   const ordered = useMemo(
     () => orderPeople(everyone, now, thresholds.liveMinutes),
     [everyone, now, thresholds.liveMinutes],
@@ -90,7 +93,7 @@ export function PeopleRoot({
 
   return (
     <div className="people-root">
-      <ShareConfirmations people={ordered} />
+      {sharingServed ? <ShareConfirmations people={ordered} /> : null}
 
       {ordered.length < searchFrom ? null : (
         <search className="people-root__search">
@@ -135,7 +138,7 @@ export function PeopleRoot({
       </PlainList>
       {foot}
 
-      {people.isPending ? (
+      {!sharingServed ? null : people.isPending ? (
         <LoadingBlock label="Loading people">
           <Skeleton height="4rem" />
           <Skeleton height="4rem" />
@@ -172,7 +175,7 @@ export function PeopleRoot({
         </section>
       )}
 
-      {incoming.isError ? (
+      {sharingServed && incoming.isError ? (
         <ErrorState
           title="The hidden people could not be loaded"
           error={incoming.error}
@@ -180,7 +183,7 @@ export function PeopleRoot({
           retrying={incoming.isFetching}
         />
       ) : null}
-      {hiddenCount === 0 ? null : (
+      {!sharingServed || hiddenCount === 0 ? null : (
         <SettingsGroup>
           <SettingsRow
             kind="link"

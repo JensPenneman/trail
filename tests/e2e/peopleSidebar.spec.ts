@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { served, skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { openGroup } from "./support/mapControls";
 import { overlandBatch } from "./support/overlandBatch";
@@ -21,6 +22,7 @@ test("the root lists Me, then the people who share, and nothing else", async ({
   account,
   openBrowser,
 }) => {
+  skipUnlessServed("sharing");
   test.slow();
   await uploadedDevice(page, "Root phone", overlandBatch(account.timezone));
   await sharingFriend(openBrowser, account, "first", { precision: "precise", historyDays: null });
@@ -48,6 +50,7 @@ test("the Hidden level opens from its row, takes the focus and gives it back", a
   account,
   openBrowser,
 }) => {
+  skipUnlessServed("sharing");
   test.slow();
   await uploadedDevice(page, "Hider phone", overlandBatch(account.timezone));
   const friend = await sharingFriend(openBrowser, account, "hidden", {
@@ -145,10 +148,12 @@ test("Me's page: the timeline open, the other groups folded, the devices a level
   await expect(page.getByRole("region", { name: "Visits", exact: true })).toBeVisible();
   await expectAccessible(page, "Me's page in History with the group open");
 
-  await page.goto("/?person=me&view=heat");
-  await openGroup(page, "Heat: totals, busiest places");
-  await expect(page.getByRole("region", { name: "Busiest places in view" })).toBeVisible();
-  await expectAccessible(page, "Me's page in Heat with the group open");
+  if (served("heatmap")) {
+    await page.goto("/?person=me&view=heat");
+    await openGroup(page, "Heat: totals, busiest places");
+    await expect(page.getByRole("region", { name: "Busiest places in view" })).toBeVisible();
+    await expectAccessible(page, "Me's page in Heat with the group open");
+  }
 
   await page.goto("/?person=me");
   await me.getByRole("link", { name: /^Your devices/ }).click();
@@ -157,10 +162,11 @@ test("Me's page: the timeline open, the other groups folded, the devices a level
   await expectAccessible(page, "Me's devices level");
   await page.getByRole("link", { name: "Back to Me" }).click();
   await expect(me.getByRole("link", { name: /^Your devices/ })).toBeFocused();
-  await expect(me.getByRole("link", { name: /^Sharing/ })).toHaveAttribute(
-    "href",
-    "/settings/sharing",
-  );
+  if (served("sharing"))
+    await expect(me.getByRole("link", { name: /^Sharing/ })).toHaveAttribute(
+      "href",
+      "/settings/sharing",
+    );
 });
 
 test("someone else's page: summary and devices folded, actions as rows", async ({

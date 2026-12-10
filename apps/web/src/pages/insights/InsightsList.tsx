@@ -1,19 +1,36 @@
 import { useLocation } from "react-router";
+import { type FeatureGroup, isServed } from "../../app/availability";
 import { useFormatter } from "../../format/useFormatter";
 import { useInsightsOverview } from "../../queries/useInsightsOverview";
 import { SettingsGroup } from "../../settings/SettingsGroup";
 import { SettingsRow } from "../../settings/SettingsRow";
+import type { SettingsTone } from "../../settings/settingsTree";
 import { transportModeInfo } from "../../transport/transportModes";
+import type { IconName } from "../../ui/iconPaths";
 import { insightsRootPath } from "./insightsLevels";
 import { insightsLink } from "./insightsLinks";
 import { useInsightsPeriod } from "./useInsightsPeriod";
 import "./InsightsList.css";
 
-const patterns = [
+interface Pattern {
+  path: string;
+  label: string;
+  icon: IconName;
+  tone: SettingsTone;
+  feature?: FeatureGroup;
+}
+
+const patterns: readonly Pattern[] = [
   { path: "/insights/time", label: "When you travel", icon: "calendar", tone: "blue" },
   { path: "/insights/roads", label: "Roads", icon: "route", tone: "orange" },
-  { path: "/insights/places", label: "Places", icon: "pin", tone: "red" },
-] as const;
+  {
+    path: "/insights/places",
+    label: "Places",
+    icon: "pin",
+    tone: "red",
+    feature: "insightsPlaces",
+  },
+];
 
 /**
  * The screens of Insights as rows: the summary, the modes with their parts of
@@ -80,23 +97,25 @@ export function InsightsList({ placement }: { placement: "root" | "sidebar" }) {
         </SettingsGroup>
       )}
       <SettingsGroup title="Patterns" titleAs={titleAs}>
-        {patterns.map((pattern) => (
-          <SettingsRow
-            key={pattern.path}
-            kind="link"
-            to={insightsLink(pattern.path, state.params)}
-            icon={pattern.icon}
-            tone={pattern.tone}
-            label={pattern.label}
-            current={
-              path === pattern.path ||
-              // A place and its days belong to Places.
-              (pattern.path === "/insights/places" &&
-                (path === "/insights/place" || path.startsWith("/insights/place/")))
-            }
-            returnFocus={returnFocus}
-          />
-        ))}
+        {patterns
+          .filter((pattern) => pattern.feature === undefined || isServed(pattern.feature))
+          .map((pattern) => (
+            <SettingsRow
+              key={pattern.path}
+              kind="link"
+              to={insightsLink(pattern.path, state.params)}
+              icon={pattern.icon}
+              tone={pattern.tone}
+              label={pattern.label}
+              current={
+                path === pattern.path ||
+                // A place and its days belong to Places.
+                (pattern.path === "/insights/places" &&
+                  (path === "/insights/place" || path.startsWith("/insights/place/")))
+              }
+              returnFocus={returnFocus}
+            />
+          ))}
       </SettingsGroup>
     </nav>
   );
