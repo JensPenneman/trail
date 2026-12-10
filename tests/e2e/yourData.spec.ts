@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { overlandBatch } from "./support/overlandBatch";
 import { openSettingsConnected } from "./support/signOut";
 import { currentUser } from "./support/signUp";
@@ -90,6 +91,7 @@ test.describe("your data", () => {
     authenticator,
     consoleGuard,
   }) => {
+    skipUnlessServed("accountDelete");
     // On the sign-in page afterwards, the passkey autofill (answered at once here) offers the
     // deleted account's passkey; the server no longer knows it (401 unknown_credential) and
     // the page tells the password manager to forget it through the WebAuthn Signal API.

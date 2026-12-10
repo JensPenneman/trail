@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { openGroup } from "./support/mapControls";
 import { overlandBatch, withBattery } from "./support/overlandBatch";
@@ -17,6 +18,7 @@ test("someone you share with sees you live, may hide you, and loses you when you
   openBrowser,
   request,
 }) => {
+  skipUnlessServed("sharing");
   // Two people with a browser each, through sharing, hiding and stopping: a long walk.
   test.slow();
   const phone = await uploadedDevice(page, "Sharer’s phone", overlandBatch(account.timezone));
@@ -108,6 +110,7 @@ test("a public link shows your location without an account until it is turned of
   openBrowser,
   consoleGuard,
 }) => {
+  skipUnlessServed("publicLinks");
   await uploadedDevice(page, "Linked phone", overlandBatch(account.timezone));
   await page.goto("/settings/links");
   await page.getByRole("button", { name: "Make a public link" }).click();

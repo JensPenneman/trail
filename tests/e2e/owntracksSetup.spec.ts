@@ -1,4 +1,5 @@
 import { expect, type Locator } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { fact } from "./support/deviceCard";
 import { expectAccessible } from "./support/expectAccessible";
 import { test } from "./support/test";
@@ -19,6 +20,7 @@ test("an OwnTracks phone is set up from its link and its first point turns up", 
   request,
   baseURL,
 }) => {
+  skipUnlessServed("owntracks");
   expect(account.email).toContain("@");
   await page.goto("/settings/devices");
   await page.getByRole("button", { name: "Add device", exact: true }).click();

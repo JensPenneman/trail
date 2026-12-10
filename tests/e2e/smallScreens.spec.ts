@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { openGroup } from "./support/mapControls";
 import { overlandBatch } from "./support/overlandBatch";
 import { sharingFriend } from "./support/sharingFriend";
@@ -12,6 +13,7 @@ const overflow = (page: Page) =>
 test.use({ viewport: { width: 320, height: 640 } });
 
 test("nothing scrolls sideways on a 320 px wide screen", async ({ page, account }) => {
+  skipUnlessServed("sharing", "publicLinks", "accessLog", "sessions", "heatmap", "apiReference");
   // Every page, Settings' fifteen and a device's four included, each loaded by its address: a
   // long walk.
   test.slow();
@@ -100,6 +102,7 @@ test("the People page with someone who shares fits a 320 px wide screen", async 
   account,
   openBrowser,
 }) => {
+  skipUnlessServed("sharing");
   // Two people with a phone each, six pages and the details opened: a long walk.
   test.slow();
   await uploadedDevice(page, "A phone with a rather long name", overlandBatch(account.timezone));

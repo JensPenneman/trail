@@ -4,6 +4,7 @@ import { publicConfigSchema } from "@trail/contracts/config";
 import { shareResponseSchema } from "@trail/contracts/share";
 import { createShareLinkResponseSchema } from "@trail/contracts/shareLink";
 import { adminStatePath } from "./support/adminState";
+import { skipUnlessServed } from "./support/availability";
 import { containing } from "./support/containing";
 import { expectAccessible } from "./support/expectAccessible";
 import { openMapOptions } from "./support/mapControls";
@@ -34,6 +35,7 @@ test("Settings: the rows of every group with their values, and search", async ({
   page,
   account,
 }, testInfo) => {
+  skipUnlessServed("sharing", "publicLinks", "accessLog", "sessions", "apiReference");
   expect(account.isAdmin).toBe(false);
   const config = publicConfigSchema.parse(await (await page.request.get(apiPaths.config)).json());
   await page.goto("/settings");
@@ -131,6 +133,7 @@ test("every page of Settings, and the page of each kind of item, renders and is 
   page,
   account,
 }, testInfo) => {
+  skipUnlessServed("sessions", "sharing", "publicLinks", "accessLog");
   // Each page, loaded by its address and scanned by axe.
   test.slow();
   const device = await uploadedDevice(page, "Settings phone", overlandBatch(account.timezone));
@@ -215,6 +218,7 @@ test("going deeper and back, by address and through the browser's history", asyn
   page,
   account,
 }, testInfo) => {
+  skipUnlessServed("sessions", "passkeyLinks");
   expect(account.id).toBeTruthy();
   if (onPhone(testInfo)) {
     await page.goto("/settings");
@@ -270,6 +274,7 @@ test("going deeper and back, by address and through the browser's history", asyn
 });
 
 test("the account's preferences are what the map opens with", async ({ page, account }) => {
+  skipUnlessServed("accessLog");
   await uploadedDevice(page, "Preferred phone", overlandBatch(account.timezone));
   const config = publicConfigSchema.parse(await (await page.request.get(apiPaths.config)).json());
   await page.emulateMedia({ colorScheme: "light" });

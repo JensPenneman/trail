@@ -1,10 +1,13 @@
 import { expect } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { heatPixels } from "./support/heatPixels";
 import { localDate, openMapOptions } from "./support/mapControls";
 import { test } from "./support/test";
 import { uploadedDevice } from "./support/uploadedDevice";
 import { walkAndDrive } from "./support/walkAndDrive";
+
+skipUnlessServed("heatmap");
 
 /*
  * Heat's options (docs/architecture.md §14): what the squares count, the period of the stop

@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { openGroup } from "./support/mapControls";
 import { overlandBatch } from "./support/overlandBatch";
@@ -21,6 +22,7 @@ test("the root lists Me, then the people who share, and nothing else", async ({
   account,
   openBrowser,
 }) => {
+  skipUnlessServed("sharing");
   test.slow();
   await uploadedDevice(page, "Root phone", overlandBatch(account.timezone));
   await sharingFriend(openBrowser, account, "first", { precision: "precise", historyDays: null });
@@ -48,6 +50,7 @@ test("the Hidden level opens from its row, takes the focus and gives it back", a
   account,
   openBrowser,
 }) => {
+  skipUnlessServed("sharing");
   test.slow();
   await uploadedDevice(page, "Hider phone", overlandBatch(account.timezone));
   const friend = await sharingFriend(openBrowser, account, "hidden", {
@@ -128,6 +131,7 @@ test("Me's page: the timeline open, the other groups folded, the devices a level
   page,
   account,
 }) => {
+  skipUnlessServed("heatmap");
   test.slow();
   await uploadedDevice(page, "Me page phone", overlandBatch(account.timezone));
   await page.goto("/?person=me");

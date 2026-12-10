@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { openGroup } from "./support/mapControls";
 import { overlandBatch } from "./support/overlandBatch";
@@ -35,6 +36,7 @@ test.describe("accessibility", () => {
   });
 
   test("every signed-in page, with and without data", async ({ page, account }) => {
+    skipUnlessServed("sharing", "heatmap");
     // Every page and section one after the other, each scanned by axe: a long walk.
     test.slow();
     await expect(page.getByRole("heading", { name: "Connect your first phone" })).toBeVisible();
@@ -95,6 +97,7 @@ test.describe("accessibility", () => {
     account,
     openBrowser,
   }) => {
+    skipUnlessServed("sharing");
     test.slow();
     await uploadedDevice(page, "Checked phone", overlandBatch(account.timezone));
     const friend = await sharingFriend(openBrowser, account, "seen", {

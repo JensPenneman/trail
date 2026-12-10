@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { localDate, mapView, openGroup, openMapOptions, showView } from "./support/mapControls";
 import { overlandBatch, withBattery } from "./support/overlandBatch";
@@ -44,6 +45,7 @@ test("a person's detail shows them alone, with only what their share allows", as
   account,
   openBrowser,
 }, testInfo) => {
+  skipUnlessServed("sharing");
   // Three people, each with a browser and a phone of their own.
   test.slow();
   await uploadedDevice(page, "My phone", overlandBatch(account.timezone));
@@ -227,6 +229,7 @@ test("the list kept live, and sharing back and stopping from a detail", async ({
   openBrowser,
   request,
 }) => {
+  skipUnlessServed("sharing");
   // Three people, each with a browser and a phone of their own.
   test.slow();
   await uploadedDevice(page, "My phone", overlandBatch(account.timezone));

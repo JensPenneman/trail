@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import { apiPaths } from "@trail/contracts/apiPaths";
 import { deviceListResponseSchema } from "@trail/contracts/device";
 import { adminStatePath } from "./support/adminState";
+import { skipUnlessServed } from "./support/availability";
 import { overlandBatch } from "./support/overlandBatch";
 import { currentUser } from "./support/signUp";
 import { test } from "./support/test";
@@ -12,6 +13,7 @@ test("an invited person gets an account of their own and sees nothing of anyone 
   openBrowser,
   consoleGuard,
 }) => {
+  skipUnlessServed("invites");
   const admin = await openBrowser({ storageState: adminStatePath });
   const administrator = await currentUser(admin.page);
   test.skip(!administrator.isAdmin, "The server's first account belongs to someone else");

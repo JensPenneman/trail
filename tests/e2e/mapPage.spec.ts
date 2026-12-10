@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { publicConfigSchema } from "@trail/contracts/config";
+import { skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import {
   localDate,
@@ -21,6 +22,7 @@ test("Live, History and Heat share one map and keep their place in the URL", asy
   page,
   account,
 }) => {
+  skipUnlessServed("heatmap");
   await uploadedDevice(page, "Viewed phone", overlandBatch(account.timezone));
   await page.goto("/?person=me");
   await expect(page.getByRole("heading", { level: 1, name: "People" })).toBeVisible();
@@ -67,6 +69,7 @@ test("the old addresses of History and Explore, and deep links, open the right v
   page,
   account,
 }) => {
+  skipUnlessServed("heatmap");
   await uploadedDevice(page, "Linked phone", overlandBatch(account.timezone));
   const yesterday = localDate(account.timezone, -1);
   const weekAgo = localDate(account.timezone, -6);

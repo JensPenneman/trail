@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { insightsOverviewSchema } from "@trail/contracts/insights";
 import { timelineResponseSchema } from "@trail/contracts/transport";
 import { addDevice } from "./support/addDevice";
+import { skipUnlessServed } from "./support/availability";
 import { expectAccessible } from "./support/expectAccessible";
 import { stayAndWalk } from "./support/stayAndWalk";
 import { test } from "./support/test";
@@ -91,6 +92,7 @@ test("Insights: the summary, its period, a mode, when you travel and roads", asy
   page,
   account,
 }) => {
+  skipUnlessServed("insightsPlaces");
   test.slow();
   await uploadedDevice(page, "Walker", walkAndDrive());
   expect(account.timezone).toBe("Europe/Brussels");
@@ -344,6 +346,7 @@ test("Insights: places, a place and its days, and the day in History", async ({
   page,
   account,
 }) => {
+  skipUnlessServed("insightsPlaces");
   test.slow();
   await uploadedDevice(page, "Stayer", stayAndWalk());
   expect(account.timezone).toBe("Europe/Brussels");
@@ -433,6 +436,7 @@ test.describe("on a 320 px wide screen", () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test("Places, a place and its days fit and stay accessible", async ({ page, account }) => {
+    skipUnlessServed("insightsPlaces");
     test.slow();
     expect(account.timezone).toBe("Europe/Brussels");
     await uploadedDevice(page, "Narrow stayer", stayAndWalk());

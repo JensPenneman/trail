@@ -8,6 +8,7 @@ import {
 } from "@trail/contracts/dataAccess";
 import { shareResponseSchema } from "@trail/contracts/share";
 import { createShareLinkResponseSchema } from "@trail/contracts/shareLink";
+import { skipUnlessServed } from "./support/availability";
 import { containing } from "./support/containing";
 import { expectAccessible } from "./support/expectAccessible";
 import { overlandBatch } from "./support/overlandBatch";
@@ -15,6 +16,8 @@ import { currentUser, signUp } from "./support/signUp";
 import { test } from "./support/test";
 import { uniqueEmail } from "./support/uniqueEmail";
 import { uploadedDevice } from "./support/uploadedDevice";
+
+skipUnlessServed("accessLog");
 
 /*
  * The pages of the data access log (docs/architecture.md §14) with what the
@@ -72,6 +75,7 @@ test("someone you share with who reads your track is under People, with what the
   account,
   openBrowser,
 }) => {
+  skipUnlessServed("sharing");
   // Two people, each with a browser of their own.
   test.slow();
   const phone = await uploadedDevice(page, "Looked-at phone", overlandBatch(account.timezone));
@@ -153,6 +157,7 @@ test("a public link opened twice in another browser is one visitor and two views
   account,
   openBrowser,
 }) => {
+  skipUnlessServed("publicLinks");
   await uploadedDevice(page, "Linked phone", overlandBatch(account.timezone));
   const made = await page.request.post(apiPaths.v1.shareLinks.root, {
     headers: fromPage(page),
