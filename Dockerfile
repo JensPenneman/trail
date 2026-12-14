@@ -8,7 +8,7 @@
 # files. Node is always the current LTS: the tag stays `lts-alpine` and
 # Dependabot moves the pinned digest when a new image is published.
 
-FROM --platform=$BUILDPLATFORM node:lts-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS manifests
+FROM --platform=$BUILDPLATFORM node:lts-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS manifests
 WORKDIR /app
 # Only the manifests, so the install layers stay cached until a package.json
 # or the lockfile changes. npm ci needs every workspace manifest to validate
@@ -22,7 +22,7 @@ COPY packages/contracts/package.json packages/contracts/
 # the files scripts/map-assets.json pins by SHA-256, downloaded in a layer of
 # their own that only a change of the two files below invalidates, so an image
 # build fetches them once per change rather than once per commit.
-FROM --platform=$BUILDPLATFORM node:lts-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS map-assets
+FROM --platform=$BUILDPLATFORM node:lts-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS map-assets
 WORKDIR /app
 COPY scripts/map-assets.mjs scripts/map-assets.json scripts/
 RUN TRAIL_MAP_ASSETS_CACHE=/map-assets node scripts/map-assets.mjs download
@@ -60,7 +60,7 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
 # nothing shipped keeps the stamp. GIT_SHA is part of the key as well, so a
 # commit that changes no shipped file still gets a new stamp on the server.
 # The stamp goes into a directory of its own, so nothing else reaches dist.
-FROM --platform=$BUILDPLATFORM node:lts-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build-time
+FROM --platform=$BUILDPLATFORM node:lts-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build-time
 ARG GIT_SHA=""
 ARG BUILD_TIME=""
 RUN --mount=type=bind,from=build,source=/app/apps/api/dist,target=/shipped/api-dist \
@@ -73,7 +73,7 @@ RUN --mount=type=bind,from=build,source=/app/apps/api/dist,target=/shipped/api-d
     && : "commit ${GIT_SHA}" \
     && if [ -z "$BUILD_TIME" ]; then date -u +%Y-%m-%dT%H:%M:%SZ > /stamp/build-time; fi
 
-FROM node:lts-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runtime
+FROM node:lts-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runtime
 ENV NODE_ENV=production \
     PORT=8080
 WORKDIR /app
