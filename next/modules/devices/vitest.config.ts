@@ -4,7 +4,7 @@ import { vitestLimits } from '../../vitest.limits.ts';
 export default defineConfig({
   ssr: {
     resolve: {
-      conditions: ['@keelwerk/source', 'module', 'node', 'development|production'],
+      conditions: ['@keelwerk/source', 'node', 'development|production'],
     },
   },
   test: {
