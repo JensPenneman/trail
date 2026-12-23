@@ -7664,6 +7664,63 @@
     {
       "auth": "policy",
       "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "id": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "optional": false,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "tag": 1
+          },
+          "namespace": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-Npcaqncq_DAx4KHvmJlSfzkU4k_kSm7hhAc29HjE_zw",
+      "instance": false,
+      "kind": "command",
+      "module": "core",
+      "mount": "module",
+      "name": "discardJob",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "discarded": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-6w99LQp4MIfp6oFK2mRH9PqtyRpJSiloRxk_1OXd-l0",
+      "ref": "core.discardJob",
+      "resumable": false,
+      "scope": "deployment",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
       "entity": "core.domain",
       "errors": [],
       "execution": "sync",
@@ -10678,6 +10735,261 @@
       "since": "2026-11-04"
     },
     {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "id": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "optional": false,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "tag": 1
+          },
+          "namespace": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-Npcaqncq_DAx4KHvmJlSfzkU4k_kSm7hhAc29HjE_zw",
+      "instance": false,
+      "kind": "query",
+      "module": "core",
+      "mount": "module",
+      "name": "jobExplanation",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "input": {
+          "type": "object"
+        },
+        "kind": "foreign",
+        "optional": false,
+        "output": {
+          "type": "object"
+        }
+      },
+      "outputHash": "sha256-txLfO2J6Z7iplmLeb0kdcS9Do9iNwcH3de-SruvQjIc",
+      "ref": "core.jobExplanation",
+      "resumable": false,
+      "scope": "deployment",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "limit": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 1000,
+            "min": 1,
+            "optional": true,
+            "tag": 3,
+            "wide": false
+          },
+          "namespace": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          },
+          "queue": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-D8NORW1KmnhtPf2bujqvJNtmHOO2dQwrmEMvdonF7_U",
+      "instance": false,
+      "kind": "query",
+      "module": "core",
+      "mount": "module",
+      "name": "jobLanes",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "input": {
+          "type": "object"
+        },
+        "kind": "foreign",
+        "optional": false,
+        "output": {
+          "type": "object"
+        }
+      },
+      "outputHash": "sha256-txLfO2J6Z7iplmLeb0kdcS9Do9iNwcH3de-SruvQjIc",
+      "ref": "core.jobLanes",
+      "resumable": false,
+      "scope": "deployment",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "limit": {
+            "access": "read-write",
+            "kind": "integer",
+            "max": 1000,
+            "min": 1,
+            "optional": true,
+            "tag": 4,
+            "wide": false
+          },
+          "namespace": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          },
+          "queue": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 1
+          },
+          "state": {
+            "access": "read-write",
+            "kind": "enum",
+            "optional": true,
+            "tag": 3,
+            "values": [
+              "scheduled",
+              "available",
+              "waiting",
+              "running",
+              "dead"
+            ]
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-Mi1K2kIQXjF0YFt-wJ3tY32C6JJSGMoNXJgQvCZnJbY",
+      "instance": false,
+      "kind": "query",
+      "module": "core",
+      "mount": "module",
+      "name": "jobList",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "input": {
+          "type": "object"
+        },
+        "kind": "foreign",
+        "optional": false,
+        "output": {
+          "type": "object"
+        }
+      },
+      "outputHash": "sha256-txLfO2J6Z7iplmLeb0kdcS9Do9iNwcH3de-SruvQjIc",
+      "ref": "core.jobList",
+      "resumable": false,
+      "scope": "deployment",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": true,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "backendId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "tag": 3
+          },
+          "namespace": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          },
+          "queue": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-lZ_MbTM9hUHuOSdBiYJldWhDaCp4-7y8ysUhkk7q4yA",
+      "instance": false,
+      "kind": "query",
+      "module": "core",
+      "mount": "module",
+      "name": "jobStats",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "input": {
+          "type": "object"
+        },
+        "kind": "foreign",
+        "optional": false,
+        "output": {
+          "type": "object"
+        }
+      },
+      "outputHash": "sha256-txLfO2J6Z7iplmLeb0kdcS9Do9iNwcH3de-SruvQjIc",
+      "ref": "core.jobStats",
+      "resumable": false,
+      "scope": "deployment",
+      "since": "2026-11-04"
+    },
+    {
       "auth": "public",
       "changedIn": [],
       "errors": [],
@@ -12036,6 +12348,75 @@
       },
       "outputHash": "sha256-ENbVBafhJl883vqslJbHUOQ1QmzpWhUGfUI9mIC0B-0",
       "ref": "core.operatorToken.revoke",
+      "resumable": false,
+      "scope": "deployment",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "namespace": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          },
+          "queue": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": false,
+            "tag": 1
+          },
+          "reason": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "optional": false,
+            "tag": 4
+          },
+          "scopeId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-gO6k4OsgMBRKKOs9iW5ztzu9oiBMT5t3FwnLs4SlSUM",
+      "instance": false,
+      "kind": "command",
+      "module": "core",
+      "mount": "module",
+      "name": "pauseQueue",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "input": {
+          "type": "object"
+        },
+        "kind": "foreign",
+        "optional": false,
+        "output": {
+          "type": "object"
+        }
+      },
+      "outputHash": "sha256-txLfO2J6Z7iplmLeb0kdcS9Do9iNwcH3de-SruvQjIc",
+      "ref": "core.pauseQueue",
       "resumable": false,
       "scope": "deployment",
       "since": "2026-11-04"
@@ -14165,6 +14546,126 @@
       },
       "outputHash": "sha256-VWUmMkvIgnTJEVhuLk7c5pSElsTK8OaRbQm5NAiyEcM",
       "ref": "core.quota.set",
+      "resumable": false,
+      "scope": "deployment",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "id": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "optional": false,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "tag": 1
+          },
+          "namespace": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-Npcaqncq_DAx4KHvmJlSfzkU4k_kSm7hhAc29HjE_zw",
+      "instance": false,
+      "kind": "command",
+      "module": "core",
+      "mount": "module",
+      "name": "replayJob",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "replayed": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-_lEpn-PwN1IzWkXkStZu4Ed7ltoPoQcRSZz-3NXw7E8",
+      "ref": "core.replayJob",
+      "resumable": false,
+      "scope": "deployment",
+      "since": "2026-11-04"
+    },
+    {
+      "auth": "policy",
+      "changedIn": [],
+      "errors": [],
+      "execution": "sync",
+      "hints": {},
+      "idempotent": false,
+      "input": {
+        "access": "read-write",
+        "fields": {
+          "namespace": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": true,
+            "tag": 2
+          },
+          "queue": {
+            "access": "read-write",
+            "kind": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "optional": false,
+            "tag": 1
+          },
+          "scopeId": {
+            "access": "read-write",
+            "kind": "string",
+            "optional": true,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "tag": 3
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "inputHash": "sha256-h3WukzQfxaM1TcohsJjGPQaL7m_uireOISjmMl3s3lw",
+      "instance": false,
+      "kind": "command",
+      "module": "core",
+      "mount": "module",
+      "name": "resumeQueue",
+      "offline": false,
+      "output": {
+        "access": "read-write",
+        "fields": {
+          "resumed": {
+            "access": "read-write",
+            "kind": "boolean",
+            "optional": false,
+            "tag": 1
+          }
+        },
+        "kind": "shape",
+        "optional": false
+      },
+      "outputHash": "sha256-XFrSos1RC0k_eh4TiyaclalIDODQgB37zoORS7I5yUE",
+      "ref": "core.resumeQueue",
       "resumable": false,
       "scope": "deployment",
       "since": "2026-11-04"
@@ -24010,6 +24511,12 @@
       "retryable": false
     },
     {
+      "code": "core.depth_bound",
+      "kind": "internal",
+      "message": "A chain of asynchronous reactions reached its depth bound.",
+      "retryable": false
+    },
+    {
       "code": "core.effect_deadline",
       "kind": "unavailable",
       "message": "The external effect failed at its deadline.",
@@ -24067,6 +24574,12 @@
       "code": "core.internal",
       "kind": "internal",
       "message": "An internal error occurred.",
+      "retryable": false
+    },
+    {
+      "code": "core.job_discarded",
+      "kind": "unavailable",
+      "message": "An operator discarded the job.",
       "retryable": false
     },
     {
@@ -25037,7 +25550,7 @@
     }
   ],
   "format": "keelwerk.surface/1",
-  "hash": "sha256-bZ6A25itplSxv-N1gQp8JOmK47BLclynNWYv-ldhSaQ",
+  "hash": "sha256-toqj5bzonUmGz358Eooh6HGkwrAeciZEpTAlkBAFnEA",
   "modules": [
     {
       "id": "api-keys",
