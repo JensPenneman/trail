@@ -165,3 +165,62 @@ test('the rule that closes them names the anonymous, the signed-in and the devic
     actions: ['*'],
   });
 });
+
+// The core's job and queue actions are the operator's: each has the deployment scope and the operator
+// principal, and Trail adds no rule that admits a core action. Over the general endpoints the tenant
+// scope of the host refuses them at locate, before admission and before any rule is asked, with the
+// kernel's `core.forbidden`. The four that change something must leave every table as it was.
+const operatorCoreActions: [action: string, input: Record<string, unknown>][] = [
+  ['core.discardJob', { id: '1' }],
+  ['core.replayJob', { id: '1' }],
+  ['core.pauseQueue', { queue: 'default', reason: 'closure' }],
+  ['core.resumeQueue', { queue: 'default' }],
+  ['core.jobList', {}],
+  ['core.jobStats', {}],
+  ['core.jobLanes', {}],
+  ['core.jobExplanation', { id: '1' }],
+];
+
+test('the eight core job and queue actions are refused with core.forbidden for an anonymous caller, a signed-in person, an API token and a device token, and nothing is changed', async () => {
+  const current = await started();
+  const { key } = (await createLocalClient(current.runtime, {
+    principal: testPrincipal('01900000-0000-7000-8000-000000000001'),
+    tenant: 'acme',
+  }).invoke('api-keys.create', {
+    label: 'core-actions',
+    scopes: ['read'],
+    expiresAt: Temporal.Instant.from('2027-03-04T12:00:00Z'),
+  })) as { key: string };
+  const callers: [name: string, header: Record<string, string>][] = [
+    ['anonymous', {}],
+    [
+      'a signed-in person',
+      { 'x-test-principal': JSON.stringify({ subject: 'person-1', roles: [], claims: {} }) },
+    ],
+    ['an API token', { authorization: `Bearer ${key}` }],
+    ['a device token', { authorization: `Bearer trl_${'A'.repeat(43)}` }],
+  ];
+  // The framework writes the last use of an API token and the job it schedules on every call with that
+  // token (the test above leaves those tables out too); for the other callers every table must be unchanged.
+  const counts = async () =>
+    Object.fromEntries(
+      Object.entries(await current.rowCounts()).filter(
+        ([table]) => !/kw_rate_buckets|kw_job|kw_schedule|timer/.test(table),
+      ),
+    );
+  for (const [name, header] of callers) {
+    const unchanged = name === 'an API token' ? undefined : await current.watch();
+    const before = await counts();
+    for (const [action, input] of operatorCoreActions) {
+      const answer = await current.send('/_keelwerk/v1/invoke', {
+        body: JSON.stringify({ action, input }),
+        headers: header,
+      });
+      const body = (await answer.json()) as { ok: boolean; error?: { code?: string } };
+      expect(body.ok, `${name} ${action}`).toBe(false);
+      expect(body.error?.code, `${name} ${action}`).toBe('core.forbidden');
+    }
+    if (unchanged === undefined) expect(await counts(), name).toEqual(before);
+    else await unchanged();
+  }
+});

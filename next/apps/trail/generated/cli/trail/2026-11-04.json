@@ -1671,6 +1671,27 @@
       "flags": [
         {
           "kind": "string",
+          "name": "id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "namespace",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "core.discardJob",
+      "route": "call core.discardJob",
+      "scope": "deployment"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
           "name": "since",
           "required": true
         },
@@ -2312,6 +2333,110 @@
     },
     {
       "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "namespace",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "core.jobExplanation",
+      "route": "call core.jobExplanation",
+      "scope": "deployment"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "queue",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "namespace",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "core.jobLanes",
+      "route": "call core.jobLanes",
+      "scope": "deployment"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "queue",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "namespace",
+          "required": false
+        },
+        {
+          "kind": "enum",
+          "name": "state",
+          "required": false
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "core.jobList",
+      "route": "call core.jobList",
+      "scope": "deployment"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "queue",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "namespace",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "backend-id",
+          "required": false
+        }
+      ],
+      "kind": "query",
+      "positionals": [],
+      "ref": "core.jobStats",
+      "route": "call core.jobStats",
+      "scope": "deployment"
+    },
+    {
+      "aliases": [],
       "auth": "public",
       "flags": [],
       "kind": "query",
@@ -2673,6 +2798,37 @@
       ],
       "ref": "core.operatorToken.revoke",
       "route": "call core.operatorToken.revoke",
+      "scope": "deployment"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "queue",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "namespace",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "scope-id",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "reason",
+          "required": true
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "core.pauseQueue",
+      "route": "call core.pauseQueue",
       "scope": "deployment"
     },
     {
@@ -3212,6 +3368,53 @@
       "positionals": [],
       "ref": "core.quota.set",
       "route": "call core.quota.set",
+      "scope": "deployment"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "id",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "namespace",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "core.replayJob",
+      "route": "call core.replayJob",
+      "scope": "deployment"
+    },
+    {
+      "aliases": [],
+      "auth": "policy",
+      "flags": [
+        {
+          "kind": "string",
+          "name": "queue",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "name": "namespace",
+          "required": false
+        },
+        {
+          "kind": "string",
+          "name": "scope-id",
+          "required": false
+        }
+      ],
+      "kind": "command",
+      "positionals": [],
+      "ref": "core.resumeQueue",
+      "route": "call core.resumeQueue",
       "scope": "deployment"
     },
     {
@@ -4896,5 +5099,5 @@
     "wait-effects"
   ],
   "format": "keelwerk.cli/1",
-  "surface": "sha256-bZ6A25itplSxv-N1gQp8JOmK47BLclynNWYv-ldhSaQ"
+  "surface": "sha256-toqj5bzonUmGz358Eooh6HGkwrAeciZEpTAlkBAFnEA"
 }
