@@ -190,30 +190,30 @@ importers:
   .:
     dependencies:
       '@keelwerk/adapter-postgres':
-        specifier: 0.6.1
-        version: 0.6.1(fast-check@4.11.0)
+        specifier: 0.7.0
+        version: 0.7.0(fast-check@4.11.0)
       '@keelwerk/core':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/data':
-        specifier: 0.6.1
-        version: 0.6.1(fast-check@4.11.0)
+        specifier: 0.7.0
+        version: 0.7.0(fast-check@4.11.0)
       '@keelwerk/events':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/transport-http':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.11
         version: 2.6.11
       '@keelwerk/biome-config':
-        specifier: 0.6.1
-        version: 0.6.1(@biomejs/biome@2.6.11)
+        specifier: 0.7.0
+        version: 0.7.0(@biomejs/biome@2.6.11)
       '@keelwerk/cli':
-        specifier: 0.6.1
-        version: 0.6.1(fast-check@4.11.0)
+        specifier: 0.7.0
+        version: 0.7.0(fast-check@4.11.0)
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
@@ -230,17 +230,17 @@ importers:
   apps/trail:
     dependencies:
       '@keelwerk/client':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/core':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/module-api-keys':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/module-auth':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@trail-next/module-devices':
         specifier: workspace:*
         version: link:../../modules/devices
@@ -267,17 +267,17 @@ importers:
         specifier: 0.6.1
         version: 0.6.1
       '@keelwerk/data':
-        specifier: 0.6.1
-        version: 0.6.1(fast-check@4.11.0)
+        specifier: 0.7.0
+        version: 0.7.0(fast-check@4.11.0)
       '@keelwerk/events':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/testing':
-        specifier: 0.6.1
-        version: 0.6.1(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+        specifier: 0.7.0
+        version: 0.7.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
       '@keelwerk/transport-http':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@trail/contracts':
         specifier: link:../../../packages/contracts
         version: link:../../../packages/contracts
@@ -291,21 +291,21 @@ importers:
   modules/devices:
     dependencies:
       '@keelwerk/core':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@trail-next/module-people':
         specifier: workspace:*
         version: link:../people
     devDependencies:
       '@keelwerk/events':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/module-auth':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/testing':
-        specifier: 0.6.1
-        version: 0.6.1(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+        specifier: 0.7.0
+        version: 0.7.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -313,21 +313,21 @@ importers:
   modules/people:
     dependencies:
       '@keelwerk/core':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/module-auth':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
       '@keelwerk/events':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/testing':
-        specifier: 0.6.1
-        version: 0.6.1(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+        specifier: 0.7.0
+        version: 0.7.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -335,8 +335,8 @@ importers:
   modules/processing:
     dependencies:
       '@keelwerk/core':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@trail-next/module-devices':
         specifier: workspace:*
         version: link:../devices
@@ -351,11 +351,11 @@ importers:
         version: link:../../packages/pipeline
     devDependencies:
       '@keelwerk/module-auth':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/testing':
-        specifier: 0.6.1
-        version: 0.6.1(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+        specifier: 0.7.0
+        version: 0.7.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -363,8 +363,8 @@ importers:
   modules/tracks:
     dependencies:
       '@keelwerk/core':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@trail-next/module-devices':
         specifier: workspace:*
         version: link:../devices
@@ -376,11 +376,11 @@ importers:
         version: link:../../packages/pipeline
     devDependencies:
       '@keelwerk/module-auth':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/testing':
-        specifier: 0.6.1
-        version: 0.6.1(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+        specifier: 0.7.0
+        version: 0.7.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -388,8 +388,8 @@ importers:
   modules/web:
     dependencies:
       '@keelwerk/core':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@modelcontextprotocol/server':
         specifier: 2.4.0
         version: 2.4.0
@@ -398,14 +398,14 @@ importers:
         version: 4.6.7
     devDependencies:
       '@keelwerk/module-auth':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@keelwerk/testing':
-        specifier: 0.6.1
-        version: 0.6.1(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+        specifier: 0.7.0
+        version: 0.7.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
       '@keelwerk/transport-http':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.0
+        version: 0.7.0
       '@modelcontextprotocol/client':
         specifier: 2.4.0
         version: 2.4.0
@@ -424,6 +424,16 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/contracts:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@simplewebauthn/browser':
+        specifier: ^14.0.0
+        version: 14.2.0
 
   packages/pipeline:
     dependencies:
@@ -557,31 +567,31 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@keelwerk/adapter-postgres@0.6.1':
-    resolution: {integrity: sha512-lRui5HDXynPua6w3Dajc+d9lmf65BF0vgdLMxJzfBxXg0RSWyQE1/JQoC+icXgEVkwAZJg2Fc87Olqo/QFxLiw==}
+  '@keelwerk/adapter-postgres@0.7.0':
+    resolution: {integrity: sha512-E5wtvg1vpmhYIuPvckImMkGNO3EnQ+s00pxU3f4LGK06IgTBM5AEkVf2JrhafQD+7tKhVX9Zvqc7DVsLhEfLzQ==}
     engines: {node: '>=26'}
 
-  '@keelwerk/biome-config@0.6.1':
-    resolution: {integrity: sha512-KtF2hT326DUyh9zA5gKWB0V70kNCU4ooHZsOYWy9JrG3VtTKbNcMr7tt3aXHJgOqAm/qC4du9LaB2oVOWPI9RQ==}
+  '@keelwerk/biome-config@0.7.0':
+    resolution: {integrity: sha512-zXX+bCzu4XySkYAe2hpevnQXrbZj7Fpnvm+Xhd+0Eo68DL2dAo7MctVK6EdItDgd/kV4TDDEuEE3drjGzq36zw==}
     engines: {node: '>=26'}
     peerDependencies:
       '@biomejs/biome': 2.6.11
 
-  '@keelwerk/cli@0.6.1':
-    resolution: {integrity: sha512-GKh5skHd4Ddx06rskP/RuIVXS984lPXIlZbS1F5dZdTbcw7lp5cqE0TthKLTrTH0nkq79PTqmtUNf1oVoA/F+Q==}
+  '@keelwerk/cli@0.7.0':
+    resolution: {integrity: sha512-bJWrxk7oEMeXDZ04RynPH1r7PG/MXy9fklxV8Kd4tpJiXg1ObwHCQd+wlDnV+LcyLbnQdyXNVfjnrPIBnlEyuw==}
     engines: {node: '>=26'}
     hasBin: true
 
-  '@keelwerk/client@0.6.1':
-    resolution: {integrity: sha512-i1LL+VjndesaC/1xfiXKeQQsmSkTZ08YhRCkIaxBK5Ep7DOazHamv/RHczog03GcdV6kiD00KTvqY4gli6y0hw==}
+  '@keelwerk/client@0.7.0':
+    resolution: {integrity: sha512-mrEXahVIgyH2lnzBj7i3eqSc+/UkVOGv3C/cPxCxJVZh0sgLnM52bQzBlrb1XqcxF+Lv8ldevBK+2EPl+oDxeg==}
     engines: {node: '>=26'}
 
-  '@keelwerk/core@0.6.1':
-    resolution: {integrity: sha512-stW+KiABK0SsNtEQ82KYvJooNJyOWWYTXpLnAi0AX673vQj3x/hyXMTcN14EmuH1STU0c299qJVrkbI6cMAcug==}
+  '@keelwerk/core@0.7.0':
+    resolution: {integrity: sha512-vpFQoaDHILOKLsLFCVDQFrhSRFgK1ipxXZG96A2vhr8LtqzwlRuZ+s7ClB4yc2y1MqJXNEeIWB1jaF0gLFbR5A==}
     engines: {node: '>=26'}
 
-  '@keelwerk/data@0.6.1':
-    resolution: {integrity: sha512-6qLKSIWrSzJ7Ab5TN62AWrpjgKFVifTvtNMkUh5eDgvnnIzEk8nMcMO38gC4YD+cGFQ29MdBeEVkCuEdp9ju8g==}
+  '@keelwerk/data@0.7.0':
+    resolution: {integrity: sha512-HbVF20KBE8+6msN/k+zsiDBLzgQb/Lx+ndbOMSAxDyDxRX1TqL60T5HNpMhjSbXgUErKZ1tMQrB32d4wu40oTA==}
     engines: {node: '>=26'}
     peerDependencies:
       fast-check: 4.11.0
@@ -589,30 +599,30 @@ packages:
       fast-check:
         optional: true
 
-  '@keelwerk/events@0.6.1':
-    resolution: {integrity: sha512-ixmbLoWl/eg92e2w5pfCuwG8T+5gAb4VWKT1yrnECMeFcP+IAuJFkvymwPkfF/p9cSK5+TX6um8EWIO2cmYM0g==}
+  '@keelwerk/events@0.7.0':
+    resolution: {integrity: sha512-hivGv79LznfcdBcn/fvTxCTvWGRHKzaOxNCqwhqOJbLMO59GEBHF5y/i7kkbJSpwHGndManHS2q9hIKhDQxhaA==}
     engines: {node: '>=26'}
 
-  '@keelwerk/module-accounts@0.6.1':
-    resolution: {integrity: sha512-sEGHUGOOr8kFXnCIeCTBHi4h/1OCqTW1sAI1agTSq83P6U5+j0MRrnMJEyGI5a6lvjUnKPjgX9WhhicBXN0GEg==}
+  '@keelwerk/module-accounts@0.7.0':
+    resolution: {integrity: sha512-fNkGqWlUeDRtopT0edqVDbfO6DR0bPoE32quOoZMX//LUL5NvRjRsY3CxPW0P/kOwFaJBdJ6C9gd/dDNsjg1+w==}
     engines: {node: '>=26'}
 
-  '@keelwerk/module-api-keys@0.6.1':
-    resolution: {integrity: sha512-+gdDs8Y+Tp/XHSR5l9gTpBHYsIrnNzibYwJAQQNrBWHJYRgXPRgVBC2xjOvw5AE2Gm9GqA291lsi4DFL7yU0Ow==}
+  '@keelwerk/module-api-keys@0.7.0':
+    resolution: {integrity: sha512-/UH6cHrUDIYx3NNHKbj8hUnH/giJvgp7En2xuI0kstfFTDxdiin2l+VAPz4S2LxI271trcMoS7XfLnI6J+ECyQ==}
     engines: {node: '>=26'}
 
-  '@keelwerk/module-auth@0.6.1':
-    resolution: {integrity: sha512-Y6IKkt0GOxsJgObgxzsBOnyzGBKqpQ2KAPgSteixVu4ephLBMidI4oypUeV2df4ANZAJswr9/ObFHTdZBK3hqQ==}
+  '@keelwerk/module-auth@0.7.0':
+    resolution: {integrity: sha512-7CkSJJ+78uhRxwS2QVU3QK/9CLO/ES+ysN7jjBUyLhEiLnjJ64RZAcUEu5PY1BwpO1bIk5xauV60Qsj0ZHUSKQ==}
     engines: {node: '>=26'}
 
-  '@keelwerk/testing@0.6.1':
-    resolution: {integrity: sha512-6a5gMhM4ohZn0c5uKzM3bu9IVkkXYUP+2Cd22N1NG1+Y+TnWrBEmRtlqY3S+PYr2SZrbUt+lnjGfhuyMsMBpBg==}
+  '@keelwerk/testing@0.7.0':
+    resolution: {integrity: sha512-ChweMNsnKpIMxWu9bV50fapn7kIoULb9Il8NLz7ZhRoE7eM6dpf1NHTuwGgW1OwInJ5YGc/ohTE+PUHwTy58gQ==}
     engines: {node: '>=26'}
     peerDependencies:
       vitest: '>=5.0.5 <6.0.0'
 
-  '@keelwerk/transport-http@0.6.1':
-    resolution: {integrity: sha512-z0N1GmMytbzW1/zyOLv0LHhHEKdyFiuApavJaFJXxbg7OCpAH9ER7vYUIQ/lRR+58aH4q0dMX/gQckImAvrg0Q==}
+  '@keelwerk/transport-http@0.7.0':
+    resolution: {integrity: sha512-hXoGulXIgiEtn7FxFQ3h/IwHh5lBW/U5Zvg/KpujcCnYlGyacs0co1illSezRTiM0gOzKxlngRoGDQPZ3ka4Vg==}
     engines: {node: '>=26'}
 
   '@kwsites/file-exists@1.1.1':
@@ -1067,6 +1077,9 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
+  '@simplewebauthn/browser@14.2.0':
+    resolution: {integrity: sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w==}
+
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -1463,8 +1476,8 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
-  hono@4.13.26:
-    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
+  hono@4.13.28:
+    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
     engines: {node: '>=16.9.0'}
 
   ieee754@1.2.1:
@@ -2130,9 +2143,9 @@ snapshots:
       protobufjs: 7.6.6
       yargs: 17.7.3
 
-  '@hono/node-server@2.1.13(hono@4.13.26)':
+  '@hono/node-server@2.1.13(hono@4.13.28)':
     dependencies:
-      hono: 4.13.26
+      hono: 4.13.28
 
   '@jridgewell/resolve-uri@3.1.3': {}
 
@@ -2145,25 +2158,25 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@keelwerk/adapter-postgres@0.6.1(fast-check@4.11.0)':
+  '@keelwerk/adapter-postgres@0.7.0(fast-check@4.11.0)':
     dependencies:
-      '@keelwerk/core': 0.6.1
-      '@keelwerk/data': 0.6.1(fast-check@4.11.0)
+      '@keelwerk/core': 0.7.0
+      '@keelwerk/data': 0.7.0(fast-check@4.11.0)
       kysely: 0.29.10
       pg: 8.23.1
     transitivePeerDependencies:
       - fast-check
       - pg-native
 
-  '@keelwerk/biome-config@0.6.1(@biomejs/biome@2.6.11)':
+  '@keelwerk/biome-config@0.7.0(@biomejs/biome@2.6.11)':
     dependencies:
       '@biomejs/biome': 2.6.11
 
-  '@keelwerk/cli@0.6.1(fast-check@4.11.0)':
+  '@keelwerk/cli@0.7.0(fast-check@4.11.0)':
     dependencies:
-      '@keelwerk/client': 0.6.1
-      '@keelwerk/core': 0.6.1
-      '@keelwerk/data': 0.6.1(fast-check@4.11.0)
+      '@keelwerk/client': 0.7.0
+      '@keelwerk/core': 0.7.0
+      '@keelwerk/data': 0.7.0(fast-check@4.11.0)
       '@stricli/core': 1.3.0
       pino: 10.4.0
       typescript-6: typescript@6.0.3
@@ -2171,11 +2184,11 @@ snapshots:
     transitivePeerDependencies:
       - fast-check
 
-  '@keelwerk/client@0.6.1':
+  '@keelwerk/client@0.7.0':
     dependencies:
-      '@keelwerk/core': 0.6.1
+      '@keelwerk/core': 0.7.0
 
-  '@keelwerk/core@0.6.1':
+  '@keelwerk/core@0.7.0':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/context-async-hooks': 3.2.0(@opentelemetry/api@1.10.0)
@@ -2187,37 +2200,37 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       uuid: 14.0.3
 
-  '@keelwerk/data@0.6.1(fast-check@4.11.0)':
+  '@keelwerk/data@0.7.0(fast-check@4.11.0)':
     dependencies:
       '@electric-sql/pglite': 0.6.4
-      '@keelwerk/core': 0.6.1
+      '@keelwerk/core': 0.7.0
       kysely: 0.29.10
     optionalDependencies:
       fast-check: 4.11.0
 
-  '@keelwerk/events@0.6.1':
+  '@keelwerk/events@0.7.0':
     dependencies:
-      '@keelwerk/core': 0.6.1
+      '@keelwerk/core': 0.7.0
 
-  '@keelwerk/module-accounts@0.6.1':
+  '@keelwerk/module-accounts@0.7.0':
     dependencies:
-      '@keelwerk/core': 0.6.1
+      '@keelwerk/core': 0.7.0
 
-  '@keelwerk/module-api-keys@0.6.1':
+  '@keelwerk/module-api-keys@0.7.0':
     dependencies:
-      '@keelwerk/core': 0.6.1
-      '@keelwerk/module-accounts': 0.6.1
+      '@keelwerk/core': 0.7.0
+      '@keelwerk/module-accounts': 0.7.0
 
-  '@keelwerk/module-auth@0.6.1':
+  '@keelwerk/module-auth@0.7.0':
     dependencies:
-      '@keelwerk/core': 0.6.1
-      '@keelwerk/module-accounts': 0.6.1
+      '@keelwerk/core': 0.7.0
+      '@keelwerk/module-accounts': 0.7.0
 
-  '@keelwerk/testing@0.6.1(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))':
+  '@keelwerk/testing@0.7.0(bare-buffer@3.7.3)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))':
     dependencies:
-      '@keelwerk/client': 0.6.1
-      '@keelwerk/core': 0.6.1
-      '@keelwerk/data': 0.6.1(fast-check@4.11.0)
+      '@keelwerk/client': 0.7.0
+      '@keelwerk/core': 0.7.0
+      '@keelwerk/data': 0.7.0(fast-check@4.11.0)
       '@testcontainers/postgresql': 12.2.3(bare-buffer@3.7.3)
       fast-check: 4.11.0
       testcontainers: 12.2.3(bare-buffer@3.7.3)
@@ -2228,12 +2241,12 @@ snapshots:
       - react-native-b4a
       - supports-color
 
-  '@keelwerk/transport-http@0.6.1':
+  '@keelwerk/transport-http@0.7.0':
     dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.26)
-      '@keelwerk/core': 0.6.1
+      '@hono/node-server': 2.1.13(hono@4.13.28)
+      '@keelwerk/core': 0.7.0
       '@opentelemetry/api': 1.10.0
-      hono: 4.13.26
+      hono: 4.13.28
       ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
@@ -2533,6 +2546,8 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.1.1': {}
+
+  '@simplewebauthn/browser@14.2.0': {}
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -2865,7 +2880,7 @@ snapshots:
 
   graceful-fs@4.2.12: {}
 
-  hono@4.13.26: {}
+  hono@4.13.28: {}
 
   ieee754@1.2.1: {}
 
