@@ -169,19 +169,30 @@ test('the rule that closes them names the anonymous, the signed-in and the devic
 // The core's job and queue actions are the operator's: each has the deployment scope and the operator
 // principal, and Trail adds no rule that admits a core action. Over the general endpoints the tenant
 // scope of the host refuses them at locate, before admission and before any rule is asked, with the
-// kernel's `core.forbidden`. The four that change something must leave every table as it was.
+// kernel's `core.forbidden`. The five that change something must leave every table as it was.
 const operatorCoreActions: [action: string, input: Record<string, unknown>][] = [
   ['core.discardJob', { id: '1' }],
   ['core.replayJob', { id: '1' }],
   ['core.pauseQueue', { queue: 'default', reason: 'closure' }],
   ['core.resumeQueue', { queue: 'default' }],
+  [
+    'core.unparkStream',
+    {
+      consumer: 'c',
+      namespace: 'n',
+      scopeId: '01900000-0000-7000-8000-000000000001',
+      streamType: 't',
+      streamId: '01900000-0000-7000-8000-000000000001',
+    },
+  ],
   ['core.jobList', {}],
   ['core.jobStats', {}],
   ['core.jobLanes', {}],
   ['core.jobExplanation', { id: '1' }],
+  ['core.consumerList', {}],
 ];
 
-test('the eight core job and queue actions are refused with core.forbidden for an anonymous caller, a signed-in person, an API token and a device token, and nothing is changed', async () => {
+test('the ten core job, queue and consumer actions are refused with core.forbidden for an anonymous caller, a signed-in person, an API token and a device token, and nothing is changed', async () => {
   const current = await started();
   const { key } = (await createLocalClient(current.runtime, {
     principal: testPrincipal('01900000-0000-7000-8000-000000000001'),
