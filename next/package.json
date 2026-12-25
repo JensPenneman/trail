@@ -29,8 +29,8 @@
     "@biomejs/biome": "2.6.12",
     "@keelwerk/biome-config": "0.10.0",
     "@keelwerk/cli": "0.10.0",
-    "@types/node": "26.6.11",
-    "knip": "6.50.0",
+    "@types/node": "26.6.12",
+    "knip": "6.56.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
