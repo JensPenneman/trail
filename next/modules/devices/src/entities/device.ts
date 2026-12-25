@@ -1,6 +1,7 @@
 import { defineEntity, type EntityType, field, shape } from '@keelwerk/core';
 import { people } from '@trail-next/module-people';
 import { deviceApps } from '../lib/device-apps.ts';
+import { deviceTokenResolverId } from '../lib/device-token-resolver-id.ts';
 import { settingsPresets } from '../lib/settings-presets.ts';
 
 /**
@@ -15,6 +16,7 @@ import { settingsPresets } from '../lib/settings-presets.ts';
 const deviceDef = defineEntity({
   prefix: 'dev',
   dataSubject: 'personId',
+  principal: deviceTokenResolverId,
   fields: {
     personId: field.ref(people, 'person').index(),
     app: field.enum(deviceApps),
