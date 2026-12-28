@@ -10,7 +10,7 @@ name: ${COMPOSE_PROJECT_NAME:-trail-image-check}
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: trail
       POSTGRES_PASSWORD: trail
@@ -60,7 +60,7 @@ services:
   # Dockerfile's. The checkout is mounted read-only, as in the other checks,
   # and carries the script and deploy/verify.json.
   probe:
-    image: node:lts-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+    image: node:lts-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
     depends_on:
       app:
         condition: service_healthy
